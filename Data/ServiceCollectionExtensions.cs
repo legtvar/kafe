@@ -106,6 +106,10 @@ public static class ServiceCollectionExtensions
             mo.Events.Upcast<TemporaryAccountCreatedUpcaster>();
             mo.Events.Upcast<TemporaryAccountClosedUpcaster>();
             mo.Events.Upcast<AccountPermissionUnsetUpcaster>();
+            mo.Events.Upcast(ActivatorUtilities.CreateInstance<VideoShardCreatedUpcaster>(services));
+            mo.Events.Upcast(ActivatorUtilities.CreateInstance<VideoShardVariantAddedUpcaster>(services));
+            mo.Events.Upcast(ActivatorUtilities.CreateInstance<ImageShardCreatedUpcaster>(services));
+            mo.Events.Upcast(ActivatorUtilities.CreateInstance<SubtitlesShardCreatedUpcaster>(services));
             // Keep the existing PascalCase wire format; only the serializer implementation changes.
             mo.UseSystemTextJsonForSerialization(
                 casing: Casing.Default,
@@ -127,6 +131,8 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<StorageService>();
         services.AddSingleton<EntityMetadataProvider>();
+        services.AddSingleton<KafeTypeRegistry>();
+        services.AddSingleton<KafeObjectFactory>();
 
         services.AddScoped<AccountService>();
         services.AddScoped<ProjectGroupService>();

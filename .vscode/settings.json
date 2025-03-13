@@ -20,4 +20,5 @@
   ],
   "typescript.tsdk": "Web/node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
+  "dotnet.defaultSolution": "Kafe.slnx",
 }

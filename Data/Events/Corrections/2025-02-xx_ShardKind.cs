@@ -13,3 +13,18 @@ namespace Kafe.Data
         Blob = 5
     }
 }
+
+namespace Kafe.Data.Aggregates
+{
+    [Obsolete("Use the new shard universal shard events instead.")]
+    public abstract record ShardInfoBase(
+        [Hrib] string Id,
+        CreationMethod CreationMethod,
+        [Hrib] string ArtifactId,
+        DateTimeOffset CreatedAt,
+        string? UploadFileName = null
+    ) : IShardEntity
+    {
+        public abstract ShardKind Kind { get; }
+    }
+}

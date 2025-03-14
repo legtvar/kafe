@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Immutable;
+using JasperFx.Events;
 using Kafe.Data.Events;
-using Marten.Events;
 using Marten.Events.Aggregation;
 
 namespace Kafe.Data.Aggregates;
@@ -33,7 +33,7 @@ public record ShardInfo(
     }
 }
 
-public class ShardInfoProjection : SingleStreamProjection<ShardInfo>
+public class ShardInfoProjection : SingleStreamProjection<ShardInfo, string>
 {
     private readonly KafeObjectFactory factory;
 

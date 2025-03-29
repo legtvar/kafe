@@ -7,7 +7,7 @@ public class OptionalErrorStackTraceSchemaFilter : ISchemaFilter
 {
     public void Apply(IOpenApiSchema schema, SchemaFilterContext context)
     {
-        if (context.Type != typeof(Error))
+        if (context.Type != typeof(Diagnostic))
         {
             return;
         }

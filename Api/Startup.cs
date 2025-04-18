@@ -313,7 +313,6 @@ public partial class Startup
 
     public void Configure(IApplicationBuilder app)
     {
-        app.ApplicationServices.ConfigureKafeMods();
         PopulateMimeTypes(
             app.ApplicationServices.GetRequiredService<FileExtensionMimeMap>(),
             app.ApplicationServices.GetRequiredService<FileExtensionContentTypeProvider>()
@@ -385,11 +384,17 @@ public partial class Startup
 
     private void RegisterKafe(IServiceCollection services)
     {
-        services.AddKafeCommon();
-        services.AddKafeData();
-        services.AddKafeMod<CoreMod>();
-        services.AddKafeMod<MediaMod>();
-        services.AddKafeMod<PolygonsMod>();
+        services.AddKafe(
+            Configuration,
+            Environment,
+            o =>
+            {
+                o.AddMod<CoreMod>();
+                o.AddMod<DataMod>();
+                o.AddMod<MediaMod>();
+                o.AddMod<PolygonsMod>();
+            }
+        );
 
         services.AddScoped<UserProvider>();
 
@@ -488,7 +493,7 @@ public partial class Startup
 
     private void PopulateMimeTypes(FileExtensionMimeMap map, FileExtensionContentTypeProvider provider)
     {
-        foreach(var entry in provider.Mappings)
+        foreach (var entry in provider.Mappings)
         {
             map.Add(entry.Key, entry.Value);
         }

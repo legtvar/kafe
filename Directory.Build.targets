@@ -6,6 +6,8 @@
     <PackageReference Update="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Update="Microsoft.AspNetCore.DataProtection.Abstractions" />
     <PackageReference Update="Microsoft.AspNetCore.WebUtilities" />
+    <PackageReference Update="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Update="Microsoft.Extensions.Hosting.Abstractions" />
     <PackageReference Update="Serilog.AspNetCore" />
     <PackageReference Update="GitInfo" />
   </ItemGroup>

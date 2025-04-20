@@ -104,6 +104,8 @@ namespace Kafe.Data.Aggregates
     ) : IShardEntity
     {
         public abstract ShardKind Kind { get; }
+
+        Hrib IEntity.Id => Id;
     }
 
     [Obsolete("Use the new universal ShardInfo projection instead.")]

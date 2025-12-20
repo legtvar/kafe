@@ -17,7 +17,5 @@
     <PackageReference Include="MimeKit" />
     <PackageReference Include="System.Text.Json" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Sql/Functions/*.sql" LogicalName="Sql/Functions/%(filename)%(extension)" />
-  </ItemGroup>
+
 </Project>

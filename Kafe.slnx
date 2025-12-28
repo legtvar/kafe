@@ -30,6 +30,7 @@
   <Project Path="Polygons/Kafe.Polygons.csproj" />
   <Project Path="Playground/Kafe.Playground.csproj" />
   <Project Path="Ruv/Kafe.Ruv.csproj" />
+  <Project Path="SourceGenerators/Kafe.SourceGenerators.csproj" />
   <Project Path="Tests/Kafe.Tests.csproj" />
   <Project Path="Tests.EndToEnd/Kafe.Tests.EndToEnd.csproj" />
 </Solution>

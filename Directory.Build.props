@@ -19,10 +19,4 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RuntimeIdentifiers>win-x64;osx-x64;linux-x64;linux-musl-x64</RuntimeIdentifiers>
   </PropertyGroup>
-  
-  <ItemGroup>
-    <PackageReference Include="GitInfo" PrivateAssets="all">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
 </Project>

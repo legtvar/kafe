@@ -28,7 +28,7 @@
   <Project Path="Media/Kafe.Media.csproj" />
   <Project Path="Migrator/Kafe.Migrator.csproj" />
   <Project Path="Pigeons/Kafe.Pigeons.csproj" />
-  <Project Path="Polygons/Kafe.Polygons.csproj" />
+  <Project Path="Mate/Kafe.Mate.csproj" />
   <Project Path="Playground/Kafe.Playground.csproj" />
   <Project Path="Ruv/Kafe.Ruv.csproj" />
   <Project Path="SourceGenerators/Kafe.SourceGenerators.csproj" />

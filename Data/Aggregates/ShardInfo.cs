@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using JasperFx.Events;
 using System.Linq;
 using System.Text.Json.Serialization;
+using JasperFx.Events;
 using Kafe.Data.Events;
 using Marten.Events.Aggregation;
 

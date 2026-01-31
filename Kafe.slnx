@@ -26,7 +26,6 @@
   <Project Path="Data/Kafe.Data.csproj" />
   <Project Path="Legacy/Kafe.Legacy.csproj" />
   <Project Path="Media/Kafe.Media.csproj" />
-  <Project Path="Migrator/Kafe.Migrator.csproj" />
   <Project Path="Pigeons/Kafe.Pigeons.csproj" />
   <Project Path="Mate/Kafe.Mate.csproj" />
   <Project Path="Playground/Kafe.Playground.csproj" />

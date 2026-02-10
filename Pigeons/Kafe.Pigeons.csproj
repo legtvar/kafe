@@ -9,4 +9,9 @@
     <PackageReference Include="Ardalis.ApiEndpoints" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mate\Kafe.Mate.csproj" />
+  </ItemGroup>
+
 </Project>

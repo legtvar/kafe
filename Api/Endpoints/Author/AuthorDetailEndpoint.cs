@@ -13,48 +13,36 @@ namespace Kafe.Api.Endpoints.Author;
 
 [ApiVersion("1")]
 [Route("author/{id}")]
-public class AuthorDetailEndpoint : EndpointBaseAsync
-    .WithRequest<string>
-    .WithActionResult<AuthorDetailDto?>
+public class AuthorDetailEndpoint(
+    AuthorService authorService,
+    IAuthorizationService authorizationService,
+    EntityService entityService,
+    UserProvider userProvider
+) : EndpointBaseAsync
+        .WithRequest<string>
+        .WithActionResult<AuthorDetailDto?>
 {
-    private readonly AuthorService authorService;
-    private readonly EntityService entityService;
-    private readonly UserProvider userProvider;
-    private readonly IAuthorizationService authorizationService;
-
-    public AuthorDetailEndpoint(
-        AuthorService authorService,
-        EntityService entityService,
-        UserProvider userProvider,
-        IAuthorizationService authorizationService)
-    {
-        this.authorService = authorService;
-        this.entityService = entityService;
-        this.userProvider = userProvider;
-        this.authorizationService = authorizationService;
-    }
-
     [HttpGet]
-    [SwaggerOperation(Tags = new[] { EndpointArea.Author })]
+    [SwaggerOperation(Tags = [EndpointArea.Author])]
     [ProducesResponseType(typeof(AuthorDetailDto), 200)]
     [ProducesResponseType(404)]
     public override async Task<ActionResult<AuthorDetailDto?>> HandleAsync(
         string id,
-        CancellationToken cancellationToken = default)
+        CancellationToken ct = default)
     {
         var auth = await authorizationService.AuthorizeAsync(User, id, EndpointPolicy.Read);
         if (!auth.Succeeded)
         {
             return Unauthorized();
         }
-        
-        var data = await authorService.Load(id, cancellationToken);
-        if (data is null)
+
+        var authorErr = await authorService.Load(id, ct);
+        if (authorErr.HasError)
         {
             return NotFound();
         }
 
-        var userPerms = await entityService.GetPermission(id, userProvider.AccountId, cancellationToken);
-        return Ok(TransferMaps.ToAuthorDetailDto(data, userPerms));
+        var userPerms = await entityService.GetPermission(id, userProvider.AccountId, ct);
+        return Ok(TransferMaps.ToAuthorDetailDto(authorErr.Value, userPerms));
     }
 }

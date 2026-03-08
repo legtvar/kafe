@@ -55,15 +55,19 @@ public static class TransferMaps
     public static ProjectBlueprintDto TemporaryLemmaProjectBlueprintMockup =
         ToProjectBlueprintDto(ProjectBlueprint.TemporaryLemmaProjectBlueprint);
 
-    public static ProjectBlueprintDto TemporaryMateProjectBlueprintMockup =
+    public static readonly ProjectBlueprintDto TemporaryMateProjectBlueprintMockup =
         ToProjectBlueprintDto(ProjectBlueprint.TemporaryMateProjectBlueprint);
 
-    public static ProjectListDto ToProjectListDto(ProjectInfo data, Permission userPermission = Permission.None)
+    public static ProjectListDto ToProjectListDto(
+        ProjectInfo data,
+        ArtifactInfo? artifact,
+        Permission userPermission = Permission.None
+    )
     {
         return new ProjectListDto(
             Id: data.Id,
             ProjectGroupId: data.ProjectGroupId,
-            Name: (LocalizedString)data.Name,
+            Name: artifact?.Name ?? Const.UnnamedProjectName,
             Description: data.Description,
             GlobalPermissions: ToPermissionArray(data.GlobalPermissions),
             UserPermissions: ToPermissionArray(data.GlobalPermissions | userPermission),
@@ -217,23 +221,14 @@ public static class TransferMaps
         return new ShardListDto(
             Id: data.Id,
             Kind: ShardCompat.ToShardKind(data.Payload.Value.GetType()),
-            Variants: [..data.Links.Select(l => l.Payload.Value)
-                .OfType<VariantShardLink>()
-                .Select(v => v.Preset)
-                .OfType<string>()
+            Variants:
+            [
+                ..data.Links.Select(l => l.Payload.Value)
+                    .OfType<VariantShardLink>()
+                    .Select(v => v.Preset)
+                    .OfType<string>()
             ],
             UploadFileName: data.UploadFilename
-        );
-    }
-
-    public static VideoShardDetailDto ToVideoShardDetailDto(VideoShardInfo data)
-    {
-        return new VideoShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(v => v.Key, v => ToMediaInfoDto(v.Value)),
-            UploadFileName: data.UploadFileName
         );
     }
 
@@ -281,17 +276,6 @@ public static class TransferMaps
         );
     }
 
-    public static ImageShardDetailDto ToImageShardDetailDto(ImageShardInfo data)
-    {
-        return new ImageShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(v => v.Key, v => ToImageDto(v.Value)),
-            UploadFileName: data.UploadFileName
-        );
-    }
-
     public static ImageDto ToImageDto(ImageInfo data)
     {
         return new ImageDto(
@@ -303,48 +287,78 @@ public static class TransferMaps
         );
     }
 
-    public static ShardDetailBaseDto ToShardDetailDto(IShardEntity data)
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static ShardDetailBaseDto ToShardDetailDto(ShardInfo data)
     {
-        return data switch
+        var kind = ShardCompat.ToShardKind(data.Payload.Value.GetType());
+        return kind switch
         {
-            VideoShardInfo v => ToVideoShardDetailDto(v),
-            ImageShardInfo i => ToImageShardDetailDto(i),
-            SubtitlesShardInfo s => ToSubtitlesShardDetailDto(s),
-            BlendShardInfo b => ToBlendShardDetailDto(b),
-            BlobShardInfo b => ToBlobShardDetailDto(b),
+            ShardKind.Video => new VideoShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Video,
+                ArtifactId: Hrib.Empty,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, MediaDto>(
+                            Const.OriginalShardVariant,
+                            ToMediaInfoDto((MediaInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Image => new ImageShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Image,
+                ArtifactId: Hrib.Empty,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, ImageDto>(
+                            Const.OriginalShardVariant,
+                            ToImageDto((ImageInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Subtitles => new SubtitlesShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Subtitles,
+                ArtifactId: Hrib.Empty,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, SubtitlesDto>(
+                            Const.OriginalShardVariant,
+                            ToSubtitlesDto((SubtitlesInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Blend => new BlendShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Blend,
+                ArtifactId: Hrib.Empty,
+                FileName: data.UploadFilename,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, BlendDto>(
+                            Const.OriginalShardVariant,
+                            ToBlendDto((BlendInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Blob => new BlobShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Blob,
+                ArtifactId: Hrib.Empty,
+                UploadFileName: data.UploadFilename,
+                Info: new BlobDto(
+                    FileExtension: ((BlobInfo)data.Payload.Value).FileExtension,
+                    MimeType: data.MimeType,
+                    FileLength: data.FileLength
+                )
+            ),
             _ => throw new NotSupportedException($"Shards of '{data.GetType()}' are not supported.")
         };
-    }
-
-    public static BlobShardDetailDto ToBlobShardDetailDto(BlobShardInfo data)
-    {
-        return new BlobShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Info: ToBlobDto(data.Info),
-            UploadFileName: data.UploadFileName
-        );
-    }
-
-    public static BlobDto ToBlobDto(BlobInfo data)
-    {
-        return new BlobDto(
-            FileExtension: data.FileExtension,
-            MimeType: data.MimeType,
-            FileLength: data.FileLength
-        );
-    }
-
-    public static SubtitlesShardDetailDto ToSubtitlesShardDetailDto(SubtitlesShardInfo data)
-    {
-        return new SubtitlesShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(p => p.Key, p => ToSubtitlesDto(p.Value)),
-            UploadFileName: data.UploadFileName
-        );
     }
 
     public static SubtitlesDto ToSubtitlesDto(SubtitlesInfo data)
@@ -355,18 +369,6 @@ public static class TransferMaps
             Language: data.Language,
             Codec: data.Codec,
             Bitrate: data.Bitrate
-        );
-    }
-
-    public static BlendShardDetailDto ToBlendShardDetailDto(BlendShardInfo data)
-    {
-        return new BlendShardDetailDto(
-            Id: data.Id,
-            FileName: data.FileName,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(p => p.Key, p => ToBlendDto(p.Value)),
-            UploadFileName: data.UploadFileName
         );
     }
 
@@ -477,13 +479,15 @@ public static class TransferMaps
             return [];
         }
 
-        return [
+        return
+        [
             ..Enum.GetValues<Permission>()
                 .Where(v => v != Permission.None
                     && v != Permission.All
                     && v != Permission.Inheritable
                     && v != Permission.Publishable
-                    && (value & v) == v)
+                    && (value & v) == v
+                )
         ];
     }
 

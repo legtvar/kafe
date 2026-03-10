@@ -9,6 +9,7 @@ artifacts/
 *.received.*
 **/node_modules/
 .pnpm-store/
+*.user
 .pi/cache/
 .pi/sessions/
 BenchmarkDotNet.Artifacts/

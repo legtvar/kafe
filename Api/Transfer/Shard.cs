@@ -1,9 +1,11 @@
-﻿using Kafe.Data;
+﻿using System;
+using Kafe.Data;
 using Swashbuckle.AspNetCore.Annotations;
 using System.Collections.Immutable;
 
 namespace Kafe.Api.Transfer;
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ShardListDto(
     Hrib Id,
     ShardKind Kind,
@@ -14,6 +16,7 @@ public record ShardListDto(
 [SwaggerDiscriminator("kind")]
 [SwaggerSubType(typeof(VideoShardDetailDto), DiscriminatorValue = nameof(ShardKind.Video))]
 [SwaggerSubType(typeof(ImageShardDetailDto), DiscriminatorValue = nameof(ShardKind.Image))]
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public abstract record ShardDetailBaseDto(
     Hrib Id,
     ShardKind Kind,
@@ -21,6 +24,7 @@ public abstract record ShardDetailBaseDto(
     string? UploadFileName = null
 );
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record VideoShardDetailDto(
     Hrib Id,
     ShardKind Kind,
@@ -29,6 +33,7 @@ public record VideoShardDetailDto(
     string? UploadFileName = null
 ) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ImageShardDetailDto(
     Hrib Id,
     ShardKind Kind,
@@ -37,6 +42,7 @@ public record ImageShardDetailDto(
     string? UploadFileName = null
 ) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record SubtitlesShardDetailDto(
     Hrib Id,
     ShardKind Kind,
@@ -45,6 +51,7 @@ public record SubtitlesShardDetailDto(
     string? UploadFileName = null
 ) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record BlendShardDetailDto(
     Hrib Id,
     string? FileName,
@@ -62,6 +69,7 @@ public record BlobShardDetailDto(
     string? UploadFileName = null
 ) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ShardCreationDto(
     ShardKind Kind,
     Hrib ArtifactId

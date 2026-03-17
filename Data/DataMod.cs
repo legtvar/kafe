@@ -179,10 +179,20 @@ public class DataMod : IMod
         mo.Events.Upcast<BlendShardCreatedUpcaster>();
         mo.Events.Upcast<BlendShardVariantAddedUpcaster>();
         mo.Events.Upcast<BlendShardVariantRemovedUpcaster>();
-        // Keep the existing PascalCase wire format; only the serializer implementation changes.
+
+        var typeRegistry = services.GetRequiredService<KafeTypeRegistry>();
         mo.UseSystemTextJsonForSerialization(
             casing: Casing.Default,
-            configure: o => o.Converters.Add(new FloatToIntJsonConverter()));
+            configure: o =>
+            {
+                o.Converters.Add(new HribJsonConverter());
+                o.Converters.Add(new LocalizedStringJsonConverter());
+                o.Converters.Add(new KafeTypeJsonConverter(typeRegistry));
+                o.Converters.Add(new FloatToIntJsonConverter());
+            }
+        );
+
+        mo.Linq.MemberSources.Add(new KafeTypeMemberSource());
 
         RegisterEmbeddedSql(mo);
 

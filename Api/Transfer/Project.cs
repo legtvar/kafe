@@ -122,7 +122,7 @@ public record ProjectEditDto(
     bool? IsPublishedForUnlimitedTime,
     ImmutableArray<ProjectCreationAuthorDto>? Crew,
     ImmutableArray<ProjectCreationAuthorDto>? Cast,
-    ImmutableArray<ProjectArtifactAdditionDto>? Artifacts,
+    ImmutableArray<ProjectShardAdditionDto>? Shards,
     bool? IsLocked
 );
 
@@ -143,7 +143,7 @@ public record ProjectDiagnosticDto(
     string? ValidationStage
 );
 
-public record ProjectArtifactAdditionDto(
+public record ProjectShardAdditionDto(
     Hrib Id,
     string? BlueprintSlot
 );

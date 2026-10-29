@@ -321,7 +321,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/artifact/{id}": {
@@ -380,7 +381,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/author": {
@@ -1273,7 +1275,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       },
       "patch": {
         "tags": [
@@ -1328,7 +1331,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/project/{id}": {
@@ -1387,7 +1391,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/project-download/{id}": {
@@ -2076,6 +2081,16 @@
         "tags": [
           "Shard"
         ],
+        "parameters": [
+          {
+            "name": "Name",
+            "in": "query",
+            "description": "Multilingual string",
+            "schema": {
+              "$ref": "#/components/schemas/LocalizedString"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -2086,6 +2101,9 @@
                     "$ref": "#/components/schemas/ShardKind"
                   },
                   "ArtifactId": {
+                    "type": "string"
+                  },
+                  "ArtifactProperty": {
                     "type": "string"
                   },
                   "File": {
@@ -2099,6 +2117,9 @@
                   "style": "form"
                 },
                 "ArtifactId": {
+                  "style": "form"
+                },
+                "ArtifactProperty": {
                   "style": "form"
                 },
                 "File": {
@@ -2149,7 +2170,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/shard/{id}": {
@@ -2249,7 +2271,8 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/api/v1/shard-download/{id}": {
@@ -2687,9 +2710,6 @@
         "description": "The lower and upper bound for the count of something."
       },
       "ArtifactCreationDto": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -2812,7 +2832,6 @@
       },
       "AuthorCreationDto": {
         "required": [
-          "globalPermissions",
           "name"
         ],
         "type": "object",
@@ -2849,7 +2868,6 @@
       },
       "AuthorDetailDto": {
         "required": [
-          "globalPermissions",
           "id",
           "name",
           "userPermissions"
@@ -2945,7 +2963,6 @@
       },
       "AuthorListDto": {
         "required": [
-          "globalPermissions",
           "id",
           "name"
         ],
@@ -2966,9 +2983,47 @@
         },
         "additionalProperties": false
       },
-      "DiagnosticKind": {
+      "DiagnosticMessage": {
+        "required": [
+          "arguments",
+          "language",
+          "message",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/KafeType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/DiagnosticSeverity"
+          },
+          "language": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          },
+          "stackTrace": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A culture-specific Kafe.Diagnostic structure meant to be serialized and sent."
+      },
+      "DiagnosticSeverity": {
         "enum": [
-          "unknown",
+          "debug",
           "info",
           "warning",
           "error"
@@ -3120,30 +3175,6 @@
         },
         "additionalProperties": false
       },
-      "Error": {
-        "required": [
-          "arguments",
-          "id",
-          "message"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "arguments": {
-            "type": "object",
-            "additionalProperties": { }
-          },
-          "stackTrace": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
       "ImageDto": {
         "required": [
           "fileExtension",
@@ -3197,9 +3228,6 @@
         ]
       },
       "KafeProblemDetails": {
-        "required": [
-          "errors"
-        ],
         "type": "object",
         "properties": {
           "type": {
@@ -3233,11 +3261,8 @@
               "string"
             ]
           },
-          "errors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Error"
-            }
+          "diagnostic": {
+            "$ref": "#/components/schemas/DiagnosticMessage"
           },
           "traceId": {
             "type": [
@@ -3246,7 +3271,36 @@
             ]
           }
         },
-        "additionalProperties": { }
+        "additionalProperties": { },
+        "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs)."
+      },
+      "KafeType": {
+        "title": "KafeType",
+        "type": "string",
+        "format": "kafe-type",
+        "example": "core:scalar/string"
+      },
+      "LocalizedString": {
+        "title": "LocalizedString",
+        "type": "object",
+        "properties": {
+          "iv": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string",
+            "nullable": true
+          },
+          "cs": {
+            "type": "string",
+            "nullable": true
+          },
+          "sk": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "description": "Multilingual string"
       },
       "LocalizedString": {
         "title": "LocalizedString",
@@ -3350,9 +3404,6 @@
         "additionalProperties": false
       },
       "OrganizationCreationDto": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -3364,8 +3415,7 @@
       "OrganizationDetailDto": {
         "required": [
           "createdOn",
-          "id",
-          "name"
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -3387,8 +3437,7 @@
       },
       "OrganizationEditDto": {
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -3406,8 +3455,7 @@
       },
       "OrganizationListDto": {
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -3438,7 +3486,6 @@
       },
       "PlaylistCreationDto": {
         "required": [
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -3481,7 +3528,6 @@
           "entries",
           "globalPermissions",
           "id",
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -3569,8 +3615,7 @@
       },
       "PlaylistEntryDto": {
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -3590,7 +3635,6 @@
         "required": [
           "globalPermissions",
           "id",
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -3645,8 +3689,6 @@
       },
       "ProjectArtifactBlueprintDto": {
         "required": [
-          "arity",
-          "name",
           "shardBlueprints"
         ],
         "type": "object",
@@ -3690,9 +3732,7 @@
       },
       "ProjectArtifactDto": {
         "required": [
-          "addedOn",
           "id",
-          "name",
           "shards"
         ],
         "type": "object",
@@ -3708,7 +3748,8 @@
           },
           "addedOn": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "blueprintSlot": {
             "type": [
@@ -3726,10 +3767,6 @@
         "additionalProperties": false
       },
       "ProjectArtifactShardBlueprintDto": {
-        "required": [
-          "arity",
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
@@ -3877,7 +3914,6 @@
       "ProjectDetailDto": {
         "required": [
           "artifacts",
-          "blueprint",
           "cast",
           "crew",
           "globalPermissions",
@@ -3886,10 +3922,8 @@
           "isPublishedForUnlimitedTime",
           "name",
           "projectGroupId",
-          "releasedOn",
           "reviews",
-          "userPermissions",
-          "validationSettings"
+          "userPermissions"
         ],
         "type": "object",
         "properties": {
@@ -3949,7 +3983,8 @@
           },
           "releasedOn": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "crew": {
             "type": "array",
@@ -3994,21 +4029,17 @@
         "additionalProperties": false
       },
       "ProjectDiagnosticDto": {
-        "required": [
-          "kind",
-          "message",
-          "validationStage"
-        ],
         "type": "object",
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/DiagnosticKind"
+            "$ref": "#/components/schemas/DiagnosticSeverity"
           },
           "message": {
             "$ref": "#/components/schemas/LocalizedString"
           },
           "validationStage": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4092,7 +4123,6 @@
         "required": [
           "deadline",
           "isOpen",
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4124,7 +4154,6 @@
           "deadline",
           "id",
           "isOpen",
-          "name",
           "organizationId",
           "projects"
         ],
@@ -4219,7 +4248,6 @@
           "deadline",
           "id",
           "isOpen",
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4257,10 +4285,7 @@
           "globalPermissions",
           "id",
           "isLocked",
-          "latestReviewKind",
-          "name",
           "projectGroupId",
-          "releasedOn",
           "userPermissions"
         ],
         "type": "object",
@@ -4299,7 +4324,8 @@
           },
           "releasedOn": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "latestReviewKind": {
             "$ref": "#/components/schemas/ReviewKind"
@@ -4322,7 +4348,6 @@
       },
       "ProjectReviewCreationDto": {
         "required": [
-          "kind",
           "projectId",
           "reviewerRole"
         ],
@@ -4349,7 +4374,6 @@
       "ProjectReviewDto": {
         "required": [
           "addedOn",
-          "kind",
           "reviewerRole"
         ],
         "type": "object",
@@ -4375,6 +4399,25 @@
           "addedOn": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProjectShardAdditionDto": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Human-Readable Identifier Ballast",
+            "format": "hrib",
+            "example": "AAAAbadf00d"
+          },
+          "blueprintSlot": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4495,7 +4538,6 @@
       },
       "RoleCreationDto": {
         "required": [
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4519,7 +4561,6 @@
         "required": [
           "createdOn",
           "id",
-          "name",
           "organizationId",
           "permissions"
         ],
@@ -4561,8 +4602,7 @@
       },
       "RoleEditDto": {
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "type": "object",
         "properties": {
@@ -4584,7 +4624,6 @@
       "RoleListDto": {
         "required": [
           "id",
-          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4660,7 +4699,6 @@
       "ShardListDto": {
         "required": [
           "id",
-          "kind",
           "variants"
         ],
         "type": "object",

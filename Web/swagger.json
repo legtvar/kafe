@@ -2081,16 +2081,6 @@
         "tags": [
           "Shard"
         ],
-        "parameters": [
-          {
-            "name": "Name",
-            "in": "query",
-            "description": "Multilingual string",
-            "schema": {
-              "$ref": "#/components/schemas/LocalizedString"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -3009,9 +2999,7 @@
           },
           "arguments": {
             "type": "object",
-            "additionalProperties": {
-              "nullable": true
-            }
+            "additionalProperties": { }
           },
           "stackTrace": {
             "type": "string",
@@ -4411,7 +4399,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Human-Readable Identifier Ballast",
+            "description": "Human-Readable Identifier Ballast (HRIB)",
             "format": "hrib",
             "example": "AAAAbadf00d"
           },

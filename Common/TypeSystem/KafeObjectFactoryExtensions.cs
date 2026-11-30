@@ -12,7 +12,7 @@ public static class KafeObjectFactoryExtensions
         public KafeObject Wrap<T>(T value)
             where T : notnull
         {
-            return factory.Wrap(typeof(T), value);
+            return factory.Wrap(value.GetType(), value);
         }
 
         public KafeObject Wrap(object value)

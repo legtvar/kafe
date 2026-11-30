@@ -17,7 +17,7 @@ public class KafeObjectFactory(
         {
             throw new ArgumentException(
                 $"Cannot wrap the value in a KafeObject because the value's type, "
-                + $"'{valueType.FullName}', is not assignable to '{type.FullName}'."
+                + $"'{valueType.FullName}' is not assignable to '{type.FullName}'."
             );
         }
 
@@ -27,7 +27,9 @@ public class KafeObjectFactory(
             isArray = true;
             type = type.GetElementType()!;
         }
-        else if (type.IsGenericType && type.GetGenericTypeDefinition().IsAssignableTo(typeof(IReadOnlyList<>)))
+        else if (type != typeof(string)
+            && type.GetInterfaces().Any(i =>
+                i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)))
         {
             isArray = true;
             type = type.GenericTypeArguments.Single();
@@ -85,7 +87,7 @@ public class KafeObjectFactory(
                     return result;
                 }
 
-                var mergableInterface = typeof(IMergeable<>).MakeGenericType(@new.GetType());
+                var mergableInterface = typeof(IMergeable<>).MakeGenericType(@new.Value.Value.GetType());
                 if (existing.Value.Value.GetType().IsAssignableTo(mergableInterface))
                 {
                     var merged = mergableInterface.InvokeMember(
@@ -93,7 +95,7 @@ public class KafeObjectFactory(
                         BindingFlags.Instance | BindingFlags.Public,
                         null,
                         existing.Value.Value,
-                        [@new.Value]
+                        [@new.Value.Value]
                     );
                     if (merged is not null)
                     {
@@ -125,7 +127,7 @@ public class KafeObjectFactory(
         {
             return new KafeObject(
                 Type: existing.Type,
-                Value: ((ImmutableArray<object>)existing.Value).Add(@new.Value)
+                Value: existing.Value.GetType().GetMethod("Add")!.Invoke(existing.Value, [@new.Value])!
             );
         }
 
@@ -133,8 +135,8 @@ public class KafeObjectFactory(
             && @new.Type.GetElementType() == existing.Type)
         {
             return new KafeObject(
-                Type: existing.Type,
-                Value: ImmutableArray.Create(existing.Value).AddRange((ImmutableArray<object>)@new.Value)
+                Type: @new.Type,
+                Value: @new.Value.GetType().GetMethod("Insert")!.Invoke(@new.Value, [0, existing.Value])!
             );
         }
 
@@ -142,14 +144,17 @@ public class KafeObjectFactory(
             && existing.Type.GetElementType() == @new.Type.GetElementType())
         {
             return new KafeObject(
-                Type: existing.Type.GetElementType(),
-                Value: ((ImmutableArray<object>)existing.Value)
-                .AddRange((ImmutableArray<object>)@new.Value)
+                Type: existing.Type,
+                Value: existing.Value.GetType().GetMethod(
+                    "AddRange",
+                    [typeof(System.Collections.Generic.IEnumerable<>).MakeGenericType(
+                        existing.Value.GetType().GetGenericArguments()[0])])
+                    !.Invoke(existing.Value, [@new.Value])!
             );
         }
 
         error = LocalizedString.CreateInvariant(
-            $"Cannot merge a '{existing.Type}' with a '{@new.Type}' into an array. "
+            $"Cannot merge a '{existing.Type}' with '{@new.Type}' into an array. "
             + "The array's element type would not match."
         );
         return null;

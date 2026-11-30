@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace Kafe;
 
-public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry, JsonConverter<KafeObject> inner)
+public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry)
     : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert)
@@ -14,7 +14,7 @@ public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry, JsonC
 
     public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
-        var converter = new KafeObjectJsonConverter(typeRegistry, inner);
+        var converter = new KafeObjectJsonConverter(typeRegistry);
 
         if (typeToConvert == typeof(KafeObject))
         {
@@ -30,7 +30,7 @@ public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry, JsonC
     }
 }
 
-public class KafeObjectJsonConverter(KafeTypeRegistry typeRegistry, JsonConverter<KafeObject> inner)
+public class KafeObjectJsonConverter(KafeTypeRegistry typeRegistry)
     : JsonConverter<KafeObject>
 {
     public override KafeObject Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -113,7 +113,13 @@ public class KafeObjectJsonConverter(KafeTypeRegistry typeRegistry, JsonConverte
 
     public override void Write(Utf8JsonWriter writer, KafeObject value, JsonSerializerOptions options)
     {
-        inner.Write(writer, value, options);
+        writer.WriteStartObject();
+        writer.WritePropertyName(nameof(KafeObject.Type));
+        JsonSerializer.Serialize(writer, value.Type, options);
+        writer.WritePropertyName(nameof(KafeObject.Value));
+        JsonSerializer.Serialize(writer, value.Value, value.Value.GetType(), options);
+        writer.WriteString(nameof(KafeObject.DotnetType), value.DotnetType);
+        writer.WriteEndObject();
     }
 }
 
@@ -126,7 +132,6 @@ public class NullableKafeObjectJsonConverter(KafeObjectJsonConverter inner)
     {
         if (reader.TokenType == JsonTokenType.Null)
         {
-            reader.Read();
             return null;
         }
 

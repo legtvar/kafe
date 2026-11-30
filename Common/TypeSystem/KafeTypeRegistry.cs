@@ -34,23 +34,8 @@ public class KafeTypeRegistry : IFreezable
             throw new ArgumentException("Only valid KAFE types can be registered.");
         }
 
-        if (!types.TryAdd(metadata.KafeType, metadata))
-        {
-            throw new ArgumentException(
-                $"KafeType '{metadata.KafeType}' has been already registered.",
-                nameof(metadata)
-            );
-        }
-
-        if (metadata.KafeType.DotnetType is null)
-        {
-            metadata = metadata with
-            {
-                KafeType = metadata.KafeType with { DotnetType = metadata.DotnetType }
-            };
-        }
-
-        if (metadata.KafeType.DotnetType != metadata.DotnetType)
+        if (metadata.KafeType.DotnetType is not null
+            && metadata.KafeType.DotnetType != metadata.DotnetType)
         {
             throw new ArgumentException(
                 $"{nameof(KafeType)}.{nameof(KafeType.DotnetType)} must be null or "
@@ -59,7 +44,17 @@ public class KafeTypeRegistry : IFreezable
             );
         }
 
-        if (!dotnetTypeMap.TryAdd(metadata.DotnetType, metadata.KafeType))
+        var registeredType = metadata.KafeType with { DotnetType = metadata.DotnetType };
+        metadata = metadata with { KafeType = registeredType };
+        if (!types.TryAdd(registeredType, metadata))
+        {
+            throw new ArgumentException(
+                $"KafeType '{registeredType}' has been already registered.",
+                nameof(metadata)
+            );
+        }
+
+        if (!dotnetTypeMap.TryAdd(metadata.DotnetType, registeredType))
         {
             var existing = dotnetTypeMap[metadata.DotnetType];
             throw new ArgumentException(

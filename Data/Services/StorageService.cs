@@ -48,7 +48,7 @@ public class StorageService(
             using var originalStream = new FileStream(fullShardPath, FileMode.Create, FileAccess.Write);
             await stream.CopyToAsync(originalStream, token);
             var relativePath = Path.Combine(storageDirUri.AbsolutePath, id.ToString(), fileName);
-            return new Uri($"{storageDirUri.Scheme}://{relativePath}");
+            return CreateUri(storageDirUri.Scheme, relativePath);
         }
         catch (IOException)
         {
@@ -114,8 +114,9 @@ public class StorageService(
             }
 
             shardDir = new DirectoryInfo(Path.Combine(storageDir.FullName, id.ToString()));
-            shardDirUri = new Uri(
-                $"{storageDirUri.Scheme}://{Path.Combine(storageDirUri.AbsolutePath, id.ToString())}"
+            shardDirUri = CreateUri(
+                storageDirUri.Scheme,
+                Path.Combine(storageDirUri.AbsolutePath, id.ToString())
             );
         }
         else
@@ -126,6 +127,11 @@ public class StorageService(
             var baseDir = variant == Const.OriginalShardVariant
                 ? new DirectoryInfo(options.Value.ArchiveDirectory)
                 : new DirectoryInfo(options.Value.GeneratedDirectory);
+            if (!baseDir.Exists)
+            {
+                return Err.Fail(new ShardFileNotFoundDiagnostic(id));
+            }
+
             var shardDirCandidates = baseDir.EnumerateDirectories($"*/{id}").ToImmutableArray();
             if (shardDirCandidates.Length == 0)
             {
@@ -140,7 +146,7 @@ public class StorageService(
             }
 
             shardDir = shardDirCandidates[0];
-            shardDirUri = new Uri($"{baseScheme}://{Path.GetRelativePath(baseDir.FullName, shardDir.FullName)}");
+            shardDirUri = CreateUri(baseScheme, Path.GetRelativePath(baseDir.FullName, shardDir.FullName));
         }
 
         if (!shardDir.Exists)
@@ -161,7 +167,7 @@ public class StorageService(
         }
 
         var variantFile = variantFiles[0];
-        return new Uri($"{shardDirUri.Scheme}://{Path.Combine(shardDirUri.AbsolutePath, variantFile.Name)}");
+        return CreateUri(shardDirUri.Scheme, Path.Combine(shardDirUri.AbsolutePath, variantFile.Name));
     }
 
     public async Task<Err<Uri>> StoreTemporaryShard(
@@ -186,19 +192,17 @@ public class StorageService(
             }
 
             var existingPath = GetTemporaryShardUri(id);
-            if (existingPath is { HasError: true, Diagnostic.Payload: ShardFileNotFoundDiagnostic })
+            if (existingPath.HasValue)
             {
-                throw new InvalidOperationException(
-                    $"Temporary shard '{id}' has already been stored. This is likely a bug."
-                );
+                return Err.Fail(new ShardFileAlreadyExists(id));
             }
 
-            if (existingPath.HasError)
+            if (existingPath.Diagnostic.Payload is not ShardFileNotFoundDiagnostic)
             {
                 return existingPath;
             }
 
-            await using var tmpFile = File.OpenWrite(tmpPath);
+            await using var tmpFile = new FileStream(tmpPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             await stream.CopyToAsync(tmpFile, ct);
         }
         catch (IOException)
@@ -211,7 +215,7 @@ public class StorageService(
             throw;
         }
 
-        return new Uri($"{Const.TemporaryAccountPurpose}://{tmpFileName}");
+        return CreateUri(Const.TempFileScheme, tmpFileName);
     }
 
     public Err<Uri> GetTemporaryShardUri(Hrib id)
@@ -236,7 +240,7 @@ public class StorageService(
         }
 
         var variantFile = variantFiles.Single();
-        return new Uri($"{Const.TemporaryAccountPurpose}://{Path.GetFileName(variantFile.FullName)}");
+        return CreateUri(Const.TempFileScheme, Path.GetFileName(variantFile.FullName));
     }
 
     public Err<bool> DeleteTemporaryShard(Hrib id, CancellationToken ct = default)
@@ -257,7 +261,7 @@ public class StorageService(
             return tmpUri.Diagnostic;
         }
 
-        var tmpPath = Path.Combine(options.Value.TempDirectory, tmpUri.Value.AbsolutePath);
+        var tmpPath = GetAbsolutePath(tmpUri.Value);
         if (!File.Exists(tmpPath))
         {
             return Err.Fail(new ShardFileNotFoundDiagnostic(id));
@@ -290,13 +294,17 @@ public class StorageService(
             return tmpUri.Diagnostic;
         }
 
-        var tmpPath = tmpUri.Value.AbsolutePath;
-        fileExtension ??= Path.GetExtension(tmpUri.Value.AbsolutePath);
+        var tmpPath = GetAbsolutePath(tmpUri.Value);
+        fileExtension ??= Path.GetExtension(tmpPath);
         variant ??= Const.OriginalShardVariant;
         var storageDirUri = GetShardTypeDirectory(shardType, ensureExists: true);
         var storageDir = new DirectoryInfo(GetAbsolutePath(storageDirUri));
         var shardDir = storageDir.CreateSubdirectory(tmpShardId.ToString());
         var newPath = Path.Combine(shardDir.FullName, $"{variant}{fileExtension}");
+        var newUri = CreateUri(
+            Const.ArchiveFileScheme,
+            Path.GetRelativePath(options.Value.ArchiveDirectory, newPath)
+        );
         try
         {
             File.Move(
@@ -314,7 +322,7 @@ public class StorageService(
             throw;
         }
 
-        return new Uri($"{Const.ArchiveFileScheme}://{newPath}");
+        return newUri;
     }
 
     public Uri GetShardTypeDirectory(
@@ -334,7 +342,7 @@ public class StorageService(
             throw new ArgumentNullException($"The storage directory for the '{shardType}' shard type is not set.");
         }
 
-        var uri = new Uri($"{scheme}://{shardDir}");
+        var uri = CreateUri(scheme, shardDir);
 
         if (ensureExists)
         {
@@ -350,14 +358,22 @@ public class StorageService(
 
     public string GetAbsolutePath(Uri shardUri)
     {
-        return shardUri.Scheme switch
+        var baseDirectory = shardUri.Scheme switch
         {
-            Const.ArchiveFileScheme => Path.Combine(options.Value.ArchiveDirectory, shardUri.AbsolutePath),
-            Const.GeneratedFileScheme => Path.Combine(options.Value.GeneratedDirectory, shardUri.AbsolutePath),
-            Const.TempFileScheme => Path.Combine(options.Value.TempDirectory, shardUri.AbsolutePath),
+            Const.ArchiveFileScheme => options.Value.ArchiveDirectory,
+            Const.GeneratedFileScheme => options.Value.GeneratedDirectory,
+            Const.TempFileScheme => options.Value.TempDirectory,
             _ => throw new NotSupportedException(
                 $"There is no storage directory defined for URI scheme '{shardUri.Scheme}'."
             )
         };
+        var relativePath = Uri.UnescapeDataString(shardUri.AbsolutePath).TrimStart('/');
+        return Path.Combine(baseDirectory, relativePath);
+    }
+
+    private static Uri CreateUri(string scheme, string relativePath)
+    {
+        var normalizedPath = relativePath.Replace('\\', '/').TrimStart('/');
+        return new Uri($"{scheme}:///{normalizedPath}", UriKind.Absolute);
     }
 }

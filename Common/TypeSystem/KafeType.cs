@@ -28,6 +28,21 @@ public readonly partial record struct KafeType(
 
     public static KafeType Invalid { get; } = new(Const.InvalidId, Const.InvalidId, Const.InvalidId);
 
+    // Identity is the serialized KAFE type. Display metadata and the optional runtime
+    // mapping must not change dictionary lookup or equality semantics.
+    public bool Equals(KafeType other)
+    {
+        return Mod == other.Mod
+            && Category == other.Category
+            && Moniker == other.Moniker
+            && IsArray == other.IsArray;
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Mod, Category, Moniker, IsArray);
+    }
+
     public bool IsValid => !string.IsNullOrEmpty(Mod)
         && !string.IsNullOrEmpty(Category)
         && !string.IsNullOrEmpty(Moniker)

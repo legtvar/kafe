@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using JasperFx.Events;
 using System.Linq;
 using System.Text.Json.Serialization;
-using JasperFx.Events;
 using Kafe.Data.Events;
 using Marten.Events.Aggregation;
 using Marten.Events.CodeGeneration;
@@ -53,8 +52,8 @@ public record ShardInfo(
     IReadOnlySet<IShardLink> IShard.Links => Links.Cast<IShardLink>().ToImmutableHashSet();
 
     [JsonIgnore]
-    public ImmutableDictionary<Type, ImmutableArray<IShardLink>> LinksByType { get; }
-        = Links.GroupBy(l => l.Payload.Value.GetType()).ToImmutableDictionary(
+    public ImmutableDictionary<Type, ImmutableArray<IShardLink>> LinksByType
+        => Links.GroupBy(l => l.Payload.Value.GetType()).ToImmutableDictionary(
             g => g.Key,
             g => g.Cast<IShardLink>().ToImmutableArray()
         );
@@ -97,6 +96,19 @@ public class ShardInfoProjection(
             FileLength = e.FileLength ?? s.FileLength,
             MimeType = e.MimeType ?? s.MimeType
         };
+    }
+
+    public ShardInfo Apply(ShardPayloadSet e, ShardInfo s)
+    {
+        var payload = factory.Set(s.Payload, e.Payload, e.ExistingValueHandling, out var error);
+        if (error is not null || payload is null)
+        {
+            throw new InvalidOperationException(
+                error?.ToString() ?? $"The payload of shard '{s.Id}' cannot be unset."
+            );
+        }
+
+        return s with { Payload = payload.Value };
     }
 
     public ShardInfo Apply(ShardLinkAdded e, ShardInfo s)

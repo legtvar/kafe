@@ -24,12 +24,7 @@ public class ConfigureJsonOptions(
         o.JsonSerializerOptions.Converters.Add(new LocalizedStringJsonConverter());
         o.JsonSerializerOptions.Converters.Add(new HribJsonConverter());
         o.JsonSerializerOptions.Converters.Add(new KafeTypeJsonConverter(typeRegistry));
-        o.JsonSerializerOptions.Converters.Add(
-            new KafeObjectJsonConverterFactory(
-                typeRegistry,
-                (JsonConverter<KafeObject>)o.JsonSerializerOptions.GetConverter(typeof(KafeObject))
-            )
-        );
+        o.JsonSerializerOptions.Converters.Add(new KafeObjectJsonConverterFactory(typeRegistry));
         o.JsonSerializerOptions.Converters.Add(new DiagnosticMessageJsonConverter(typeRegistry));
         o.JsonSerializerOptions.Converters.Add(new ReflectionTypeJsonConverter(typeRegistry));
 

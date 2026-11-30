@@ -329,10 +329,10 @@ public class VideoConversionService(
 
         logger.LogInformation("Succeeded.");
 
-        var generatedShardName = $"{shardErr.Value.Id}_{conversion.Variant}";
+        var generatedShardFileName = $"{shardErr.Value.Id}_{conversion.Variant}";
 
         var generatedShardErr = await shardService.Upsert(
-            ShardInfo.Create(generatedShardName) with
+            ShardInfo.Create(generatedShardFileName) with
             {
                 FileLength = mediaInfo.FileLength,
                 MimeType = mediaInfo.MimeType,

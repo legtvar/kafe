@@ -211,7 +211,7 @@ public class ProjectDetailEndpoint(
                 foreach (var link in shard.LinksByType.GetValueOrDefault(typeof(SubtitlesShardLink)))
                 {
                     mockShards.Add(
-                        new ShardListDto(link.DestinationId, ShardKind.Subtitles, [Const.OriginalShardVariant], UploadFileName: null)
+                        new ShardListDto(link.DestinationId, ShardKind.Subtitles, [Const.OriginalShardVariant], FileName: null)
                     );
                 }
 

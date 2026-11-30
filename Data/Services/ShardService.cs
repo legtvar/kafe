@@ -26,7 +26,7 @@ public class ShardService(
     KafeObjectFactory kafeObjectFactory
 )
 {
-    public const int UploadFileNameMaxLength = 255;
+    public const int FileNameMaxLength = 255;
 
     public async Task<Err<ShardInfo>> Load(Hrib id, CancellationToken token = default)
     {
@@ -48,7 +48,7 @@ public class ShardService(
     )
     {
         shardId ??= Hrib.Create();
-        fileName = SanitizeUploadFileName(fileName);
+        fileName = SanitizeFileName(fileName);
         stream.Seek(0, SeekOrigin.Begin);
 
         var fileExtension = extMimeMap.GetFirstFileExtensionFor(mimeType);
@@ -131,12 +131,12 @@ public class ShardService(
 
         var infoChanged = new ShardInfoChanged(
             ShardId: id.ToString(),
-            Name: Const.PreferNew(existing.FileName, shard.FileName),
+            FileName: Const.PreferNew(existing.FileName, shard.FileName),
             FileLength: Const.PreferNew(existing.FileLength, shard.FileLength),
             MimeType: Const.PreferNew(existing.MimeType, shard.MimeType)
         );
 
-        if (infoChanged.Name != null || infoChanged.FileLength != null || infoChanged.MimeType != null)
+        if (infoChanged.FileName != null || infoChanged.FileLength != null || infoChanged.MimeType != null)
         {
             eventStream.AppendOne(infoChanged);
         }
@@ -337,7 +337,7 @@ public class ShardService(
         return variant;
     }
 
-    public static string? SanitizeUploadFileName(string? fileName)
+    public static string? SanitizeFileName(string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName))
         {
@@ -351,17 +351,17 @@ public class ShardService(
             return null;
         }
 
-        if (sanitized.Length <= UploadFileNameMaxLength)
+        if (sanitized.Length <= FileNameMaxLength)
         {
             return sanitized;
         }
 
         var extension = Path.GetExtension(sanitized);
         var baseName = Path.GetFileNameWithoutExtension(sanitized);
-        var maxBaseNameLength = UploadFileNameMaxLength - extension.Length;
+        var maxBaseNameLength = FileNameMaxLength - extension.Length;
         if (maxBaseNameLength <= 0)
         {
-            return sanitized[..UploadFileNameMaxLength];
+            return sanitized[..FileNameMaxLength];
         }
 
         return baseName[..Math.Min(baseName.Length, maxBaseNameLength)] + extension;

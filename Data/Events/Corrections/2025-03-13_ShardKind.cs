@@ -169,8 +169,8 @@ namespace Kafe.Data.Aggregates
         DateTimeOffset CreatedAt,
         [Hrib] string ArtifactId,
         ImmutableDictionary<string, MediaInfo> Variants,
-        string? UploadFileName = null
-    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, UploadFileName)
+        string? FileName = null
+    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, FileName)
     {
         public override ShardKind Kind => ShardKind.Video;
     }
@@ -184,8 +184,8 @@ namespace Kafe.Data.Aggregates
         string ArtifactId,
         DateTimeOffset CreatedAt,
         ImmutableDictionary<string, ImageInfo> Variants,
-        string? UploadFileName = null
-    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, UploadFileName)
+        string? FileName = null
+    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, FileName)
     {
         public override ShardKind Kind => ShardKind.Image;
     }
@@ -199,8 +199,8 @@ namespace Kafe.Data.Aggregates
         string ArtifactId,
         DateTimeOffset CreatedAt,
         ImmutableDictionary<string, SubtitlesInfo> Variants,
-        string? UploadFileName = null
-    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, UploadFileName)
+        string? FileName = null
+    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, FileName)
     {
         public override ShardKind Kind => ShardKind.Subtitles;
     }
@@ -213,9 +213,8 @@ namespace Kafe.Data.Aggregates
         CreationMethod CreationMethod,
         DateTimeOffset CreatedAt,
         [Hrib] string ArtifactId,
-        ImmutableDictionary<string, BlendInfo> Variants,
-        string? UploadFileName = null
-    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, UploadFileName)
+        ImmutableDictionary<string, BlendInfo> Variants
+    ) : ShardInfoBase(Id, CreationMethod, ArtifactId, CreatedAt, FileName)
     {
         public override ShardKind Kind => ShardKind.Blend;
     }

@@ -13,5 +13,5 @@ public record struct ShardAnalyzerContext(
     //     requirements.
     Uri ShardUri,
     string? MimeType,
-    string? UploadFilename
+    string? FileName
 );

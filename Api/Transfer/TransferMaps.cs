@@ -246,7 +246,7 @@ public static class TransferMaps
                     .Select(v => v.Preset)
                     .OfType<string>()
             ],
-            UploadFileName: data.FileName
+            FileName: data.FileName
         );
     }
 
@@ -315,6 +315,7 @@ public static class TransferMaps
                 Id: data.Id,
                 Kind: ShardKind.Video,
                 ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
                 Variants: ImmutableDictionary.CreateRange(
                     [
                         new KeyValuePair<string, MediaDto>(
@@ -328,6 +329,7 @@ public static class TransferMaps
                 Id: data.Id,
                 Kind: ShardKind.Image,
                 ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
                 Variants: ImmutableDictionary.CreateRange(
                     [
                         new KeyValuePair<string, ImageDto>(
@@ -341,6 +343,7 @@ public static class TransferMaps
                 Id: data.Id,
                 Kind: ShardKind.Subtitles,
                 ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
                 Variants: ImmutableDictionary.CreateRange(
                     [
                         new KeyValuePair<string, SubtitlesDto>(
@@ -368,7 +371,7 @@ public static class TransferMaps
                 Id: data.Id,
                 Kind: ShardKind.Blob,
                 ArtifactId: Hrib.Empty,
-                UploadFileName: data.FileName,
+                FileName: data.FileName,
                 Info: new BlobDto(
                     FileExtension: Path.GetExtension(data.FileName),
                     MimeType: data.MimeType,

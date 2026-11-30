@@ -24,6 +24,8 @@ public class ProjectService(
     EntityMetadataProvider entityMetadataProvider
 )
 {
+    public const long LicenseFileMaxFileLength = 10L << 20;
+
     public async Task<Err<ProjectInfo>> Upsert(
         ProjectInfo project,
         Hrib? ownerId = null,

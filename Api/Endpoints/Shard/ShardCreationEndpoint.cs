@@ -70,7 +70,7 @@ public class ShardCreationEndpoint(
         var shardErr = await shardService.Create(
             shardType: ShardCompat.ToType(request.Kind),
             stream: stream,
-            initialName: request.File.FileName,
+            fileName: request.File.FileName,
             mimeType: request.File.ContentType,
             token: ct
         );

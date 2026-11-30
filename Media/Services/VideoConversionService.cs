@@ -329,7 +329,7 @@ public class VideoConversionService(
 
         logger.LogInformation("Succeeded.");
 
-        var generatedShardName = $"{shardErr.Value.Name}_{conversion.Variant}";
+        var generatedShardName = $"{shardErr.Value.Id}_{conversion.Variant}";
 
         var generatedShardErr = await shardService.Upsert(
             ShardInfo.Create(generatedShardName) with
@@ -617,7 +617,7 @@ public class VideoConversionService(
                     video.Id
                 );
                 result = result.Combine(
-                    Err.Fail(new MissingShardVariantDiagnostic(video.Name, video.Id, Const.OriginalShardVariant))
+                    Err.Fail(new MissingShardVariantDiagnostic(video.FileName, video.Id, Const.OriginalShardVariant))
                 );
                 continue;
             }
@@ -685,7 +685,7 @@ public class VideoConversionService(
             .OfType<string>()
             .ToImmutableArray();
         var desiredVariants = Video.GetApplicablePresets(mediaInfo);
-        var missingVariants = desiredVariants.Select(p => p.ToFilename())
+        var missingVariants = desiredVariants.Select(p => p.ToFileName())
             .OfType<string>()
             .Except(existingVariants);
         return [.. missingVariants];

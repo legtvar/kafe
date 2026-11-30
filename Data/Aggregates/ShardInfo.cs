@@ -14,8 +14,7 @@ namespace Kafe.Data.Aggregates;
 public record ShardInfo(
     [Hrib]
     string Id,
-    string Name,
-    string? InitialName,
+    string FileName,
     CreationMethod CreationMethod,
     DateTimeOffset CreatedAt,
     string MimeType,
@@ -28,8 +27,7 @@ public record ShardInfo(
 
     public ShardInfo() : this(
         Id: Hrib.InvalidValue,
-        Name: string.Empty,
-        InitialName: null,
+        FileName: string.Empty,
         CreationMethod: CreationMethod.Unknown,
         CreatedAt: default,
         FileLength: -1,
@@ -46,7 +44,7 @@ public record ShardInfo(
         return new ShardInfo()
         {
             Id = Hrib.EmptyValue,
-            Name = name
+            FileName = name
         };
     }
 
@@ -81,8 +79,7 @@ public class ShardInfoProjection(
     {
         return new(
             Id: e.Data.ShardId,
-            Name: e.Data.Name,
-            InitialName: e.Data.InitialName,
+            FileName: e.Data.FileName,
             CreationMethod: e.Data.CreationMethod,
             CreatedAt: e.Timestamp,
             FileLength: e.Data.FileLength ?? -1,
@@ -96,7 +93,7 @@ public class ShardInfoProjection(
     {
         return s with
         {
-            Name = e.Name ?? s.Name,
+            FileName = e.Name ?? s.FileName,
             FileLength = e.FileLength ?? s.FileLength,
             MimeType = e.MimeType ?? s.MimeType
         };

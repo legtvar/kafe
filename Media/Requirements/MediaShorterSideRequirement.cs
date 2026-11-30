@@ -21,7 +21,7 @@ public class MediaShorterSideRequirementHandler : ShardRequirementHandlerBase<Me
             if (Math.Min(imageInfo.Width, imageInfo.Height) < context.Requirement.Min)
             {
                 context.Report(new MediaShorterSideTooShortDiagnostic(
-                    context.Shard.Name,
+                    context.Shard.FileName,
                     context.Shard.Id,
                     null,
                     context.Requirement.Min
@@ -38,10 +38,10 @@ public class MediaShorterSideRequirementHandler : ShardRequirementHandlerBase<Me
 
         foreach(var videoStream in mediaInfo.VideoStreams)
         {
-            if (Math.Min(videoStream.Width, videoStream.Height) < context.Requirement.Min)
+            if (Math.Min(videoStream.Width ?? 0, videoStream.Height ?? 0) < context.Requirement.Min)
             {
                 context.Report(new MediaShorterSideTooShortDiagnostic(
-                    context.Shard.Name,
+                    context.Shard.FileName,
                     context.Shard.Id,
                     null,
                     context.Requirement.Min

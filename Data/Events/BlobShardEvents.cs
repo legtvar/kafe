@@ -1,4 +1,4 @@
-using Kafe.Media;
+using Kafe.Media.Deprecated;
 
 namespace Kafe.Data.Events;
 
@@ -11,6 +11,5 @@ public record BlobShardCreated(
     string? FileName,
     CreationMethod CreationMethod,
     [Hrib] string ArtifactId,
-    BlobInfo Info,
-    string? UploadFileName = null
+    BlobInfo Info
 ) : IBlobShardEvent, IShardCreated;

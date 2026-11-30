@@ -142,14 +142,31 @@ namespace Kafe.Data.Events
 
 namespace Kafe.Data.Events.Upcasts
 {
+    internal class BlobShardCreatedUpcaster : EventUpcaster<BlobShardCreated, ShardCreated>
+    {
+        protected override ShardCreated Upcast(BlobShardCreated oldEvent)
+        {
+            return new ShardCreated(
+                ShardId: oldEvent.ShardId,
+                FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.Info.FileExtension}",
+                CreationMethod: oldEvent.CreationMethod,
+                FileLength: oldEvent.Info.FileLength,
+                MimeType: oldEvent.Info.MimeType,
+                Payload: new KafeObject(
+                    Type: new KafeType("core", "shard", "blob", false),
+                    new Kafe.Core.BlobShard()
+                )
+            );
+        }
+    }
+
     internal class VideoShardCreatedUpcaster : EventUpcaster<VideoShardCreated, ShardCreated>
     {
         protected override ShardCreated Upcast(VideoShardCreated oldEvent)
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                Name: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
-                InitialName: null,
+                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: oldEvent.OriginalVariantInfo.FileLength,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
@@ -194,8 +211,7 @@ namespace Kafe.Data.Events.Upcasts
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                Name: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
-                InitialName: null,
+                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
@@ -240,8 +256,7 @@ namespace Kafe.Data.Events.Upcasts
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                Name: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
-                InitialName: null,
+                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
@@ -287,8 +302,7 @@ namespace Kafe.Data.Events.Upcasts
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                Name: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
-                InitialName: null,
+                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,

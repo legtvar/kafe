@@ -35,7 +35,7 @@ public class MediaDurationRequirementHandler : ShardRequirementHandlerBase<Media
             && mediaInfo.Duration + AcceptableDurationError < context.Requirement.Min.Value)
         {
             context.Report(new MediaTooShortDiagnostic(
-                ShardName: context.Shard.Name,
+                ShardName: context.Shard.FileName,
                 ShardId: context.Shard.Id,
                 Variant: Const.OriginalShardVariant,
                 MinDuration: context.Requirement.Min.Value
@@ -46,7 +46,7 @@ public class MediaDurationRequirementHandler : ShardRequirementHandlerBase<Media
             && mediaInfo.Duration - AcceptableDurationError > context.Requirement.Max.Value)
         {
             context.Report(new MediaTooLongDiagnostic(
-                ShardName: context.Shard.Name,
+                ShardName: context.Shard.FileName,
                 ShardId: context.Shard.Id,
                 Variant: Const.OriginalShardVariant,
                 MaxDuration: context.Requirement.Max.Value

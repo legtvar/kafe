@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
@@ -103,8 +104,6 @@ public static class TransferMaps
             Genre: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.GenreProp),
             Name: artifact?.Name ?? Const.UnnamedProjectName,
             Description: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.DescriptionProp),
-            AiUsageDeclaration: data.AiUsageDeclaration,
-            HearAboutUs: data.HearAboutUs,
             IsPublishedForUnlimitedTime: data.IsPublishedForUnlimitedTime,
             GlobalPermissions: ToPermissionArray(data.GlobalPermissions),
             UserPermissions: ToPermissionArray(data.GlobalPermissions | userPermission),
@@ -247,7 +246,7 @@ public static class TransferMaps
                     .Select(v => v.Preset)
                     .OfType<string>()
             ],
-            UploadFileName: data.UploadFilename
+            UploadFileName: data.FileName
         );
     }
 
@@ -355,7 +354,7 @@ public static class TransferMaps
                 Id: data.Id,
                 Kind: ShardKind.Blend,
                 ArtifactId: Hrib.Empty,
-                FileName: data.Name,
+                FileName: data.FileName,
                 Variants: ImmutableDictionary.CreateRange(
                     [
                         new KeyValuePair<string, BlendDto>(
@@ -369,9 +368,9 @@ public static class TransferMaps
                 Id: data.Id,
                 Kind: ShardKind.Blob,
                 ArtifactId: Hrib.Empty,
-                UploadFileName: data.UploadFilename,
+                UploadFileName: data.FileName,
                 Info: new BlobDto(
-                    FileExtension: ((BlobInfo)data.Payload.Value).FileExtension,
+                    FileExtension: Path.GetExtension(data.FileName),
                     MimeType: data.MimeType,
                     FileLength: data.FileLength
                 )

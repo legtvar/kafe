@@ -218,7 +218,6 @@ export class API {
 
         return {
             async create(
-                name: localizedString,
                 file: File,
                 shardKind: components['schemas']['ShardKind'],
                 artifactId?: string,
@@ -226,11 +225,6 @@ export class API {
                 onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
             ) {
                 const formData = new FormData();
-                if (name) {
-                    for (const language of Object.keys(name)) {
-                        formData.append(`name[${language}]`, name[language]);
-                    }
-                }
                 formData.append('file', file, file.name);
                 formData.append('kind', shardKind);
                 artifactId && formData.append('artifactId', artifactId);

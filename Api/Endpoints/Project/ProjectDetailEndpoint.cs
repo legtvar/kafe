@@ -188,7 +188,7 @@ public class ProjectDetailEndpoint(
             }
             else if (prop is ImmutableArray<ShardReference> shardRefArray)
             {
-                var shardsErr = await shardService.LoadMany([..shardRefArray.Select(s => s.ShardId)], ct);
+                var shardsErr = await shardService.LoadMany([.. shardRefArray.Select(s => s.ShardId)], ct);
                 if (shardsErr.HasError)
                 {
                     return shardsErr.Diagnostic;
@@ -211,14 +211,14 @@ public class ProjectDetailEndpoint(
                 foreach (var link in shard.LinksByType.GetValueOrDefault(typeof(SubtitlesShardLink)))
                 {
                     mockShards.Add(
-                        new ShardListDto(link.DestinationId, ShardKind.Subtitles, [Const.OriginalShardVariant])
+                        new ShardListDto(link.DestinationId, ShardKind.Subtitles, [Const.OriginalShardVariant], UploadFileName: null)
                     );
                 }
 
                 compatShards.Add(
                     new ProjectArtifactDto(
                         Id: shard.Id,
-                        Name: LocalizedString.CreateInvariant(shard.Name),
+                        Name: LocalizedString.CreateInvariant(shard.FileName),
                         AddedOn: null,
                         BlueprintSlot: blueprintSlot,
                         Shards: mockShards.ToImmutable()

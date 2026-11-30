@@ -39,7 +39,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
                 if (context.Requirement.Min.HasValue && mediaInfo.Bitrate < context.Requirement.Min)
                 {
                     context.Report(new MediaBitrateTooLowDiagnostic(
-                        ShardName: context.Shard.Name,
+                        ShardName: context.Shard.FileName,
                         ShardId: context.Shard.Id,
                         Variant: null,
                         Min: context.Requirement.Min.Value
@@ -49,7 +49,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
                 if (context.Requirement.Max.HasValue && mediaInfo.Bitrate > context.Requirement.Max)
                 {
                     context.Report(new MediaBitrateTooHighDiagnostic(
-                        ShardName: context.Shard.Name,
+                        ShardName: context.Shard.FileName,
                         ShardId: context.Shard.Id,
                         Variant: null,
                         Max: context.Requirement.Max.Value
@@ -92,7 +92,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
                 context.Report(MediaConst.CreateMissingMediaStreamDiagnostic(
                     typeof(T),
                     context.Shard.Id,
-                    context.Shard.Name,
+                    context.Shard.FileName,
                     null,
                     context.Requirement.StreamIndex.Value
                 ));
@@ -161,27 +161,27 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
         return mediaStream switch
         {
             VideoStreamInfo v => new VideoBitrateTooLowDiagnostic(
-                shard.Name,
+                shard.FileName,
                 shard.Id,
                 variant,
                 streamIndex,
-                mediaStream.Bitrate,
+                mediaStream.Bitrate ?? 0,
                 min
             ),
             AudioStreamInfo a => new AudioBitrateTooLowDiagnostic(
-                shard.Name,
+                shard.FileName,
                 shard.Id,
                 variant,
                 streamIndex,
-                mediaStream.Bitrate,
+                mediaStream.Bitrate ?? 0,
                 min
             ),
             SubtitleStreamInfo => new SubtitleBitrateTooLowDiagnostic(
-                shard.Name,
+                shard.FileName,
                 shard.Id,
                 variant,
                 streamIndex,
-                mediaStream.Bitrate,
+                mediaStream.Bitrate ?? 0,
                 min
             ),
             _ => throw new NotSupportedException($"Media stream type '{typeof(T)}' is not supported.")
@@ -200,27 +200,27 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
         return mediaStream switch
         {
             VideoStreamInfo v => new VideoBitrateTooHighDiagnostic(
-                shard.Name,
+                shard.FileName,
                 shard.Id,
                 variant,
                 streamIndex,
-                v.Bitrate,
+                v.Bitrate ?? 0,
                 max
             ),
             AudioStreamInfo a => new AudioBitrateTooHighDiagnostic(
-                shard.Name,
+                shard.FileName,
                 shard.Id,
                 variant,
                 streamIndex,
-                a.Bitrate,
+                a.Bitrate ?? 0,
                 max
             ),
             SubtitleStreamInfo s => new SubtitleBitrateTooHighDiagnostic(
-                shard.Name,
+                shard.FileName,
                 shard.Id,
                 variant,
                 streamIndex,
-                s.Bitrate,
+                s.Bitrate ?? 0,
                 max
             ),
             _ => throw new NotSupportedException($"Media stream type '{typeof(T)}' is not supported.")

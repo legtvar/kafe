@@ -32,12 +32,13 @@ public class AuthorEditEndpoint(
             return Unauthorized();
         }
 
-        var old = await authorService.Load(dto.Id, cancellationToken);
-        if (old is null)
+        var oldErr = await authorService.Load(dto.Id, cancellationToken);
+        if (oldErr.HasError)
         {
-            return NotFound();
+            return this.KafeErrorResult(oldErr.Diagnostic);
         }
 
+        var old = oldErr.Value;
         var @new = old with
         {
             Name = dto.Name ?? old.Name,
@@ -49,7 +50,7 @@ public class AuthorEditEndpoint(
         };
 
         var result = await authorService.Edit(@new, cancellationToken);
-        if (result.HasErrors)
+        if (result.HasError)
         {
             return this.KafeErrResult(result);
         }

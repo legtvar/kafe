@@ -75,7 +75,9 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
                     id,
                     CreationMethod.Manual,
                     organizationId,
-                    LocalizedString.CreateInvariant($"Snapshot Group {group}"))
+                    LocalizedString.CreateInvariant($"Snapshot Group {group}"),
+                    BlueprintId: null
+                )
             );
             session.Events.Append(
                 id,
@@ -95,7 +97,7 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
                     TestSeedData.UserHrib,
                     CreationMethod.Manual,
                     groupId,
-                    LocalizedString.CreateInvariant($"Snapshot Project {project}"))
+                    null)
             );
         }
 
@@ -115,13 +117,17 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
             {
                 var shardNumber = (artifact - 1) * 2 + shard;
                 var shardId = Id("snapshd", shardNumber);
-                session.Events.StartStream<ImageShardInfo>(
+                session.Events.StartStream<ShardInfo>(
                     shardId,
-                    new ImageShardCreated(
+                    new ShardCreated(
                         shardId,
+                        $"{shardId}.png",
                         CreationMethod.Manual,
-                        id,
-                        new ImageInfo(".png", "image/png", "png", shardNumber, shardNumber + 1))
+                        1,
+                        "image/png",
+                        new KafeObject(
+                            new KafeType("media", "shard", "image"),
+                            new ImageInfo(".png", "image/png", "png", shardNumber, shardNumber + 1)))
                 );
             }
         }
@@ -132,7 +138,7 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
         {
             var projectId = Id("snapprj", artifact);
             var artifactId = Id("snapart", artifact);
-            session.Events.Append(projectId, new ProjectArtifactAdded(projectId, artifactId, null));
+            session.Events.Append(projectId, new ProjectArtifactSet(projectId, artifactId));
         }
 
         for (var role = 1; role <= 2; role++)
@@ -189,7 +195,7 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
         Assert.Equal(4, await query.Query<ProjectGroupInfo>().CountAsync(x => x.Id.StartsWith("snapgrp")));
         Assert.Equal(16, await query.Query<ProjectInfo>().CountAsync(x => x.Id.StartsWith("snapprj")));
         Assert.Equal(16, await query.Query<ArtifactInfo>().CountAsync(x => x.Id.StartsWith("snapart")));
-        Assert.Equal(32, await query.Query<ImageShardInfo>().CountAsync(x => x.Id.StartsWith("snapshd")));
+        Assert.Equal(32, await query.Query<ShardInfo>().CountAsync(x => x.Id.StartsWith("snapshd")));
         Assert.Equal(40, await query.Query<EntityPermissionInfo>().CountAsync(x => x.Id.StartsWith("snap")));
         Assert.Equal(2, await query.Query<RoleMembersInfo>().CountAsync(x => x.Id.StartsWith("snaprol")));
     }

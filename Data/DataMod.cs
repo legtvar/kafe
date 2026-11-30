@@ -170,6 +170,7 @@ public class DataMod : IMod
         mo.Events.Upcast<TemporaryAccountCreatedUpcaster>();
         mo.Events.Upcast<TemporaryAccountClosedUpcaster>();
         mo.Events.Upcast<AccountPermissionUnsetUpcaster>();
+        mo.Events.Upcast<BlobShardCreatedUpcaster>();
         mo.Events.Upcast<VideoShardCreatedUpcaster>();
         mo.Events.Upcast<VideoShardVariantAddedUpcaster>();
         mo.Events.Upcast<VideoShardVariantRemovedUpcaster>();

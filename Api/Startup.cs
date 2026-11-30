@@ -47,6 +47,8 @@ using Kafe.Api.Middleware;
 using Microsoft.AspNetCore.Localization;
 using Kafe.Media.Services;
 using Microsoft.AspNetCore.StaticFiles;
+using Kafe.Api.Swagger;
+using Microsoft.OpenApi;
 
 namespace Kafe.Api;
 

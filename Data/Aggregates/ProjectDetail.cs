@@ -134,7 +134,7 @@ public class ProjectDetailProjection : MultiStreamProjection<ProjectDetail, stri
 
     public class Grouper : IAggregateGrouper<string>
     {
-        public async Task Group(IQuerySession session, IEnumerable<IEvent> events, IEventGrouping<string> grouping)
+        public async Task Group(IQuerySession session, IReadOnlyList<IEvent> events, IEventGrouping<string> grouping)
         {
             var artifactAssignments = events.OfType<IEvent<ProjectArtifactSet>>().ToImmutableArray();
             if (artifactAssignments.Length > 0)

@@ -25,7 +25,7 @@ public sealed class ShardFileLengthRequirementHandler : ShardRequirementHandlerB
 
         if (context.Shard.FileLength < 0)
         {
-            context.Report(new CorruptedShardDiagnostic(context.Shard.Name, context.Shard.Id));
+            context.Report(new CorruptedShardDiagnostic(context.Shard.FileName, context.Shard.Id));
             return ValueTask.CompletedTask;
         }
 
@@ -33,7 +33,7 @@ public sealed class ShardFileLengthRequirementHandler : ShardRequirementHandlerB
             && context.Shard.FileLength < context.Requirement.Min.Value)
         {
             context.Report(new ShardTooSmallDiagnostic(
-                context.Shard.Name,
+                context.Shard.FileName,
                 context.Shard.Id,
                 context.Requirement.Min.Value
             ));
@@ -43,7 +43,7 @@ public sealed class ShardFileLengthRequirementHandler : ShardRequirementHandlerB
             && context.Shard.FileLength > context.Requirement.Max.Value)
         {
             context.Report(new ShardTooLargeDiagnostic(
-                context.Shard.Name,
+                context.Shard.FileName,
                 context.Shard.Id,
                 context.Requirement.Max.Value
             ));

@@ -28,7 +28,7 @@ public class ShardMimeTypeRequirementHandler : ShardRequirementHandlerBase<Shard
         {
             context.Report(new ShardMimeTypeNotAllowedDiagnostic(
                 context.Shard.Id,
-                context.Shard.Name,
+                context.Shard.FileName,
                 context.Shard.MimeType,
                 allowedTypes
             ));

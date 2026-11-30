@@ -14,7 +14,7 @@ public static class RequirementContextExtensions
         if (pair.HasValue && pair.Value.payload.IsCorrupted == true)
         {
             context.Report(new CorruptedShardDiagnostic(
-                ShardName: pair.Value.shard.Name,
+                ShardName: pair.Value.shard.FileName,
                 ShardId: pair.Value.shard.Id,
                 Variant: null
             ));
@@ -32,7 +32,7 @@ public static class RequirementContextExtensions
         if (metadata is not null && metadata.IsCorrupted)
         {
             context.Report(new CorruptedShardDiagnostic(
-                ShardName: context.Shard.Name,
+                ShardName: context.Shard.FileName,
                 ShardId: context.Shard.Id,
                 Variant: null
             ));

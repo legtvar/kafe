@@ -23,13 +23,14 @@ namespace Kafe.Data
     {
         public static ShardKind ToShardKind(Type shardPayloadType)
         {
-            // NB: Switch on FullName because Data doesn't (and shouldn't) reference Data and Mate.
+            // NB: Switch on FullName because Data doesn't (and shouldn't) reference Media and Mate.
             return shardPayloadType.FullName switch
             {
                 "Kafe.Media.MediaInfo" => ShardKind.Video,
                 "Kafe.Media.ImageInfo" => ShardKind.Image,
                 "Kafe.Media.SubtitlesInfo" => ShardKind.Subtitles,
                 "Kafe.Mate.BlendInfo" => ShardKind.Blend,
+                "Kafe.Core.BlobShard" => ShardKind.Blob,
                 _ => throw new NotSupportedException(
                     $"Cannot convert '{shardPayloadType.FullName}' cannot be converted to ShardKind."
                 )
@@ -40,10 +41,11 @@ namespace Kafe.Data
         {
             var result = kind switch
             {
-                ShardKind.Video => Type.GetType("Kafe.Media.MediaInfo"),
-                ShardKind.Image => Type.GetType("Kafe.Media.ImageInfo"),
-                ShardKind.Subtitles => Type.GetType("Kafe.Media.SubtitlesInfo"),
-                ShardKind.Blend => Type.GetType("Kafe.Mate.Blend"),
+                ShardKind.Video => Type.GetType("Kafe.Media.MediaInfo, Kafe.Media"),
+                ShardKind.Image => Type.GetType("Kafe.Media.ImageInfo, Kafe.Media"),
+                ShardKind.Subtitles => Type.GetType("Kafe.Media.SubtitlesInfo, Kafe.Media"),
+                ShardKind.Blend => Type.GetType("Kafe.Mate.BlendInfo, Kafe.Mate"),
+                ShardKind.Blob => typeof(Kafe.Core.BlobShard),
                 _ => null
             };
 
@@ -64,6 +66,13 @@ namespace Kafe.Media.Deprecated
         string FileExtension,
         string MimeType,
         string? Error = null
+    );
+
+    [Obsolete("Blob metadata is stored directly on ShardInfo and uses the core blob payload.")]
+    public record BlobInfo(
+        string FileExtension,
+        string MimeType,
+        long FileLength
     );
 
     [Obsolete("Use `Kafe.Media.VideoStreamInfo` instead.")]
@@ -144,7 +153,7 @@ namespace Kafe.Data.Aggregates
         CreationMethod CreationMethod,
         [Hrib] string ArtifactId,
         DateTimeOffset CreatedAt,
-        string? UploadFileName = null
+        string? FileName = null
     ) : IShardEntity
     {
         public abstract ShardKind Kind { get; }

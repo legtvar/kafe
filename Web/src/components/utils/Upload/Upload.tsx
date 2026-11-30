@@ -39,7 +39,7 @@ export function Upload(props: IUploadProps) {
         const artifactId = props.artifactId;
 
         try {
-            const response = await api.shards.create(artifactId, files[0], props.shardKind, (event) =>
+            const response = await api.shards.create(files[0], props.shardKind, artifactId, undefined, (event) =>
                 setProgress(event.progress || 0),
             );
 

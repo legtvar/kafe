@@ -18,7 +18,7 @@ public interface IShard : IEntity
         (Const.CzechCulture, "Střípek")
     );
 
-    string Name { get; }
+    string FileName { get; }
 
     KafeObject Payload { get; }
 

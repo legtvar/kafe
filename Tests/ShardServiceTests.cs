@@ -12,24 +12,24 @@ public class ShardServiceTests
     [InlineData("..\\..\\video.mp4", "video.mp4")]
     [InlineData("  vid\0eo.mp4  ", "video.mp4")]
     [InlineData("license.pdf", "license.pdf")]
-    public void ShardService_SanitizeUploadFileName_ReturnsSanitizedNullableName(
+    public void ShardService_FileNameSanitization_ReturnsSanitizedNullableName(
         string? input,
         string? expected)
     {
-        Assert.Equal(expected, ShardService.SanitizeUploadFileName(input));
+        Assert.Equal(expected, ShardService.SanitizeFileName(input));
     }
 
     [Fact]
-    public void ShardService_SanitizeUploadFileName_TruncatesFileName()
+    public void ShardService_FileNameSanitization_TruncatesFileName()
     {
-        var input = new string('a', ShardService.UploadFileNameMaxLength + 1) + ".pdf";
+        var input = new string('a', ShardService.FileNameMaxLength + 1) + ".pdf";
 
-        var result = ShardService.SanitizeUploadFileName(input);
+        var result = ShardService.SanitizeFileName(input);
 
         Assert.NotNull(result);
-        Assert.Equal(ShardService.UploadFileNameMaxLength, result.Length);
+        Assert.Equal(ShardService.FileNameMaxLength, result.Length);
         Assert.Equal(
-            new string('a', ShardService.UploadFileNameMaxLength - ".pdf".Length) + ".pdf",
+            new string('a', ShardService.FileNameMaxLength - ".pdf".Length) + ".pdf",
             result);
     }
 }

@@ -19,7 +19,7 @@ public record ShardPayloadSet(
 
 public record ShardInfoChanged(
     [Hrib] string ShardId,
-    string? Name,
+    string? FileName,
     long? FileLength,
     string? MimeType
 );

@@ -67,7 +67,7 @@ export function ShardGroupUpload(props: IShardGroupUploadProps) {
                         <Icon fontSize="1.2em">
                             <FileIcon kind={kind}/>
                         </Icon>{' '}
-                        {shard.uploadFileName ?? shard.id}
+                        {shard.fileName ?? shard.id}
                     </Text>
                 </Box>
             ))}

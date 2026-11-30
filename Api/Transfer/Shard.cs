@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Kafe.Data;
 using Swashbuckle.AspNetCore.Annotations;
 using System.Collections.Immutable;
@@ -10,7 +10,7 @@ public record ShardListDto(
     Hrib Id,
     ShardKind Kind,
     ImmutableArray<string> Variants,
-    string? UploadFileName
+    string? FileName
 );
 
 [SwaggerDiscriminator("kind")]
@@ -21,7 +21,7 @@ public abstract record ShardDetailBaseDto(
     Hrib Id,
     ShardKind Kind,
     Hrib ArtifactId,
-    string? UploadFileName = null
+    string? FileName = null
 );
 
 [Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
@@ -30,8 +30,8 @@ public record VideoShardDetailDto(
     ShardKind Kind,
     Hrib ArtifactId,
     ImmutableDictionary<string, MediaDto> Variants,
-    string? UploadFileName = null
-) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
+    string? FileName = null
+) : ShardDetailBaseDto(Id, Kind, ArtifactId, FileName);
 
 [Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ImageShardDetailDto(
@@ -39,8 +39,8 @@ public record ImageShardDetailDto(
     ShardKind Kind,
     Hrib ArtifactId,
     ImmutableDictionary<string, ImageDto> Variants,
-    string? UploadFileName = null
-) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
+    string? FileName = null
+) : ShardDetailBaseDto(Id, Kind, ArtifactId, FileName);
 
 [Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record SubtitlesShardDetailDto(
@@ -48,26 +48,25 @@ public record SubtitlesShardDetailDto(
     ShardKind Kind,
     Hrib ArtifactId,
     ImmutableDictionary<string, SubtitlesDto> Variants,
-    string? UploadFileName = null
-) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
+    string? FileName = null
+) : ShardDetailBaseDto(Id, Kind, ArtifactId, FileName);
 
 [Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record BlendShardDetailDto(
     Hrib Id,
-    string? FileName,
     ShardKind Kind,
     Hrib ArtifactId,
     ImmutableDictionary<string, BlendDto> Variants,
-    string? UploadFileName = null
-) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
+    string? FileName = null
+) : ShardDetailBaseDto(Id, Kind, ArtifactId, FileName);
 
 public record BlobShardDetailDto(
     Hrib Id,
     ShardKind Kind,
     Hrib ArtifactId,
     BlobDto Info,
-    string? UploadFileName = null
-) : ShardDetailBaseDto(Id, Kind, ArtifactId, UploadFileName);
+    string? FileName = null
+) : ShardDetailBaseDto(Id, Kind, ArtifactId, FileName);
 
 [Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ShardCreationDto(

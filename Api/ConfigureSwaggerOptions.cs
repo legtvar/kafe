@@ -30,6 +30,12 @@ public class ConfigureSwaggerOptions(
         o.UseOneOfForPolymorphism();
         o.SchemaFilter<OptionalErrorStackTraceSchemaFilter>();
         o.MapType<LocalizedString>(() => new OpenApiSchemaReference(nameof(LocalizedString)));
+        o.MapType<KafeType>(() => new OpenApiSchema
+        {
+            Type = JsonSchemaType.String,
+            Format = "kafe-type",
+            Example = JsonValue.Create("core:diagnostic/generic-error")
+        });
         o.MapType<Hrib>(() => new OpenApiSchema
         {
             Description = "Human-Readable Identifier Ballast (HRIB)",

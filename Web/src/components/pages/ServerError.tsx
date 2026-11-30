@@ -9,10 +9,18 @@ interface IServerErrorProps {}
 export function ServerError(props: IServerErrorProps) {
     const [searchParams] = useSearchParams();
     const title = searchParams.get('title') ?? t('error.title');
+    const detail = searchParams.get('detail') ?? t('error.subtitle');
     const error: components['schemas']['KafeProblemDetails'] = {
-        title: title,
-        detail: searchParams.get('detail') ?? t('error.subtitle'),
-        errors: [],
+        title,
+        detail,
+        diagnostic: {
+            type: 'core:diagnostic/generic-error',
+            title,
+            message: detail,
+            severity: 'error',
+            language: 'iv',
+            arguments: {},
+        },
     };
     useTitle(t('title.error', { error: title }));
 

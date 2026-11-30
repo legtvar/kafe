@@ -9,27 +9,29 @@ interface IErrorContentProps {
 export function ErrorContent(props: IErrorContentProps) {
     let title = t('sendApi.error').toString();
     let description: string | null = null;
-    let suberrors: components['schemas']['Error'][] = [];
+    let suberrors: { id: string; message: string; stackTrace?: string | null }[] = [];
 
-    if ((props.error as unknown as any)?.title) {
-        const kpd = props.error as components['schemas']['KafeProblemDetails'];
-        title = kpd?.title ?? title;
-        description = kpd?.detail ?? description;
-        suberrors = kpd?.errors ?? [];
+    if ('diagnostic' in props.error) {
+        const kpd = props.error;
+        title = kpd.title ?? title;
+        description = kpd.detail ?? description;
+        suberrors = [
+            {
+                id: kpd.diagnostic.type,
+                message: kpd.diagnostic.message,
+                stackTrace: kpd.diagnostic.stackTrace,
+            },
+        ];
     } else {
         title = t('error.client').toString();
-        const jsError = props.error as Error;
-        if (jsError)
-        {
-            suberrors = [
-                {
-                    id: jsError.name,
-                    message: jsError.message,
-                    arguments: {},
-                    stackTrace: jsError.stack,
-                },
-            ];
-        }
+        const jsError = props.error;
+        suberrors = [
+            {
+                id: jsError.name,
+                message: jsError.message,
+                stackTrace: jsError.stack,
+            },
+        ];
     }
 
     return (

@@ -14,7 +14,7 @@ public class ShardAnalysisFactory(
         Type shardType,
         Uri shardUri,
         string? mimeType,
-        string? uploadFilename,
+        string? fileName,
         CancellationToken ct = default
     )
     {
@@ -25,7 +25,7 @@ public class ShardAnalysisFactory(
             ShardType: shardType,
             ShardUri: shardUri,
             MimeType: mimeType,
-            UploadFilename: uploadFilename
+            FileName: fileName
         );
         foreach (var analyzerType in shardTypeMetadata.AnalyzerTypes)
         {

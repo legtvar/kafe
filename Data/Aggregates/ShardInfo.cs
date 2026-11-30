@@ -39,12 +39,12 @@ public record ShardInfo(
     }
 
     [MartenIgnore]
-    public static ShardInfo Create(string name)
+    public static ShardInfo Create(string fileName)
     {
         return new ShardInfo()
         {
             Id = Hrib.EmptyValue,
-            FileName = name
+            FileName = fileName
         };
     }
 
@@ -93,7 +93,7 @@ public class ShardInfoProjection(
     {
         return s with
         {
-            FileName = e.Name ?? s.FileName,
+            FileName = e.FileName ?? s.FileName,
             FileLength = e.FileLength ?? s.FileLength,
             MimeType = e.MimeType ?? s.MimeType
         };

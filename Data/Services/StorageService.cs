@@ -38,8 +38,8 @@ public class StorageService(
                 shardDir.Create();
             }
 
-            var filename = $"{variant}{fileExtension}";
-            fullShardPath = Path.Combine(shardDir.FullName, filename);
+            var fileName = $"{variant}{fileExtension}";
+            fullShardPath = Path.Combine(shardDir.FullName, fileName);
             if (File.Exists(fullShardPath))
             {
                 return Err.Fail(new ShardFileAlreadyExists(id));
@@ -47,7 +47,7 @@ public class StorageService(
 
             using var originalStream = new FileStream(fullShardPath, FileMode.Create, FileAccess.Write);
             await stream.CopyToAsync(originalStream, token);
-            var relativePath = Path.Combine(storageDirUri.AbsolutePath, id.ToString(), filename);
+            var relativePath = Path.Combine(storageDirUri.AbsolutePath, id.ToString(), fileName);
             return new Uri($"{storageDirUri.Scheme}://{relativePath}");
         }
         catch (IOException)
@@ -176,8 +176,8 @@ public class StorageService(
             throw new ArgumentException("The shard's ID has to be valid and non-empty.", nameof(id));
         }
 
-        var tmpFilename = $"{id}{fileExtension}";
-        var tmpPath = Path.Combine(options.Value.TempDirectory, tmpFilename);
+        var tmpFileName = $"{id}{fileExtension}";
+        var tmpPath = Path.Combine(options.Value.TempDirectory, tmpFileName);
         try
         {
             if (!Directory.Exists(options.Value.TempDirectory))
@@ -211,7 +211,7 @@ public class StorageService(
             throw;
         }
 
-        return new Uri($"{Const.TemporaryAccountPurpose}://{tmpFilename}");
+        return new Uri($"{Const.TemporaryAccountPurpose}://{tmpFileName}");
     }
 
     public Err<Uri> GetTemporaryShardUri(Hrib id)

@@ -39,16 +39,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -59,16 +62,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -121,16 +127,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -141,16 +150,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -306,16 +318,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -366,16 +381,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -538,16 +556,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -931,16 +952,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -1149,16 +1173,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -1376,16 +1403,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -1590,16 +1620,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2011,16 +2044,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2125,16 +2161,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2145,16 +2184,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2226,16 +2268,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2246,16 +2291,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2425,16 +2473,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2445,16 +2496,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2496,16 +2550,19 @@
             "content": {
               "text/plain": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "application/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               },
               "text/json": {
                 "schema": {
+                  "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs).",
                   "$ref": "#/components/schemas/KafeProblemDetails"
                 }
               }
@@ -2700,6 +2757,9 @@
         "description": "The lower and upper bound for the count of something."
       },
       "ArtifactCreationDto": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
@@ -2822,6 +2882,7 @@
       },
       "AuthorCreationDto": {
         "required": [
+          "globalPermissions",
           "name"
         ],
         "type": "object",
@@ -2858,6 +2919,7 @@
       },
       "AuthorDetailDto": {
         "required": [
+          "globalPermissions",
           "id",
           "name",
           "userPermissions"
@@ -2953,6 +3015,7 @@
       },
       "AuthorListDto": {
         "required": [
+          "globalPermissions",
           "id",
           "name"
         ],
@@ -2978,12 +3041,16 @@
           "arguments",
           "language",
           "message",
-          "title"
+          "severity",
+          "title",
+          "type"
         ],
         "type": "object",
         "properties": {
           "type": {
-            "$ref": "#/components/schemas/KafeType"
+            "type": "string",
+            "format": "kafe-type",
+            "example": "core:diagnostic/generic-error"
           },
           "title": {
             "type": "string"
@@ -3002,8 +3069,10 @@
             "additionalProperties": { }
           },
           "stackTrace": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false,
@@ -3216,6 +3285,9 @@
         ]
       },
       "KafeProblemDetails": {
+        "required": [
+          "diagnostic"
+        ],
         "type": "object",
         "properties": {
           "type": {
@@ -3250,6 +3322,7 @@
             ]
           },
           "diagnostic": {
+            "description": "A culture-specific Kafe.Diagnostic structure meant to be serialized and sent.",
             "$ref": "#/components/schemas/DiagnosticMessage"
           },
           "traceId": {
@@ -3261,34 +3334,6 @@
         },
         "additionalProperties": { },
         "description": "A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs)."
-      },
-      "KafeType": {
-        "title": "KafeType",
-        "type": "string",
-        "format": "kafe-type",
-        "example": "core:scalar/string"
-      },
-      "LocalizedString": {
-        "title": "LocalizedString",
-        "type": "object",
-        "properties": {
-          "iv": {
-            "type": "string"
-          },
-          "en": {
-            "type": "string",
-            "nullable": true
-          },
-          "cs": {
-            "type": "string",
-            "nullable": true
-          },
-          "sk": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "description": "Multilingual string"
       },
       "LocalizedString": {
         "title": "LocalizedString",
@@ -3392,6 +3437,9 @@
         "additionalProperties": false
       },
       "OrganizationCreationDto": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
@@ -3403,7 +3451,8 @@
       "OrganizationDetailDto": {
         "required": [
           "createdOn",
-          "id"
+          "id",
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -3425,7 +3474,8 @@
       },
       "OrganizationEditDto": {
         "required": [
-          "id"
+          "id",
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -3443,7 +3493,8 @@
       },
       "OrganizationListDto": {
         "required": [
-          "id"
+          "id",
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -3474,6 +3525,7 @@
       },
       "PlaylistCreationDto": {
         "required": [
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -3516,6 +3568,7 @@
           "entries",
           "globalPermissions",
           "id",
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -3603,7 +3656,8 @@
       },
       "PlaylistEntryDto": {
         "required": [
-          "id"
+          "id",
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -3623,6 +3677,7 @@
         "required": [
           "globalPermissions",
           "id",
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -3654,29 +3709,10 @@
         },
         "additionalProperties": false
       },
-      "ProjectArtifactAdditionDto": {
-        "required": [
-          "id"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Human-Readable Identifier Ballast (HRIB)",
-            "format": "hrib",
-            "example": "AAAAbadf00d"
-          },
-          "blueprintSlot": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
       "ProjectArtifactBlueprintDto": {
         "required": [
+          "arity",
+          "name",
           "shardBlueprints"
         ],
         "type": "object",
@@ -3721,6 +3757,7 @@
       "ProjectArtifactDto": {
         "required": [
           "id",
+          "name",
           "shards"
         ],
         "type": "object",
@@ -3735,9 +3772,11 @@
             "$ref": "#/components/schemas/LocalizedString"
           },
           "addedOn": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "blueprintSlot": {
             "type": [
@@ -3755,6 +3794,10 @@
         "additionalProperties": false
       },
       "ProjectArtifactShardBlueprintDto": {
+        "required": [
+          "arity",
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
@@ -3902,6 +3945,7 @@
       "ProjectDetailDto": {
         "required": [
           "artifacts",
+          "blueprint",
           "cast",
           "crew",
           "globalPermissions",
@@ -3911,7 +3955,8 @@
           "name",
           "projectGroupId",
           "reviews",
-          "userPermissions"
+          "userPermissions",
+          "validationSettings"
         ],
         "type": "object",
         "properties": {
@@ -3970,9 +4015,11 @@
             }
           },
           "releasedOn": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "crew": {
             "type": "array",
@@ -4017,6 +4064,10 @@
         "additionalProperties": false
       },
       "ProjectDiagnosticDto": {
+        "required": [
+          "kind",
+          "message"
+        ],
         "type": "object",
         "properties": {
           "kind": {
@@ -4026,8 +4077,10 @@
             "$ref": "#/components/schemas/LocalizedString"
           },
           "validationStage": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -4089,13 +4142,13 @@
               "$ref": "#/components/schemas/ProjectCreationAuthorDto"
             }
           },
-          "artifacts": {
+          "shards": {
             "type": [
               "null",
               "array"
             ],
             "items": {
-              "$ref": "#/components/schemas/ProjectArtifactAdditionDto"
+              "$ref": "#/components/schemas/ProjectShardAdditionDto"
             }
           },
           "isLocked": {
@@ -4111,6 +4164,7 @@
         "required": [
           "deadline",
           "isOpen",
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4142,6 +4196,7 @@
           "deadline",
           "id",
           "isOpen",
+          "name",
           "organizationId",
           "projects"
         ],
@@ -4236,6 +4291,7 @@
           "deadline",
           "id",
           "isOpen",
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4273,6 +4329,8 @@
           "globalPermissions",
           "id",
           "isLocked",
+          "latestReviewKind",
+          "name",
           "projectGroupId",
           "userPermissions"
         ],
@@ -4311,9 +4369,11 @@
             "description": "Permissions that apply to the currently logged in user. Includes the global permissions."
           },
           "releasedOn": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "latestReviewKind": {
             "$ref": "#/components/schemas/ReviewKind"
@@ -4336,6 +4396,7 @@
       },
       "ProjectReviewCreationDto": {
         "required": [
+          "kind",
           "projectId",
           "reviewerRole"
         ],
@@ -4362,6 +4423,7 @@
       "ProjectReviewDto": {
         "required": [
           "addedOn",
+          "kind",
           "reviewerRole"
         ],
         "type": "object",
@@ -4404,8 +4466,10 @@
             "example": "AAAAbadf00d"
           },
           "blueprintSlot": {
-            "type": "string",
-            "nullable": true
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -4526,6 +4590,7 @@
       },
       "RoleCreationDto": {
         "required": [
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4549,6 +4614,7 @@
         "required": [
           "createdOn",
           "id",
+          "name",
           "organizationId",
           "permissions"
         ],
@@ -4590,7 +4656,8 @@
       },
       "RoleEditDto": {
         "required": [
-          "id"
+          "id",
+          "name"
         ],
         "type": "object",
         "properties": {
@@ -4612,6 +4679,7 @@
       "RoleListDto": {
         "required": [
           "id",
+          "name",
           "organizationId"
         ],
         "type": "object",
@@ -4657,7 +4725,7 @@
             "format": "hrib",
             "example": "AAAAbadf00d"
           },
-          "uploadFileName": {
+          "fileName": {
             "type": [
               "null",
               "string"
@@ -4687,6 +4755,7 @@
       "ShardListDto": {
         "required": [
           "id",
+          "kind",
           "variants"
         ],
         "type": "object",
@@ -4706,7 +4775,7 @@
               "type": "string"
             }
           },
-          "uploadFileName": {
+          "fileName": {
             "type": [
               "null",
               "string"

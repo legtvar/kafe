@@ -46,7 +46,7 @@ namespace Kafe.Data.Events
         CreationMethod CreationMethod,
         [Hrib] string ArtifactId,
         SubtitlesInfo OriginalVariantInfo,
-        string? UploadFileName = null
+        string? FileName = null
     ) : ISubtitlesShardEvent, IShardCreated;
 
     [Obsolete("Use the new shard universal shard events instead.")]
@@ -73,7 +73,7 @@ namespace Kafe.Data.Events
         CreationMethod CreationMethod,
         [Hrib] string ArtifactId,
         MediaInfo OriginalVariantInfo,
-        string? UploadFileName = null
+        string? FileName = null
     ) : IVideoShardEvent, IShardCreated;
 
     [Obsolete("Use the new shard universal shard events instead.")]
@@ -100,7 +100,7 @@ namespace Kafe.Data.Events
         CreationMethod CreationMethod,
         [Hrib] string ArtifactId,
         ImageInfo OriginalVariantInfo,
-        string? UploadFileName = null
+        string? FileName = null
     ) : IImageShardEvent, IShardCreated;
 
     [Obsolete("Use the new shard universal shard events instead.")]
@@ -166,7 +166,7 @@ namespace Kafe.Data.Events.Upcasts
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
+                FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: oldEvent.OriginalVariantInfo.FileLength,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
@@ -211,7 +211,7 @@ namespace Kafe.Data.Events.Upcasts
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
+                FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
@@ -256,7 +256,7 @@ namespace Kafe.Data.Events.Upcasts
         {
             return new ShardCreated(
                 ShardId: oldEvent.ShardId,
-                FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
+                FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,

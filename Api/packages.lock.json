@@ -47,18 +47,6 @@
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.19.2"
         }
       },
-      "Microsoft.Extensions.Http": {
-        "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "ha8VdL1mvHkRUbRyXBfhMwCfbl02YQvCzZe72jQRFrvrRCbW2riFha52Vb84j8YpAcn/ld/B/2oQAsDj9gvbyg=="
-      },
-      "Microsoft.Extensions.Options.DataAnnotations": {
-        "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "+GMY+kh3kCqLOYiE76yBA1yoz+LfQUHh1Vpp7gIhzMO0/kR+YcgdT8fpVPj7xNw49VDHsSSGxAhfVmCHDjo5Zg=="
-      },
       "NetEscapades.AspNetCore.SecurityHeaders": {
         "type": "Direct",
         "requested": "[1.3.1, )",
@@ -184,12 +172,6 @@
         "dependencies": {
           "Swashbuckle.AspNetCore.SwaggerGen": "10.3.1"
         }
-      },
-      "System.Text.Json": {
-        "type": "Direct",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "KUTJbYaWXRanRCxW46HMH/UnBpLuerq+xrnfWOep0JpUzPRfYdZ4X0DoMOFEkoZQUeFusPdVFLf92L8Agq+3Zg=="
       },
       "Ardalis.ApiEndpoints.CodeAnalyzers": {
         "type": "Transitive",
@@ -578,31 +560,48 @@
           "Weasel.Core": "9.50.0"
         }
       },
-      "ZstdSharp.Port": {
+      "ZString": {
         "type": "Transitive",
-        "resolved": "0.8.4",
-        "contentHash": "eieSXq3kakCUXbgdxkKaRqWS6hF0KBJcqok9LlDCs60GOyrynLvPOcQ0pRw7shdPF7lh/VepJ9cP9n9HHc759g=="
+        "resolved": "2.6.0",
+        "contentHash": "XE8a+11nZg0LRaf+RGABEWaHIf8yGd5w8v/Ra1iWxMBmAVzwuKbW7G21mS0U7w7sh1lYcgckInWGgnz4qyET8A=="
       },
       "kafe.common": {
         "type": "Project",
         "dependencies": {
           "Serilog": "[4.4.0, )",
-          "Serilog.Expressions": "[5.0.0, )"
+          "Serilog.Expressions": "[5.0.0, )",
+          "SmartFormat": "[3.6.2, )"
         }
       },
       "kafe.core": {
         "type": "Project",
         "dependencies": {
           "Kafe.Common": "[0.0.0-local, )",
-          "SharpCompress": "[0.39.0, )"
+          "SharpCompress": "[0.50.7, )"
         }
       },
       "kafe.data": {
         "type": "Project",
         "dependencies": {
           "Kafe.Common": "[0.0.0-local, )",
+          "Kafe.Core": "[0.0.0-local, )",
           "Marten": "[9.61.0, )",
           "MimeKit": "[5.0.0, )"
+        }
+      },
+      "kafe.legacy": {
+        "type": "Project",
+        "dependencies": {
+          "Kafe.Core": "[0.0.0-local, )",
+          "Kafe.Data": "[0.0.0-local, )",
+          "Kafe.Media": "[0.0.0-local, )"
+        }
+      },
+      "kafe.mate": {
+        "type": "Project",
+        "dependencies": {
+          "Kafe.Common": "[0.0.0-local, )",
+          "Kafe.Data": "[0.0.0-local, )"
         }
       },
       "kafe.media": {
@@ -610,13 +609,9 @@
         "dependencies": {
           "FFMpegCore": "[6.0.0, )",
           "Kafe.Common": "[0.0.0-local, )",
+          "Kafe.Core": "[0.0.0-local, )",
+          "Kafe.Data": "[0.0.0-local, )",
           "SixLabors.ImageSharp": "[4.1.3, )"
-        }
-      },
-      "kafe.polygons": {
-        "type": "Project",
-        "dependencies": {
-          "Kafe.Common": "[0.0.0-local, )"
         }
       },
       "FFMpegCore": {
@@ -677,12 +672,9 @@
       },
       "SharpCompress": {
         "type": "CentralTransitive",
-        "requested": "[0.39.0, )",
-        "resolved": "0.39.0",
-        "contentHash": "0esqIUDlg68Z7+Weuge4QzEvNtawUO4obTJFL7xuf4DBHMxVRr+wbNgiX9arMrj3kGXQSvLe0zbZG3oxpkwJOA==",
-        "dependencies": {
-          "ZstdSharp.Port": "0.8.4"
-        }
+        "requested": "[0.50.7, )",
+        "resolved": "0.50.7",
+        "contentHash": "amxjOlPKUFb33ohAVahPCCBHLtToYOOb6JGyM40q8DnT6KYoBLW1TtW6uLEXbv40S7ej6ikf6VmAXGBaFL6Klg=="
       },
       "SixLabors.ImageSharp": {
         "type": "CentralTransitive",
@@ -691,6 +683,15 @@
         "contentHash": "VzzKPgdC0ZupEg937iKpg2cEGXudnFyQRwiHfIvtCKSlFUaxVbLjW3AztDhyk06z+4NzD7IAlMf7fqU57WXyBQ==",
         "dependencies": {
           "System.IO.Hashing": "8.0.0"
+        }
+      },
+      "SmartFormat": {
+        "type": "CentralTransitive",
+        "requested": "[3.6.2, )",
+        "resolved": "3.6.2",
+        "contentHash": "LMgV9QqRhYn+mBkGurpAf7U5LOJJ1MviD9s0MjN/DXn7BdUNWRzhgNmqzjDdrEQBoYaKjS2VkEYlcJQx560BaQ==",
+        "dependencies": {
+          "ZString": "2.6.0"
         }
       }
     },

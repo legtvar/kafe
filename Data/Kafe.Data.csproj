@@ -15,7 +15,6 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="MimeKit" />
-    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 
 </Project>

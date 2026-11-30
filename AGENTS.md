@@ -20,6 +20,7 @@
 - Before recommending a fix design, check how sibling implementations (other adapters, providers, commands) handle the same concern, and follow that pattern. If you deviate, say why.
 - Always ask before removing functionality or code that appears intentional.
 - Inline single-line helpers that have only one call site.
+- Never end `Web/swagger.json` or `Web/src/schemas/api.ts` manually. Always download new `swagger.json` from the API and generate `api.ts` using `pnpm generate-typings`.
 
 ### C#
 

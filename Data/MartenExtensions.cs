@@ -242,7 +242,7 @@ public static class MartenExtensions
 
                 return new Err<IEventStream<T>>(eventStream);
             }
-            catch (StreamLockedException)
+            catch (Marten.Exceptions.StreamLockedException)
             {
                 return Err.Fail(new EntityBusyDiagnostic(typeof(T), entityId));
             }

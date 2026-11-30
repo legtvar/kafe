@@ -4,8 +4,7 @@ namespace Kafe.Data.Events;
 
 public record ShardCreated(
     [Hrib] string ShardId,
-    string Name,
-    string? InitialName,
+    string FileName,
     CreationMethod CreationMethod,
     long? FileLength,
     string? MimeType,

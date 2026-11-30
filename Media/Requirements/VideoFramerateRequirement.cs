@@ -36,7 +36,7 @@ public class VideoFramerateRequirementHandler : ShardRequirementHandlerBase<Vide
             if (mediaInfo.VideoStreams.Length <= context.Requirement.StreamIndex)
             {
                 context.Report(new MissingVideoStreamDiagnostic(
-                    ShardName: context.Shard.Name,
+                    ShardName: context.Shard.FileName,
                     ShardId: context.Shard.Id,
                     Variant: null,
                     StreamIndex: context.Requirement.StreamIndex.Value
@@ -75,7 +75,7 @@ public class VideoFramerateRequirementHandler : ShardRequirementHandlerBase<Vide
         {
             context.Report(new VideoFramerateNotAllowedDiagnostic(
                 context.Shard.Id,
-                context.Shard.Name,
+                context.Shard.FileName,
                 videoStream.Framerate,
                 allowedFramerates,
                 streamIndex

@@ -37,7 +37,7 @@ public class MediaStreamCodecRequirementHandler : ShardRequirementHandlerBase<Me
                     if (mediaInfo.VideoStreams.Length <= context.Requirement.StreamIndex)
                     {
                         context.Report(new MissingVideoStreamDiagnostic(
-                            ShardName: context.Shard.Name,
+                            ShardName: context.Shard.FileName,
                             ShardId: context.Shard.Id,
                             Variant: null,
                             StreamIndex: context.Requirement.StreamIndex.Value
@@ -70,7 +70,7 @@ public class MediaStreamCodecRequirementHandler : ShardRequirementHandlerBase<Me
                     if (mediaInfo.AudioStreams.Length <= context.Requirement.StreamIndex)
                     {
                         context.Report(new MissingAudioStreamDiagnostic(
-                            ShardName: context.Shard.Name,
+                            ShardName: context.Shard.FileName,
                             ShardId: context.Shard.Id,
                             Variant: null,
                             StreamIndex: context.Requirement.StreamIndex.Value
@@ -103,7 +103,7 @@ public class MediaStreamCodecRequirementHandler : ShardRequirementHandlerBase<Me
                     if (mediaInfo.SubtitleStreams.Length <= context.Requirement.StreamIndex)
                     {
                         context.Report(new MissingSubtitleStreamDiagnostic(
-                            ShardName: context.Shard.Name,
+                            ShardName: context.Shard.FileName,
                             ShardId: context.Shard.Id,
                             Variant: null,
                             StreamIndex: context.Requirement.StreamIndex.Value
@@ -148,7 +148,7 @@ public class MediaStreamCodecRequirementHandler : ShardRequirementHandlerBase<Me
                 v.Codec,
                 new Lazy<IDiagnosticPayload>(() => new VideoCodecNotAllowedDiagnostic(
                     context.Shard.Id,
-                    context.Shard.Name,
+                    context.Shard.FileName,
                     v.Codec,
                     allowedCodecs,
                     streamIndex
@@ -159,7 +159,7 @@ public class MediaStreamCodecRequirementHandler : ShardRequirementHandlerBase<Me
                 a.Codec,
                 new Lazy<IDiagnosticPayload>(() => new AudioCodecNotAllowedDiagnostic(
                     context.Shard.Id,
-                    context.Shard.Name,
+                    context.Shard.FileName,
                     a.Codec,
                     allowedCodecs,
                     streamIndex
@@ -170,7 +170,7 @@ public class MediaStreamCodecRequirementHandler : ShardRequirementHandlerBase<Me
                 s.Codec,
                 new Lazy<IDiagnosticPayload>(() => new SubtitleCodecNotAllowedDiagnostic(
                     context.Shard.Id,
-                    context.Shard.Name,
+                    context.Shard.FileName,
                     s.Codec,
                     allowedCodecs,
                     streamIndex

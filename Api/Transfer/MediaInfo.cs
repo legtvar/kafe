@@ -58,7 +58,7 @@ public record BlendDto(
 );
 
 public record BlobDto(
-    string FileExtension,
+    string? FileExtension,
     string MimeType,
     long FileLength
 );

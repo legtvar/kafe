@@ -41,13 +41,14 @@ public class ShardService(
     public async Task<Err<ShardInfo>> Create(
         Type shardType,
         Stream stream,
-        string? initialName,
+        string? fileName,
         string mimeType,
         Hrib? shardId = null,
         CancellationToken token = default
     )
     {
         shardId ??= Hrib.Create();
+        fileName = SanitizeUploadFileName(fileName);
         stream.Seek(0, SeekOrigin.Begin);
 
         var fileExtension = extMimeMap.GetFirstFileExtensionFor(mimeType);
@@ -62,7 +63,7 @@ public class ShardService(
             return tmpUri.Diagnostic;
         }
 
-        var analysis = await analysisFactory.Analyze(shardType, tmpUri.Value, mimeType, initialName, token);
+        var analysis = await analysisFactory.Analyze(shardType, tmpUri.Value, mimeType, fileName, token);
         if (!analysis.IsSuccessful)
         {
             storageService.DeleteTemporaryShard(shardId, token);
@@ -71,8 +72,7 @@ public class ShardService(
 
         var created = new ShardCreated(
             ShardId: shardId.ToString(),
-            Name: initialName ?? $"{shardId}{fileExtension}",
-            InitialName: initialName,
+            FileName: fileName ?? $"{shardId}{fileExtension}",
             CreationMethod: CreationMethod.Api,
             FileLength: stream.Length,
             MimeType: analysis.MimeType ?? mimeType,
@@ -108,8 +108,7 @@ public class ShardService(
         {
             var created = new ShardCreated(
                 ShardId: id.ToString(),
-                Name: shard.Name,
-                InitialName: shard.InitialName,
+                FileName: shard.FileName,
                 CreationMethod: CreationMethod.Api,
                 FileLength: shard.FileLength,
                 MimeType: shard.MimeType,
@@ -132,7 +131,7 @@ public class ShardService(
 
         var infoChanged = new ShardInfoChanged(
             ShardId: id.ToString(),
-            Name: Const.PreferNew(existing.Name, shard.Name),
+            Name: Const.PreferNew(existing.FileName, shard.FileName),
             FileLength: Const.PreferNew(existing.FileLength, shard.FileLength),
             MimeType: Const.PreferNew(existing.MimeType, shard.MimeType)
         );
@@ -338,7 +337,7 @@ public class ShardService(
         return variant;
     }
 
-    private static string? SanitizeUploadFileName(string? fileName)
+    public static string? SanitizeUploadFileName(string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName))
         {

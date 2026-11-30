@@ -19,7 +19,7 @@ public static class VideoQualityPresetExtensions
 {
     extension(VideoQualityPreset preset)
     {
-        public string? ToFilename()
+        public string? ToFileName()
         {
             return preset switch
             {

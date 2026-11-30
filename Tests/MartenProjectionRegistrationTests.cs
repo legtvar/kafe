@@ -12,13 +12,15 @@ namespace Kafe.Tests;
 public class MartenProjectionRegistrationTests
 {
     [Fact]
-    public void AggregateFactories_ShouldNotBeRegisteredAsEventHandlers()
+    public void MartenProjectionRegistration_AggregateFactories_DoNotBecomeEventHandlers()
     {
         var options = new StoreOptions();
         options.Connection("host=localhost;database=unused;username=unused;password=unused");
         options.Events.StreamIdentity = StreamIdentity.AsString;
         options.Projections.Add<AuthorInfoProjection>(ProjectionLifecycle.Inline);
-        options.Projections.Add<ArtifactInfoProjection>(ProjectionLifecycle.Inline);
+        options.Projections.Add(
+            new ArtifactInfoProjection(new KafeObjectFactory(new KafeTypeRegistry())),
+            ProjectionLifecycle.Inline);
         options.Projections.Add<OrganizationInfoProjection>(ProjectionLifecycle.Inline);
 
         using var store = new DocumentStore(options);

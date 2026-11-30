@@ -23,9 +23,11 @@ public class NaturalSortingTests(ApiFixture fixture, ITestOutputHelper testOutpu
     public async Task ProjectNames_UseNaturalSorting()
     {
         await AssertNameOrder(
-            (id, name) => ProjectInfo.Create(TestSeedData.Group1Hrib, LocalizedString.CreateInvariant(name)) with
+            (id, name) => new ProjectDetail
             {
-                Id = id
+                Id = id,
+                ProjectGroupId = TestSeedData.Group1Hrib,
+                Name = LocalizedString.CreateInvariant(name)
             }
         );
     }

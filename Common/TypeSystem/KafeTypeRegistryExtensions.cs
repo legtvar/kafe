@@ -44,6 +44,11 @@ public static class KafeTypeRegistryExtensions
 
         public KafeTypeMetadata RequireMetadata(KafeType type)
         {
+            if (type.IsArray)
+            {
+                type = type.GetElementType();
+            }
+
             if (!registry.Types.TryGetValue(type, out var metadata))
             {
                 throw new ArgumentException(

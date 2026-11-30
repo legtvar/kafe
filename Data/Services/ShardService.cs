@@ -1,6 +1,7 @@
 ﻿using Kafe.Core.Diagnostics;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
+using Kafe.Data.Diagnostics;
 using Marten;
 using System;
 using System.Collections.Generic;
@@ -81,11 +82,16 @@ public class ShardService(
 
         db.Events.KafeStartStream<ShardInfo>(created.ShardId, created);
         await db.SaveChangesAsync(token);
-        storageService.MoveTemporaryToArchive(
+        var moveErr = storageService.MoveTemporaryToArchive(
             tmpShardId: shardId,
             shardType: shardType,
             fileExtension: analysis.FileExtension ?? fileExtension
         );
+        if (moveErr.HasError)
+        {
+            return moveErr.Diagnostic;
+        }
+
         return await db.Events.KafeAggregateRequiredStream<ShardInfo>(shardId, token: token);
     }
 
@@ -257,9 +263,9 @@ public class ShardService(
 
         var shard = shardErr.Value;
 
-        if (!storageService.TryOpenShardStream(id, shard.Payload.GetType(), variant, out var stream, out _))
+        if (!storageService.TryOpenShardStream(id, shard.Payload.Value.GetType(), variant, out var stream, out _))
         {
-            throw new ArgumentException($"A shard stream for the '{id}' shard could not be opened.");
+            return Err.Fail(new ShardFileNotFoundDiagnostic(id));
         }
 
         return stream;

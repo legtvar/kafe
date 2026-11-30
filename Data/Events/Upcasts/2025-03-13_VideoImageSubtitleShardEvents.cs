@@ -307,7 +307,7 @@ namespace Kafe.Data.Events.Upcasts
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
                 Payload: new KafeObject(
-                    Type: new KafeType("media", "shard", "blend", false),
+                    Type: new KafeType("mate", "shard", "blend", false),
                     oldEvent.OriginalVariantInfo
                 )
             );
@@ -323,7 +323,7 @@ namespace Kafe.Data.Events.Upcasts
                 Name: oldEvent.Name,
                 ExistingValueHandling: ExistingValueHandling.MergeOrKeep,
                 Metadata: new KafeObject(
-                    Type: new KafeType("media", "shard", "Blend", false),
+                    Type: new KafeType("mate", "shard", "blend", false),
                     oldEvent.Info
                 )
             );

@@ -137,7 +137,6 @@ public static class ModContextExtensions
                     DotnetTypeAliases: options.Aliases is ImmutableHashSet<Type>.Builder builder
                         ? builder.ToImmutable()
                         : options.Aliases.ToImmutableHashSet(),
-                    Accessibility: options.Accessibility,
                     Title: options.Title,
                     Converter: options.Converter,
                     Extension: extension

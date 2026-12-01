@@ -86,7 +86,6 @@ public class StorageServiceTests
                 new KafeType("media", "shard", "video"),
                 typeof(MediaInfo),
                 [],
-                KafeTypeAccessibility.Public,
                 MediaInfo.Title,
                 null,
                 null));

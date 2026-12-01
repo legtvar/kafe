@@ -7,8 +7,6 @@ namespace Kafe;
 
 public record KafeTypeRegistrationOptions
 {
-    public KafeTypeAccessibility Accessibility { get; set; } = KafeTypeAccessibility.Public;
-
     public JsonConverter? Converter { get; set; } = null;
 
     public string? Moniker { get; set; } = null;

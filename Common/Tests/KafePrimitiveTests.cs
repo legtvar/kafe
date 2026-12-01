@@ -73,7 +73,6 @@ public class KafePrimitiveTests
             new KafeType("test", "shard", "payload"),
             typeof(TestPayload),
             [],
-            KafeTypeAccessibility.Public,
             TestPayload.Title,
             null,
             new ShardPayloadTypeMetadata([])));
@@ -81,7 +80,6 @@ public class KafePrimitiveTests
             new KafeType("test", "scalar", "value"),
             typeof(TestScalar),
             [],
-            KafeTypeAccessibility.Public,
             TestScalar.Title,
             null,
             new ScalarTypeMetadata([])));

@@ -18,8 +18,6 @@ public record AuthorReference(
 public sealed record AuthorReferenceNameOrIdRequirement : IRequirement
 {
     public static string Moniker => "author-ref-name-or-id";
-
-    public static KafeTypeAccessibility Accessibility { get; } = KafeTypeAccessibility.Internal;
 }
 
 public sealed class AuthorReferenceNameOrIdRequirementHandler

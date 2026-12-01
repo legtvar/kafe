@@ -62,7 +62,9 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
         Compilation compilation,
         ImmutableArray<INamedTypeSymbol> payloadTypes)
     {
-        var mods = GetAllTypes(compilation.GlobalNamespace)
+        // Project references are source compilations in IDE workspaces. Inspect only this
+        // assembly so their IMod implementations are not mistaken for local mods.
+        var mods = GetAllTypes(compilation.Assembly.GlobalNamespace)
             .Where(t => t.TypeKind == TypeKind.Class
                 && t.Locations.Any(l => l.IsInSource)
                 && t.AllInterfaces.Any(i => i.ToDisplayString() == "Kafe.IMod"))

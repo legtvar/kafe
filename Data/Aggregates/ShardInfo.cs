@@ -10,6 +10,7 @@ using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record ShardInfo(
     [Hrib]
     string Id,

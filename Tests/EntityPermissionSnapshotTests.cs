@@ -126,7 +126,7 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
                         1,
                         "image/png",
                         new KafeObject(
-                            new KafeType("media", "shard", "image"),
+                            MediaMod.Types.Shard.Image,
                             new ImageInfo(".png", "image/png", "png", shardNumber, shardNumber + 1)))
                 );
             }

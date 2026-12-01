@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace Kafe.Media;
 
+[StaticKafeType, ShardAnalyzer(typeof(ImageShardAnalyzer))]
 public record ImageInfo(
     string FileExtension,
     string MimeType,

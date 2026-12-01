@@ -6,6 +6,7 @@ namespace Kafe.Api.Diagnostics;
 /// A diagnostic payload used for compatibility between ASP's default error reporting
 /// through a <see cref="ProblemDetailsFactory"/>.
 /// </summary>
+[StaticKafeType]
 public record AspProblemDiagnostic(
     int ProblemStatusCode,
     string? ProblemTitle = null,

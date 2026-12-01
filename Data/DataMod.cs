@@ -29,33 +29,13 @@ using Kafe.Data.Diagnostics;
 
 namespace Kafe.Data;
 
-public class DataMod : IMod
+public partial class DataMod : IMod
 {
     public static string Moniker => "data";
 
     public void Configure(ModContext context)
     {
         ConfigureServices(context.Services);
-
-        context.AddEntity<ProjectInfo>();
-        context.AddEntity<ProjectGroupInfo>();
-        context.AddEntity<AuthorInfo>();
-        context.AddEntity<NotificationInfo>();
-        context.AddEntity<PlaylistInfo>();
-        context.AddEntity<VideoConversionInfo>();
-        context.AddEntity<AccountInfo>();
-        context.AddEntity<OrganizationInfo>();
-        context.AddEntity<RoleInfo>();
-        context.AddEntity<ArtifactInfo>();
-        context.AddEntity<ShardInfo>();
-        context.AddEntity<EntityPermissionInfo>();
-        context.AddEntity<RoleMembersInfo>();
-
-        context.AddDiagnosticPayload<BadLoginTicketDiagnostic>();
-        context.AddDiagnosticPayload<EntityBusyDiagnostic>();
-        context.AddDiagnosticPayload<ShardFileAlreadyExists>();
-        context.AddDiagnosticPayload<ShardFileNotFoundDiagnostic>();
-        context.AddDiagnosticPayload<MissingBlueprintDiagnostic>();
     }
 
     private static void ConfigureServices(IServiceCollection services)

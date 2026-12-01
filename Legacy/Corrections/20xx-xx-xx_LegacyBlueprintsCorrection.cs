@@ -171,7 +171,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:author-ref[]")],
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -183,7 +183,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:author-ref[]")],
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -195,12 +195,12 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:shard-ref[]")],
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }],
                             Exclude: []
                         ),
                         new AllRequirement(
                             Requirements: [..kof.WrapMany(
-                                new ShardPayloadTypeRequirement([KafeType.Parse("media:shard/video")])
+                                new ShardPayloadTypeRequirement([global::Kafe.Media.MediaMod.Types.Shard.Video])
                             )]
                         )
                     )]
@@ -303,7 +303,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:author-ref[]")],
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -315,7 +315,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:author-ref[]")],
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -327,7 +327,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new ShardPayloadTypeRequirement(
-                            [KafeType.Parse("media:shard/video")]
+                            [global::Kafe.Media.MediaMod.Types.Shard.Video]
                         ),
                         new ShardMimeTypeRequirement(
                             Include: ["video/mp4", "video/x-matroska"],
@@ -385,7 +385,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new ShardPayloadTypeRequirement(
-                            [KafeType.Parse("media:shard/video")]
+                            [global::Kafe.Media.MediaMod.Types.Shard.Video]
                         ),
                         new ShardMimeTypeRequirement(
                             Include: ["video/mp4", "video/x-matroska"],
@@ -438,7 +438,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new ShardPayloadTypeRequirement(
-                            [KafeType.Parse("core:shard-ref[]")]
+                            [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }]
                         ),
                         new ArrayLengthRequirement(
                             Min: 1,
@@ -447,7 +447,7 @@ public class LegacyBlueprintsCorrection(
                         new AllRequirement(
                             Requirements: [..kof.WrapMany(
                                 new ShardPayloadTypeRequirement(
-                                    [KafeType.Parse("media:shard/image")]
+                                    [global::Kafe.Media.MediaMod.Types.Shard.Image]
                                 ),
                                 new ShardMimeTypeRequirement(
                                     Include: ["image/jpeg", "image/png"],
@@ -466,7 +466,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new ShardPayloadTypeRequirement(
-                            [KafeType.Parse("core:shard-ref[]")]
+                            [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }]
                         ),
                         new ArrayLengthRequirement(
                             Min: 1,
@@ -475,7 +475,7 @@ public class LegacyBlueprintsCorrection(
                         new AllRequirement(
                             Requirements: [..kof.WrapMany(
                                 new ShardPayloadTypeRequirement(
-                                    [KafeType.Parse("media:shard/image")]
+                                    [global::Kafe.Media.MediaMod.Types.Shard.Image]
                                 ),
                                 new ShardMimeTypeRequirement(
                                     Include: ["image/jpeg", "image/png"],

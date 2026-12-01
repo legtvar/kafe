@@ -1,5 +1,6 @@
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record RequiredDiagnostic : IDiagnosticPayload
 {
     public static string Moniker => "required";

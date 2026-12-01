@@ -2,6 +2,7 @@ using System;
 
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record UnmodifiedDiagnostic(
     Type EntityType,
     Hrib Id

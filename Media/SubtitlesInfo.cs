@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace Kafe.Media;
 
+[StaticKafeType, ShardAnalyzer(typeof(SubtitlesShardAnalyzer))]
 public record SubtitlesInfo(
     string FileExtension,
     string MimeType,

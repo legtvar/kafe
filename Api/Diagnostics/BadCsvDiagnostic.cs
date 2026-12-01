@@ -1,5 +1,6 @@
 namespace Kafe.Api.Diagnostics;
 
+[StaticKafeType]
 public record BadCsvDiagnostic : IDiagnosticPayload
 {
     public static string Moniker => "bad-csv";

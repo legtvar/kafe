@@ -13,6 +13,7 @@ namespace Kafe.Data.Documents;
 /// It could've been a multistream aggregate but it is instead managed by <see cref="EntityPermissionEventProjection"/>
 /// to avoid race conditions in the projection cause by Marten's parallel processing of projections.
 /// </remarks>
+[StaticKafeType]
 public record RoleMembersInfo
 (
     [Hrib] string Id,

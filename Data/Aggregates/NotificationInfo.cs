@@ -5,6 +5,7 @@ using Marten.Events.Aggregation;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record NotificationInfo(
     [Hrib] string Id,
     CreationMethod CreationMethod,

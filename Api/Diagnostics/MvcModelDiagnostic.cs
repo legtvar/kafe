@@ -1,5 +1,6 @@
 namespace Kafe.Api.Diagnostics;
 
+[StaticKafeType]
 public record MvcModelDiagnostic(
     string Message
 ) : IDiagnosticPayload

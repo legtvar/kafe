@@ -1,5 +1,6 @@
 namespace Kafe.Data.Diagnostics;
 
+[StaticKafeType]
 public record BadLoginTicketDiagnostic : IDiagnosticPayload
 {
     public static string Moniker => "bad-login-ticket";

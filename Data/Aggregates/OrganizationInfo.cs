@@ -9,6 +9,7 @@ using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record OrganizationInfo(
     [Hrib] string Id,
 

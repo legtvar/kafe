@@ -19,5 +19,13 @@
     <Authors>LeGTVaR</Authors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RuntimeIdentifiers>win-x64;osx-x64;linux-x64;linux-musl-x64</RuntimeIdentifiers>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
+  
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Kafe.SourceGenerators'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)SourceGenerators/Kafe.SourceGenerators.csproj"
+                      PrivateAssets="all"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
 </Project>

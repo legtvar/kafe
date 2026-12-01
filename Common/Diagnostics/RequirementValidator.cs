@@ -29,6 +29,13 @@ public class RequirementValidator(
             {
                 propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
             }
+            foreach (var requirementType in scalarMetadata.DefaultRequirementTypes)
+            {
+                var requirement = (IRequirement)ActivatorUtilities.CreateInstance(
+                    serviceProvider,
+                    requirementType);
+                propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
+            }
 
             diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(propertyName));
         }

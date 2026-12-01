@@ -14,6 +14,7 @@ namespace Kafe.Data.Aggregates;
 /// <param name="IsCompleted">Has it already been successfully completed?</param>
 /// <param name="HasFailed">Has it already failed?</param>
 /// <param name="Error">The reason for failure.</param>
+[StaticKafeType]
 public record VideoConversionInfo(
     [Hrib] string Id,
     string VideoId,

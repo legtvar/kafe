@@ -18,7 +18,8 @@ public static class ModContextExtensions
                 category: IScalar.TypeCategory,
                 options: options,
                 extension: new ScalarTypeMetadata(
-                    DefaultRequirements: [..options.DefaultRequirements]
+                    DefaultRequirements: [..options.DefaultRequirements],
+                    DefaultRequirementTypes: [..options.DefaultRequirementTypes]
                 )
             );
         }
@@ -37,7 +38,8 @@ public static class ModContextExtensions
                 category: IScalar.TypeCategory,
                 options: options,
                 extension: new ScalarTypeMetadata(
-                    DefaultRequirements: [..options.DefaultRequirements]
+                    DefaultRequirements: [..options.DefaultRequirements],
+                    DefaultRequirementTypes: [..options.DefaultRequirementTypes]
                 )
             );
         }
@@ -49,6 +51,20 @@ public static class ModContextExtensions
             PopulateRegistrationOptions<T>(options);
             return ctx.AddTypeRaw(
                 type: typeof(T),
+                category: IRequirement.TypeCategory,
+                options: options,
+                extension: new RequirementTypeMetadata(
+                    HandlerTypes: [..options.HandlerTypes]
+                )
+            );
+        }
+
+        public KafeType AddRequirement(Type type, RequirementRegistrationOptions? options = null)
+        {
+            options ??= new RequirementRegistrationOptions();
+            PopulateRegistrationOptions(type, options);
+            return ctx.AddTypeRaw(
+                type: type,
                 category: IRequirement.TypeCategory,
                 options: options,
                 extension: new RequirementTypeMetadata(
@@ -70,6 +86,18 @@ public static class ModContextExtensions
             );
         }
 
+        public KafeType AddDiagnosticPayload(Type type, DiagnosticPayloadRegistrationOptions? options = null)
+        {
+            options ??= new DiagnosticPayloadRegistrationOptions();
+            PopulateRegistrationOptions(type, options);
+            return ctx.AddTypeRaw(
+                type: type,
+                category: IDiagnosticPayload.TypeCategory,
+                options: options,
+                extension: options.OverrideDescriptor ?? DiagnosticDescriptor.FromPayloadType(type)
+            );
+        }
+
         public KafeType AddShardPayload<T>(ShardPayloadRegistrationOptions? options = null)
             where T : IShardPayload
         {
@@ -77,6 +105,20 @@ public static class ModContextExtensions
             PopulateRegistrationOptions<T>(options);
             return ctx.AddTypeRaw(
                 type: typeof(T),
+                category: IShardPayload.TypeCategory,
+                options: options,
+                extension: new ShardPayloadTypeMetadata(
+                    AnalyzerTypes: [..options.AnalyzerTypes]
+                )
+            );
+        }
+
+        public KafeType AddShardPayload(Type type, ShardPayloadRegistrationOptions? options = null)
+        {
+            options ??= new ShardPayloadRegistrationOptions();
+            PopulateRegistrationOptions(type, options);
+            return ctx.AddTypeRaw(
+                type: type,
                 category: IShardPayload.TypeCategory,
                 options: options,
                 extension: new ShardPayloadTypeMetadata(
@@ -98,6 +140,18 @@ public static class ModContextExtensions
             );
         }
 
+        public KafeType AddEntity(Type type, EntityRegistrationOptions? options = null)
+        {
+            options ??= new EntityRegistrationOptions();
+            PopulateRegistrationOptions(type, options);
+            return ctx.AddTypeRaw(
+                type: type,
+                category: IEntity.TypeCategory,
+                options: options,
+                extension: null
+            );
+        }
+
         public KafeType AddShardLinkPayload<T>(ShardLinkRegistrationOptions? options = null)
             where T : IShardLinkPayload
         {
@@ -105,6 +159,18 @@ public static class ModContextExtensions
             PopulateRegistrationOptions<T>(options);
             return ctx.AddTypeRaw(
                 type: typeof(T),
+                category: IShardLinkPayload.TypeCategory,
+                options: options,
+                extension: null
+            );
+        }
+
+        public KafeType AddShardLinkPayload(Type type, ShardLinkRegistrationOptions? options = null)
+        {
+            options ??= new ShardLinkRegistrationOptions();
+            PopulateRegistrationOptions(type, options);
+            return ctx.AddTypeRaw(
+                type: type,
                 category: IShardLinkPayload.TypeCategory,
                 options: options,
                 extension: null

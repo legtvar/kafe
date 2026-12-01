@@ -1,5 +1,6 @@
 namespace Kafe.Media;
 
+[StaticKafeType]
 public class GeneratedFromShardLink(
     Hrib? VideoConversionId
 ) : IShardLinkPayload

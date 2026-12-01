@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Media.Diagnostics;
 
+[StaticKafeType]
 public record VideoFramerateNotAllowedDiagnostic(
     Hrib ShardId,
     string ShardName,

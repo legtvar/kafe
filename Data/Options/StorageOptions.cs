@@ -31,12 +31,5 @@ public record StorageOptions
     public bool AllowSeedData { get; set; } = true;
 
     // TODO: Deprecate ShardDirectories, just store it one big pile instead (see issue #273).
-    public Dictionary<KafeType, string> ShardDirectories { get; init; } = new()
-    {
-        [new KafeType("media", "shard", "image")] = "images",
-        [new KafeType("media", "shard", "video")] = "videos",
-        [new KafeType("media", "shard", "subtitles")] = "subtitles",
-        [new KafeType("mate", "shard", "blend")] = "blends",
-        [new KafeType("core", "shard", "blob")] = "blobs"
-    };
+    public Dictionary<KafeType, string> ShardDirectories { get; init; } = [];
 }

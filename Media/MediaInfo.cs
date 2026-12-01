@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Media;
 
+[StaticKafeType, ShardAnalyzer(typeof(MediaShardAnalyzer))]
 public record MediaInfo(
     string FileExtension,
     string FormatName,

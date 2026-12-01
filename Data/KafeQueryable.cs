@@ -130,7 +130,7 @@ public static class KafeQueryable
                 nameof(sortString));
         }
 
-        var isNaturalNameSort = typeof(T) == typeof(ProjectInfo)
+        var isNaturalNameSort = typeof(T) == typeof(ProjectInfo) || typeof(T) == typeof(ProjectDetail)
             || typeof(T) == typeof(ProjectGroupInfo)
             || typeof(T) == typeof(PlaylistInfo);
         isNaturalNameSort &= sortString == "name" || sortString.StartsWith("name.", StringComparison.Ordinal);

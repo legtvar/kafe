@@ -70,6 +70,7 @@ public record ProjectInfo(
         return new()
         {
             Id = Hrib.EmptyValue,
+            ArtifactId = Hrib.EmptyValue,
             ProjectGroupId = projectGroupId.RawValue
         };
     }

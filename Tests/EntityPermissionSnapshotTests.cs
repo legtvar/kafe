@@ -196,7 +196,7 @@ public class EntityPermissionSnapshotTests(ApiFixture fixture, ITestOutputHelper
         Assert.Equal(16, await query.Query<ProjectInfo>().CountAsync(x => x.Id.StartsWith("snapprj")));
         Assert.Equal(16, await query.Query<ArtifactInfo>().CountAsync(x => x.Id.StartsWith("snapart")));
         Assert.Equal(32, await query.Query<ShardInfo>().CountAsync(x => x.Id.StartsWith("snapshd")));
-        Assert.Equal(40, await query.Query<EntityPermissionInfo>().CountAsync(x => x.Id.StartsWith("snap")));
+        Assert.Equal(72, await query.Query<EntityPermissionInfo>().CountAsync(x => x.Id.StartsWith("snap")));
         Assert.Equal(2, await query.Query<RoleMembersInfo>().CountAsync(x => x.Id.StartsWith("snaprol")));
     }
 

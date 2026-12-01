@@ -2,6 +2,7 @@ using System;
 
 namespace Kafe.Media.Diagnostics;
 
+[StaticKafeType]
 public class MediaConversionBadShardTypeDiagnostic(
     Hrib ShardId,
     Type ShardPayloadType

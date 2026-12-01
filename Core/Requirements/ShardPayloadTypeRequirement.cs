@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Core.Requirements;
 
+[StaticKafeType]
 public record ShardPayloadTypeRequirement : IRequirement
 {
     public static string Moniker => "shard-payload-type";

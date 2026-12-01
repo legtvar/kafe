@@ -6,6 +6,7 @@ using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record PlaylistInfo(
     [Hrib] string Id,
 

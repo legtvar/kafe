@@ -395,6 +395,15 @@ public partial class Startup
                 o.AddMod<MediaMod>();
                 o.AddMod<MateMod>();
                 o.AddMod<ApiMod>();
+
+                services.AddOptions<StorageOptions>().Configure(o =>
+                {
+                    o.ShardDirectories[MediaMod.Types.Shard.Image] = "images";
+                    o.ShardDirectories[MediaMod.Types.Shard.Video] = "videos";
+                    o.ShardDirectories[MediaMod.Types.Shard.Subtitles] = "subtitles";
+                    o.ShardDirectories[MateMod.Types.Shard.Blend] = "blends";
+                    o.ShardDirectories[CoreMod.Types.Shard.Blob] = "blobs";
+                });
             }
         );
 

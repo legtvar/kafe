@@ -153,7 +153,7 @@ namespace Kafe.Data.Events.Upcasts
                 FileLength: oldEvent.Info.FileLength,
                 MimeType: oldEvent.Info.MimeType,
                 Payload: new KafeObject(
-                    Type: new KafeType("core", "shard", "blob", false),
+                    Type: global::Kafe.Core.CoreMod.Types.Shard.Blob,
                     new Kafe.Core.BlobShard()
                 )
             );

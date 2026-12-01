@@ -1,5 +1,6 @@
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record MissingAuthorNameOrIdDiagnostic : IDiagnosticPayload
 {
     public static string Moniker => "missing-author-name-or-id";

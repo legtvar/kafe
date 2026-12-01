@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Kafe.Mate;
 
+[StaticKafeType, ShardAnalyzer(typeof(BlendShardAnalyzer))]
 public record BlendInfo(
     string FileExtension = Const.BlendFileExtension,
     string MimeType = Const.BlendMimeType,

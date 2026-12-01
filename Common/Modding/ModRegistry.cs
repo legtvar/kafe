@@ -62,6 +62,7 @@ public class ModRegistry : IFreezable
             services: services
         );
 
+        StaticTypeRegistration.Register(modType, modContext);
         mod.Configure(modContext);
         var metadata = new ModMetadata(
             Instance: mod,

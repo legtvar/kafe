@@ -1,5 +1,6 @@
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record BadMimeTypeDiagnostic(
     string Value
 ) : IDiagnosticPayload

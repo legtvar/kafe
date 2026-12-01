@@ -7,6 +7,7 @@ using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record ProjectInfo(
     [property:Hrib]
     string Id,

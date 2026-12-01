@@ -1,5 +1,6 @@
 namespace Kafe.Core;
 
+[StaticKafeType]
 public record ArchiveShard : IShardPayload
 {
     public static string Moniker => "archive";

@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record ProjectGroupInfo(
     [Hrib] string Id,
 

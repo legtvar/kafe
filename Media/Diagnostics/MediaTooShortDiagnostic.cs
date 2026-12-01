@@ -2,6 +2,7 @@ using System;
 
 namespace Kafe.Media.Diagnostics;
 
+[StaticKafeType]
 public record MediaTooShortDiagnostic(
     string ShardName,
     Hrib ShardId,

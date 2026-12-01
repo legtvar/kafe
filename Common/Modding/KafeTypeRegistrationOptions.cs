@@ -19,6 +19,8 @@ public record KafeTypeRegistrationOptions
 public record ScalarRegistrationOptions : KafeTypeRegistrationOptions
 {
     public IList<IRequirement> DefaultRequirements { get; set; } = ImmutableArray.CreateBuilder<IRequirement>();
+
+    public IList<Type> DefaultRequirementTypes { get; set; } = ImmutableArray.CreateBuilder<Type>();
 }
 
 public record RequirementRegistrationOptions : KafeTypeRegistrationOptions

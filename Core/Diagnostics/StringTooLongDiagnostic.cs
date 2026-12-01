@@ -1,5 +1,6 @@
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record StringTooLongDiagnostic(
     LocalizedString Value,
     int MaxLength

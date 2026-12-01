@@ -1,5 +1,6 @@
 namespace Kafe.Data.Diagnostics;
 
+[StaticKafeType]
 public record MissingBlueprintDiagnostic(
     Hrib ProjectGroupId
 ) : IDiagnosticPayload

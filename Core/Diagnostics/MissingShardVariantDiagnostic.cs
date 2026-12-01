@@ -1,6 +1,7 @@
 
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record MissingShardVariantDiagnostic(
     string ShardName,
     Hrib ShardId,

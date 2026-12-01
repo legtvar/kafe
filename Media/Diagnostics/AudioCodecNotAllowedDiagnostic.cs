@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Media.Diagnostics;
 
+[StaticKafeType]
 public record AudioCodecNotAllowedDiagnostic(
     Hrib ShardId,
     string ShardName,

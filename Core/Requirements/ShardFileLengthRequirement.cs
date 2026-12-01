@@ -3,6 +3,7 @@ using Kafe.Core.Diagnostics;
 
 namespace Kafe.Core.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(ShardFileLengthRequirementHandler))]
 public record ShardFileLengthRequirement(
     int? Min,
     int? Max

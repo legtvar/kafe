@@ -10,6 +10,7 @@ using JasperFx.Events;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record AccountInfo(
     [Hrib] string Id,
 

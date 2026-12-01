@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 namespace Kafe.Core;
 
 [JsonConverter(typeof(ShardReferencePropertyJsonConverter))]
+[StaticKafeType]
 public record ShardReference(
     Hrib ShardId
 ) : IScalar

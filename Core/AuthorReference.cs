@@ -5,6 +5,7 @@ using Kafe.Core.Diagnostics;
 
 namespace Kafe.Core;
 
+[StaticKafeType, DefaultRequirement(typeof(AuthorReferenceNameOrIdRequirement))]
 public record AuthorReference(
     Hrib? AuthorId,
     string? Name,
@@ -15,6 +16,7 @@ public record AuthorReference(
     public static string Moniker => "author-ref";
 }
 
+[StaticKafeType, RequirementHandler(typeof(AuthorReferenceNameOrIdRequirementHandler))]
 public sealed record AuthorReferenceNameOrIdRequirement : IRequirement
 {
     public static string Moniker => "author-ref-name-or-id";

@@ -9,6 +9,7 @@ namespace Kafe.Api.Diagnostics;
 /// The reasons for the failure.
 /// Typically, diagnostics with payloads of type <see cref="ParameterDiagnostic"/>.
 /// </param>
+[StaticKafeType]
 public record BadRequestDiagnostic(
     ImmutableArray<Diagnostic> Inner
 ) : IDiagnosticPayload

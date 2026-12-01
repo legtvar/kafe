@@ -215,7 +215,7 @@ public class VideoConversionService(
 
         if (filter.IsOriginal is not null)
         {
-            var originalLinkType = typeRegistry.RequireType<GeneratedFromShardLink>();
+            var originalLinkType = MediaMod.Types.ShardLink.GeneratedFrom;
             var originalWhereSql
                 = $"""
                    {(filter.IsOriginal == true ? "NOT" : "")} jsonb_path_exists(

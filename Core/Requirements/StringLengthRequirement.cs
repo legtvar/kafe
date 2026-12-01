@@ -8,6 +8,7 @@ namespace Kafe.Core.Requirements;
 /// </summary>
 /// <param name="Min">Inclusive length minimum</param>
 /// <param name="Max">Inclusive length maximum</param>
+[StaticKafeType, RequirementHandler(typeof(StringLengthRequirementHandler))]
 public record StringLengthRequirement(
     int? Min,
     int? Max

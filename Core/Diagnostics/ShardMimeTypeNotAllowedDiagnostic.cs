@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Core.Diagnostics;
 
+[StaticKafeType]
 public record ShardMimeTypeNotAllowedDiagnostic(
     Hrib ShardId,
     string ShardName,

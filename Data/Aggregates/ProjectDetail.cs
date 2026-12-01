@@ -139,7 +139,7 @@ public class ProjectDetailProjection : MultiStreamProjection<ProjectDetail, stri
             var artifactAssignments = events.OfType<IEvent<ProjectArtifactSet>>().ToImmutableArray();
             if (artifactAssignments.Length > 0)
             {
-                var artifactIds = artifactAssignments.Select(e => e.Data.ArtifactId).ToImmutableHashSet();
+                var artifactIds = artifactAssignments.Select(e => e.Data.ArtifactId).ToArray();
                 var artifactNames = (await session.Query<ArtifactInfo>()
                         .Where(a => artifactIds.Contains(a.Id))
                         .Select(a => new
@@ -182,8 +182,9 @@ public class ProjectDetailProjection : MultiStreamProjection<ProjectDetail, stri
                 .ToImmutableDictionary(p => p.artifactId, p => (name: p.name, @events: p.@event));
             if (newArtifactNames.Count > 0)
             {
+                var changedArtifactIds = newArtifactNames.Keys.ToArray();
                 var artifactProjectMap = (await session.Query<ProjectInfo>()
-                        .Where(p => p.ArtifactId != null && newArtifactNames.ContainsKey(p.ArtifactId))
+                        .Where(p => p.ArtifactId != null && changedArtifactIds.Contains(p.ArtifactId))
                         .Select(p => new { ProjectId = p.Id, ArtifactId = p.ArtifactId! })
                         .ToListAsync())
                     .ToImmutableDictionary(p => p.ArtifactId, p => p.ProjectId);

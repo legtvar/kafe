@@ -44,6 +44,12 @@ public partial class EntityPermissionEventProjection : EventProjection
         // NB: We assume that the project group's perms are complete, thus we don't need to dig further to the org.
         perms = await AddParent(ops, perms, e.ProjectGroupId);
 
+        if (e.ArtifactId is not null)
+        {
+            var artifactPerms = await RequireEntityPermissionInfo(ops, e.ArtifactId);
+            await AddParent(ops, artifactPerms, e.ProjectId);
+        }
+
         return perms;
     }
 
@@ -70,6 +76,13 @@ public partial class EntityPermissionEventProjection : EventProjection
     public async Task<EntityPermissionInfo> Create(ArtifactCreated e, IDocumentOperations ops)
     {
         var perms = EntityPermissionInfo.Create(e.ArtifactId);
+        perms = await AddSystem(ops, perms);
+        return perms;
+    }
+
+    public async Task<EntityPermissionInfo> Create(ShardCreated e, IDocumentOperations ops)
+    {
+        var perms = EntityPermissionInfo.Create(e.ShardId);
         perms = await AddSystem(ops, perms);
         return perms;
     }
@@ -300,6 +313,71 @@ public partial class EntityPermissionEventProjection : EventProjection
         ops.Store(perms);
     }
 
+    public async Task Project(ProjectArtifactSet e, IEvent metadata, IDocumentOperations ops)
+    {
+        var previousErr = await ops.Events.KafeAggregateStream<ProjectInfo>(
+            id: e.ProjectId,
+            version: metadata.Version - 1
+        );
+        if (previousErr.HasError)
+        {
+            throw new InvalidOperationException(
+                $"Project '{e.ProjectId}' could not be aggregated before assigning its artifact."
+            );
+        }
+
+        var previousArtifactId = previousErr.Value.ArtifactId;
+        if (previousArtifactId is not null && previousArtifactId != e.ArtifactId)
+        {
+            var previousPerms = await RequireEntityPermissionInfo(ops, previousArtifactId);
+            await RemoveDependency(ops, previousPerms, e.ProjectId);
+        }
+
+        var artifactPerms = await RequireEntityPermissionInfo(ops, e.ArtifactId);
+        await AddParent(ops, artifactPerms, e.ProjectId);
+
+        var artifact = await ops.LoadAsync<ArtifactInfo>(e.ArtifactId)
+            ?? throw new InvalidOperationException($"Artifact '{e.ArtifactId}' does not exist.");
+        foreach (var shardId in GetShardIds(artifact))
+        {
+            var shardPerms = await RequireEntityPermissionInfo(ops, shardId);
+            await AddParent(ops, shardPerms, e.ArtifactId);
+        }
+    }
+
+    public async Task Project(ArtifactPropertiesSet e, IEvent metadata, IDocumentOperations ops)
+    {
+        var previousErr = await ops.Events.KafeAggregateStream<ArtifactInfo>(
+            id: e.ArtifactId,
+            version: metadata.Version - 1
+        );
+        var currentErr = await ops.Events.KafeAggregateStream<ArtifactInfo>(
+            id: e.ArtifactId,
+            version: metadata.Version
+        );
+        if (previousErr.HasError || currentErr.HasError)
+        {
+            throw new InvalidOperationException(
+                $"Artifact '{e.ArtifactId}' could not be aggregated while updating shard-reference permissions."
+            );
+        }
+
+        var previousShardIds = GetShardIds(previousErr.Value);
+        var currentShardIds = GetShardIds(currentErr.Value);
+
+        foreach (var removedShardId in previousShardIds.Except(currentShardIds))
+        {
+            var shardPerms = await RequireEntityPermissionInfo(ops, removedShardId);
+            await RemoveDependency(ops, shardPerms, e.ArtifactId);
+        }
+
+        foreach (var addedShardId in currentShardIds.Except(previousShardIds))
+        {
+            var shardPerms = await RequireEntityPermissionInfo(ops, addedShardId);
+            await AddParent(ops, shardPerms, e.ArtifactId);
+        }
+    }
+
     public async Task Project(ProjectGroupMovedToOrganization e, IEvent metadata, IDocumentOperations ops)
     {
         var entityErr = await ops.Events.KafeAggregateStream<ProjectGroupInfo>(
@@ -348,6 +426,21 @@ public partial class EntityPermissionEventProjection : EventProjection
 
         perms = await AddParent(ops, perms, e.OrganizationId);
         ops.Store(perms);
+    }
+
+    private static ImmutableHashSet<string> GetShardIds(IArtifact artifact)
+    {
+        return artifact.Properties.Values.SelectMany(GetShardIds).ToImmutableHashSet();
+    }
+
+    private static IEnumerable<string> GetShardIds(KafeObject property)
+    {
+        return property.Value switch
+        {
+            Kafe.Core.ShardReference reference => [reference.ShardId.ToString()],
+            IEnumerable<Kafe.Core.ShardReference> references => references.Select(r => r.ShardId.ToString()),
+            _ => []
+        };
     }
 
     private static async Task OnGlobalPermissionChanged(
@@ -501,6 +594,12 @@ public partial class EntityPermissionEventProjection : EventProjection
     {
         var ancestorPerms = await RequireEntityPermissionInfo(ops, parentId);
 
+        var dependencyGraph = MergeDependencyGraphs(perms.DependencyGraph, ancestorPerms.DependencyGraph);
+        dependencyGraph = dependencyGraph.SetItem(
+            ancestorPerms.Id,
+            dependencyGraph.GetValueOrDefault(ancestorPerms.Id, []).Add(perms.Id)
+        );
+
         var changedPerms = perms with
         {
             AccountEntries = MergeManyEntries(
@@ -515,8 +614,7 @@ public partial class EntityPermissionEventProjection : EventProjection
                 perms.GlobalPermission,
                 InheritEntry(ancestorPerms.GlobalPermission)
             ),
-            DependencyGraph = MergeDependencyGraphs(perms.DependencyGraph, ancestorPerms.DependencyGraph)
-                .SetItem(ancestorPerms.Id, [perms.Id])
+            DependencyGraph = dependencyGraph
         };
 
         // NB: "Spread" the new dependency to all entities where `perms.Id` was already in the dependency graph
@@ -658,10 +756,16 @@ public partial class EntityPermissionEventProjection : EventProjection
         EntityPermissionEntry two
     )
     {
+        var sources = one.Sources.ToBuilder();
+        foreach (var (sourceId, source) in two.Sources)
+        {
+            sources[sourceId] = source;
+        }
+
         return one with
         {
             EffectivePermission = one.EffectivePermission | two.EffectivePermission,
-            Sources = one.Sources.AddRange(two.Sources)
+            Sources = sources.ToImmutable()
         };
     }
 
@@ -964,7 +1068,7 @@ public partial class EntityPermissionEventProjection : EventProjection
             builder[removedId] = builder[removedId].Remove(sourceId);
             // NB: special case: `sourceId` was not the only source of the `removedId` dependency
             //                   thus we cannot remove `removedId`
-            if (builder[removedId].Count > 0)
+            if (builder[removedId].Any(id => id != removedId))
             {
                 removedKeys = [];
                 return builder.ToImmutable();
@@ -985,7 +1089,8 @@ public partial class EntityPermissionEventProjection : EventProjection
             foreach (var ancestor in ancestors)
             {
                 builder[ancestor] = builder[ancestor].Remove(current);
-                if (builder[ancestor].IsEmpty)
+                // Self-references do not keep an otherwise orphaned ancestor alive.
+                if (builder[ancestor].All(id => id == ancestor))
                 {
                     queue.Enqueue(ancestor);
                 }

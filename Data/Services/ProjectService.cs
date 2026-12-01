@@ -61,7 +61,9 @@ public class ProjectService(
 
         var group = groupErr.Value;
 
-        var artifactIdErr = Hrib.TryParseValid(project.ArtifactId);
+        var artifactIdErr = project.ArtifactId is null or Hrib.EmptyValue
+            ? new Err<Hrib>(Hrib.Empty)
+            : Hrib.TryParseValid(project.ArtifactId);
         if (artifactIdErr.HasError)
         {
             return artifactIdErr.Diagnostic.ForParameter(nameof(project.ArtifactId));
@@ -83,6 +85,8 @@ public class ProjectService(
         {
             return artifactErr.Diagnostic.ForParameter(nameof(project.ArtifactId));
         }
+
+        artifactId = artifactErr.Value.Id;
 
         if (existingErr is { HasError: true, Diagnostic.Payload: NotCreatedDiagnostic })
         {

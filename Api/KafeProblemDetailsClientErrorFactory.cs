@@ -9,7 +9,11 @@ public class KafeProblemDetailsClientErrorFactory(
 {
     public IActionResult? GetClientError(ActionContext actionContext, IClientErrorActionResult clientError)
     {
-        // TODO: pass clientError.StatusCode
+        if (clientError.StatusCode is int statusCode and not 400)
+        {
+            return pdFactory.CreateProblemDetails(pdFactory.CreateDiagnostic(statusCode)).ToActionResult();
+        }
+
         return pdFactory.CreateProblemDetails(pdFactory.CreateDiagnostic(actionContext.ModelState)).ToActionResult();
     }
 }

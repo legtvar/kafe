@@ -74,7 +74,7 @@ public class NaturalSortingTests(ApiFixture fixture, ITestOutputHelper testOutpu
             create(TwoId, "2. Filmový festival FI MU"),
             create(OneId, "1. Filmový festival FI MU")
         };
-        var ids = entities.Select(e => e.Id).ToArray();
+        var ids = entities.Select(e => e.Id.ToString()).ToArray();
 
         await using (var session = Store.LightweightSession())
         {
@@ -85,7 +85,7 @@ public class NaturalSortingTests(ApiFixture fixture, ITestOutputHelper testOutpu
         await using var query = Store.QuerySession();
         var metadataProvider = Host.Server.Services.GetRequiredService<EntityMetadataProvider>();
         var ordered = await query.Query<T>()
-            .Where(e => ids.Contains(e.Id))
+            .Where(e => ids.Contains(e.Id.ToString()))
             .OrderBySortString(metadataProvider, "name.iv")
             .ToListAsync(TestContext.Current.CancellationToken);
 
@@ -94,7 +94,7 @@ public class NaturalSortingTests(ApiFixture fixture, ITestOutputHelper testOutpu
             // PostgreSQL's default ordering of punctuation depends on the database locale.
             var sortExpression = metadataProvider.GetSortableMetadata(typeof(T)).SortExpressions["name.iv"];
             var defaultOrdered = await query.Query<T>()
-                .Where(e => ids.Contains(e.Id))
+                .Where(e => ids.Contains(e.Id.ToString()))
                 .OrderBySql(sortExpression)
                 .ToListAsync(TestContext.Current.CancellationToken);
             Assert.Equal(defaultOrdered.Select(e => e.Id), ordered.Select(e => e.Id));

@@ -5,9 +5,9 @@ namespace Kafe.Tests;
 public class KafeTypeTests
 {
     [Theory]
-    [InlineData("core:string", "core", "string", null, false)]
+    [InlineData("core:scalar/string", "core", "scalar", "string", false)]
     [InlineData("media:shard/video", "media", "shard", "video", false)]
-    [InlineData("core:number[]", "core", "number", null, true)]
+    [InlineData("core:scalar/number[]", "core", "scalar", "number", true)]
     [InlineData("media:localized-shard/image[]", "media", "localized-shard", "image", true)]
     public void Parse_WithValidType_ShouldSucceed(
         string s,
@@ -28,6 +28,8 @@ public class KafeTypeTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("core")]
+    [InlineData("core:string")]
+    [InlineData("core:number[]")]
     [InlineData("shard/video")]
     [InlineData("core:shard[]/video")]
     [InlineData("core:shard/*")]

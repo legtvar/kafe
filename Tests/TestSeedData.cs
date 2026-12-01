@@ -26,6 +26,8 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
     public const string Project1Hrib = "testprj0001";
     public const string Project2Hrib = "testprj0002";
     public const string Artifact1Hrib = "testart0001";
+    public const string Project1ArtifactHrib = "testartprj1";
+    public const string Project2ArtifactHrib = "testartprj2";
 
     public async Task Populate(IDocumentStore store, CancellationToken ct)
     {
@@ -82,11 +84,16 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
             ct: ct
         );
 
+        var artifactService = scope.ServiceProvider.GetRequiredService<ArtifactService>();
+        await artifactService.Upsert(ArtifactInfo.Create() with { Id = Project1ArtifactHrib }, ct);
+        await artifactService.Upsert(ArtifactInfo.Create() with { Id = Project2ArtifactHrib }, ct);
+
         var projectService = scope.ServiceProvider.GetRequiredService<ProjectService>();
         (await projectService.Upsert(
             project: ProjectInfo.Create(Group1Hrib) with
             {
-                Id = Project1Hrib
+                Id = Project1Hrib,
+                ArtifactId = Project1ArtifactHrib
             },
             existingEntityHandling: ExistingEntityHandling.Insert,
             token: ct
@@ -94,13 +101,13 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
         (await projectService.Upsert(
             project: ProjectInfo.Create(Group2Hrib) with
             {
-                Id = Project2Hrib
+                Id = Project2Hrib,
+                ArtifactId = Project2ArtifactHrib
             },
             existingEntityHandling: ExistingEntityHandling.Insert,
             token: ct
         )).Unwrap();
 
-        var artifactService = scope.ServiceProvider.GetRequiredService<ArtifactService>();
         await artifactService.Upsert(
             ArtifactInfo.Create() with
             {

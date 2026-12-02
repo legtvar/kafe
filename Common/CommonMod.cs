@@ -1,12 +1,11 @@
 using System;
-using Kafe.Core.Diagnostics;
 using Kafe.Diagnostics;
 
-namespace Kafe.Core;
+namespace Kafe;
 
-public sealed partial class CoreMod : IMod
+public sealed partial class CommonMod : IMod
 {
-    public static string Moniker => "core";
+    public static string Moniker => "common";
 
     public void Configure(ModContext c)
     {
@@ -51,9 +50,6 @@ public sealed partial class CoreMod : IMod
         c.AddDiagnosticPayload<BadHribDiagnostic>();
         c.AddDiagnosticPayload<AdditionalPropertiesNotAllowedDiagnostic>();
         c.AddDiagnosticPayload<MissingArtifactPropertyDiagnostic>();
-        c.AddDiagnosticPayload<InternalErrorDiagnostic>(new DiagnosticPayloadRegistrationOptions
-        {
-            Moniker = "common-internal-error"
-        });
+        c.AddDiagnosticPayload<InternalErrorDiagnostic>();
     }
 }

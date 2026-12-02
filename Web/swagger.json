@@ -3050,7 +3050,7 @@
           "type": {
             "type": "string",
             "format": "kafe-type",
-            "example": "core:diagnostic/generic-error"
+            "example": "common:diagnostic/generic-error"
           },
           "title": {
             "type": "string"

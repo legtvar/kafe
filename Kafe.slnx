@@ -20,7 +20,6 @@
     <File Path="Web.Dockerfile" />
   </Folder>
   <Project Path="Api/Kafe.Api.csproj" />
-  <Project Path="Core/Kafe.Core.csproj" />
   <Project Path="Common/Kafe.Common.csproj" />
   <Project Path="Common/Tests/Kafe.Common.Tests.csproj" />
   <Project Path="Data/Kafe.Data.csproj" />

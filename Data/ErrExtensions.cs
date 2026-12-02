@@ -1,4 +1,4 @@
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 
 namespace Kafe.Data;
 

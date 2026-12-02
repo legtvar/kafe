@@ -2,9 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Immutable;
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 
-namespace Kafe.Core;
+namespace Kafe;
 
 [StaticKafeType, DefaultRequirement(typeof(AuthorReferenceNameOrIdRequirement))]
 public record AuthorReference(

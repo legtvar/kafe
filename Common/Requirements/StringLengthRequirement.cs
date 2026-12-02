@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 /// <summary>
 /// Ensures the length <see cref="string"/> or a <see cref="LocalizedString"/> is within (inclusive) limits.

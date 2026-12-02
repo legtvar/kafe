@@ -30,7 +30,7 @@ namespace Kafe.Data
                 "Kafe.Media.ImageInfo" => ShardKind.Image,
                 "Kafe.Media.SubtitlesInfo" => ShardKind.Subtitles,
                 "Kafe.Mate.BlendInfo" => ShardKind.Blend,
-                "Kafe.Core.BlobShard" => ShardKind.Blob,
+                "Kafe.BlobShard" => ShardKind.Blob,
                 _ => throw new NotSupportedException(
                     $"Cannot convert '{shardPayloadType.FullName}' cannot be converted to ShardKind."
                 )
@@ -45,7 +45,7 @@ namespace Kafe.Data
                 ShardKind.Image => Type.GetType("Kafe.Media.ImageInfo, Kafe.Media"),
                 ShardKind.Subtitles => Type.GetType("Kafe.Media.SubtitlesInfo, Kafe.Media"),
                 ShardKind.Blend => Type.GetType("Kafe.Mate.BlendInfo, Kafe.Mate"),
-                ShardKind.Blob => typeof(Kafe.Core.BlobShard),
+                ShardKind.Blob => typeof(Kafe.BlobShard),
                 _ => null
             };
 

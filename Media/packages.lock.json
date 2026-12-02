@@ -226,23 +226,6 @@
         "resolved": "10.0.0",
         "contentHash": "bUubrBD6tRJE3V1kvRloYc6NymH3R5oFKjAS9e0ELNx6u0ZR+zjps9dDQyjgqN/rArzl7f+21KGszj3YRN7F2Q=="
       },
-      "Microsoft.CodeAnalysis.Common": {
-        "type": "Transitive",
-        "resolved": "5.9.0",
-        "contentHash": "IYaIaUWdIx539AReKZOBEqTskFusZfCh/wFSPilDvCn5Say8MegLw2LONcSIcVy+v3Gzv53qYBspgvBGSErfbQ==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0-1.26328.17"
-        }
-      },
-      "Microsoft.CodeAnalysis.CSharp": {
-        "type": "Transitive",
-        "resolved": "5.9.0",
-        "contentHash": "7JGDA0UT1+h7k9ZcA3rF4eFC8+QPq1xyYaXxag4p8r/zzPurEJxvdi7aM+MRL/SfP7XADXpWF/pl/eUYXOq/ww==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "5.9.0-1.26328.17",
-          "Microsoft.CodeAnalysis.Common": "[5.9.0]"
-        }
-      },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
         "resolved": "10.0.15",
@@ -643,21 +626,14 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Expressions": "[5.0.0, )",
+          "SharpCompress": "[0.50.7, )",
           "SmartFormat": "[3.6.2, )"
-        }
-      },
-      "kafe.core": {
-        "type": "Project",
-        "dependencies": {
-          "Kafe.Common": "[0.0.0-local, )",
-          "SharpCompress": "[0.50.7, )"
         }
       },
       "kafe.data": {
         "type": "Project",
         "dependencies": {
           "Kafe.Common": "[0.0.0-local, )",
-          "Kafe.Core": "[0.0.0-local, )",
           "Marten": "[9.61.0, )",
           "Microsoft.AspNetCore.DataProtection.Abstractions": "[10.0.15, )",
           "Microsoft.AspNetCore.WebUtilities": "[10.0.15, )",
@@ -666,12 +642,6 @@
           "Microsoft.Extensions.Options.ConfigurationExtensions": "[10.0.15, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[10.0.15, )",
           "MimeKit": "[5.0.0, )"
-        }
-      },
-      "kafe.sourcegenerators": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.9.0, )"
         }
       },
       "Marten": {

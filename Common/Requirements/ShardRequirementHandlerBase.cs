@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 public abstract class ShardRequirementHandlerBase<TRequirement> : IShardRequirementHandler
         where TRequirement : IRequirement

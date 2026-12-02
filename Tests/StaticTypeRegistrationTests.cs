@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using Kafe.Api;
-using Kafe.Core;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Media;
@@ -19,9 +18,9 @@ public class StaticTypeRegistrationTests
     [Fact]
     public void StaticTypes_ModInitialization_RegisterGeneratedIdentities()
     {
-        var registry = CreateRegistry(new CoreMod(), new MediaMod(), new MateMod(), new ApiMod());
+        var registry = CreateRegistry(new CommonMod(), new MediaMod(), new MateMod(), new ApiMod());
 
-        Assert.Equal("core:shard/blob", CoreMod.Types.Shard.Blob.ToString());
+        Assert.Equal("common:shard/blob", CommonMod.Types.Shard.Blob.ToString());
         Assert.Equal("media:shard/video", MediaMod.Types.Shard.Video.ToString());
         Assert.Equal("mate:shard/blend", MateMod.Types.Shard.Blend.ToString());
         Assert.Equal("api:diagnostic/bad-request", ApiMod.Types.Diagnostic.BadRequest.ToString());
@@ -31,8 +30,23 @@ public class StaticTypeRegistrationTests
         Assert.Equal([typeof(MediaShardAnalyzer)], videoMetadata.AnalyzerTypes);
 
         var authorMetadata = Assert.IsType<ScalarTypeMetadata>(
-            registry.RequireMetadata(CoreMod.Types.Scalar.AuthorRef).Extension);
+            registry.RequireMetadata(CommonMod.Types.Scalar.AuthorRef).Extension);
         Assert.Equal([typeof(AuthorReferenceNameOrIdRequirement)], authorMetadata.DefaultRequirementTypes);
+    }
+
+    [Fact]
+    public void InternalErrorDiagnostics_ExceptionFactory_UsesStructuredPayload()
+    {
+        var registry = CreateRegistry(new CommonMod());
+        var diagnostic = Diagnostic.FromException(new InvalidOperationException("test"));
+
+        var payload = Assert.IsType<InternalErrorDiagnostic>(diagnostic.Payload);
+        Assert.Equal(typeof(InvalidOperationException), payload.ExceptionType);
+        Assert.Equal("test", payload.ExceptionMessage);
+        Assert.Equal(
+            "common:diagnostic/internal-error",
+            diagnostic.ToDiagnosticMessage(registry).Type.ToString()
+        );
     }
 
     [Fact]
@@ -54,7 +68,7 @@ public class StaticTypeRegistrationTests
     [Fact]
     public void StaticTypes_ExplicitInterfaceMonikers_ArePreserved()
     {
-        var registry = CreateRegistry(new CoreMod(), new DataMod());
+        var registry = CreateRegistry(new CommonMod(), new DataMod());
         var projectType = DataMod.Types.Entity.Project;
 
         Assert.Equal("data:entity/project", projectType.ToString());

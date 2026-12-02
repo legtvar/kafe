@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Kafe.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(AllRequirementHandler))]
 public record AllRequirement(

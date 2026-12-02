@@ -437,8 +437,8 @@ public partial class EntityPermissionEventProjection : EventProjection
     {
         return property.Value switch
         {
-            Kafe.Core.ShardReference reference => [reference.ShardId.ToString()],
-            IEnumerable<Kafe.Core.ShardReference> references => references.Select(r => r.ShardId.ToString()),
+            Kafe.ShardReference reference => [reference.ShardId.ToString()],
+            IEnumerable<Kafe.ShardReference> references => references.Select(r => r.ShardId.ToString()),
             _ => []
         };
     }

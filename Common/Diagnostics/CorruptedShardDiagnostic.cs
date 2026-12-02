@@ -1,5 +1,5 @@
 
-namespace Kafe.Core.Diagnostics;
+namespace Kafe.Diagnostics;
 
 [StaticKafeType]
 public record CorruptedShardDiagnostic(

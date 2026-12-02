@@ -583,21 +583,14 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Expressions": "[5.0.0, )",
+          "SharpCompress": "[0.50.7, )",
           "SmartFormat": "[3.6.2, )"
-        }
-      },
-      "kafe.core": {
-        "type": "Project",
-        "dependencies": {
-          "Kafe.Common": "[0.0.0-local, )",
-          "SharpCompress": "[0.50.7, )"
         }
       },
       "kafe.data": {
         "type": "Project",
         "dependencies": {
           "Kafe.Common": "[0.0.0-local, )",
-          "Kafe.Core": "[0.0.0-local, )",
           "Marten": "[9.61.0, )",
           "Microsoft.AspNetCore.DataProtection.Abstractions": "[10.0.15, )",
           "Microsoft.AspNetCore.WebUtilities": "[10.0.15, )",

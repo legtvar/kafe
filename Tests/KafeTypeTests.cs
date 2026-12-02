@@ -5,9 +5,9 @@ namespace Kafe.Tests;
 public class KafeTypeTests
 {
     [Theory]
-    [InlineData("core:scalar/string", "core", "scalar", "string", false)]
+    [InlineData("common:scalar/string", "common", "scalar", "string", false)]
     [InlineData("media:shard/video", "media", "shard", "video", false)]
-    [InlineData("core:scalar/number[]", "core", "scalar", "number", true)]
+    [InlineData("common:scalar/number[]", "common", "scalar", "number", true)]
     [InlineData("media:localized-shard/image[]", "media", "localized-shard", "image", true)]
     public void Parse_WithValidType_ShouldSucceed(
         string s,
@@ -27,12 +27,12 @@ public class KafeTypeTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("core")]
-    [InlineData("core:string")]
-    [InlineData("core:number[]")]
+    [InlineData("common")]
+    [InlineData("common:string")]
+    [InlineData("common:number[]")]
     [InlineData("shard/video")]
-    [InlineData("core:shard[]/video")]
-    [InlineData("core:shard/*")]
+    [InlineData("common:shard[]/video")]
+    [InlineData("common:shard/*")]
     [InlineData("$:shard/video")]
     public void Parse_WithInvalidType_ShouldFail(
         string? s

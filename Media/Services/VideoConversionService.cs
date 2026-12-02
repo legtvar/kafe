@@ -7,7 +7,7 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;

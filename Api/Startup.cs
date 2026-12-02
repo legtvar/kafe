@@ -2,7 +2,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Kafe.Data;
 using Kafe.Media;
-using Kafe.Core;
+
 using Kafe.Mate;
 using Kafe.Api.Endpoints;
 using Microsoft.AspNetCore.Builder;
@@ -393,7 +393,7 @@ public partial class Startup
             Environment,
             o =>
             {
-                o.AddMod<CoreMod>();
+                o.AddMod<CommonMod>();
                 o.AddMod<DataMod>();
                 o.AddMod<MediaMod>();
                 o.AddMod<MateMod>();
@@ -406,7 +406,7 @@ public partial class Startup
                     o.ShardDirectories[MediaMod.Types.Shard.Video] = "videos";
                     o.ShardDirectories[MediaMod.Types.Shard.Subtitles] = "subtitles";
                     o.ShardDirectories[MateMod.Types.Shard.Blend] = "blends";
-                    o.ShardDirectories[CoreMod.Types.Shard.Blob] = "blobs";
+                    o.ShardDirectories[CommonMod.Types.Shard.Blob] = "blobs";
                 });
             }
         );

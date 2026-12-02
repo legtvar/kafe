@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Expressions" />
+    <PackageReference Include="SharpCompress" />
     <PackageReference Include="SmartFormat" />
   </ItemGroup>
   

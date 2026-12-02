@@ -368,6 +368,7 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Expressions": "[5.0.0, )",
+          "SharpCompress": "[0.50.7, )",
           "SmartFormat": "[3.6.2, )"
         }
       },
@@ -461,6 +462,12 @@
         "dependencies": {
           "Serilog": "4.0.0"
         }
+      },
+      "SharpCompress": {
+        "type": "CentralTransitive",
+        "requested": "[0.50.7, )",
+        "resolved": "0.50.7",
+        "contentHash": "amxjOlPKUFb33ohAVahPCCBHLtToYOOb6JGyM40q8DnT6KYoBLW1TtW6uLEXbv40S7ej6ikf6VmAXGBaFL6Klg=="
       },
       "SmartFormat": {
         "type": "CentralTransitive",

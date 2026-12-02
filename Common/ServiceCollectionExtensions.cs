@@ -17,7 +17,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<ShardAnalysisFactory>();
         services.AddSingleton<FileExtensionMimeMap>();
-        services.AddSingleton<RequirementValidator>();
+        services.AddScoped<RequirementValidator>();
 
         var options = new KafeBrewingOptions(services);
         options.AddFormatter(new FileLengthFormatter());

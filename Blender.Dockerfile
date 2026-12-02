@@ -17,7 +17,8 @@ RUN if [ -n "$KAFE_VERSION" ]; then extra_args="-p:Version=$KAFE_VERSION -p:GitV
         ${extra_args}
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
-RUN apk add --no-cache blender-headless
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+RUN apk add --no-cache blender-headless icu-data-full icu-libs krb5-libs
 
 COPY --from=builder /kafe/publish /app
 COPY ./Pigeons/pigeons_setup.py /app/pigeons_setup.py

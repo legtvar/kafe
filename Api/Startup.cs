@@ -385,6 +385,9 @@ public partial class Startup
 
     private void RegisterKafe(IServiceCollection services)
     {
+        Corrector.RegisterCorrections(typeof(DataMod).Assembly);
+        Corrector.RegisterCorrections(typeof(Kafe.Legacy.LegacyMod).Assembly);
+
         services.AddKafe(
             Configuration,
             Environment,
@@ -394,6 +397,7 @@ public partial class Startup
                 o.AddMod<DataMod>();
                 o.AddMod<MediaMod>();
                 o.AddMod<MateMod>();
+                o.AddMod<Kafe.Legacy.LegacyMod>();
                 o.AddMod<ApiMod>();
 
                 services.AddOptions<StorageOptions>().Configure(o =>
@@ -498,6 +502,12 @@ public partial class Startup
         {
             map.Add(entry.Key, entry.Value);
         }
+
+        map.Add(Const.MatroskaFileExtension, Const.MatroskaMimeType);
+        map.Add(".webm", "video/webm");
+        map.Add(Const.MovFileExtension, Const.MovMimeType);
+        map.Add(".srt", "application/x-subrip");
+        map.Add(".vtt", "text/vtt");
     }
 
     [GeneratedRegex(@"^https?:\/\/localhost(?::\d+)?$")]

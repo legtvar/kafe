@@ -208,11 +208,14 @@ public class ProjectDetailEndpoint(
             {
                 var mockShards = ImmutableArray.CreateBuilder<ShardListDto>();
                 mockShards.Add(TransferMaps.ToShardListDto(shard));
-                foreach (var link in shard.LinksByType.GetValueOrDefault(typeof(SubtitlesShardLink)))
+                if (shard.LinksByType.TryGetValue(typeof(SubtitlesShardLink), out var subtitleLinks))
                 {
-                    mockShards.Add(
-                        new ShardListDto(link.DestinationId, ShardKind.Subtitles, [Const.OriginalShardVariant], FileName: null)
-                    );
+                    foreach (var link in subtitleLinks)
+                    {
+                        mockShards.Add(
+                            new ShardListDto(link.DestinationId, ShardKind.Subtitles, [Const.OriginalShardVariant], FileName: null)
+                        );
+                    }
                 }
 
                 compatShards.Add(

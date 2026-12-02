@@ -2,6 +2,9 @@
 using Asp.Versioning;
 using Kafe.Api.Transfer;
 using Kafe.Data.Services;
+using Kafe.Diagnostics;
+using Kafe.Legacy.Corrections;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -46,14 +49,49 @@ public class ProjectValidationEndpoint(
         return Ok(new ProjectValidationDto(
             ProjectId: id,
             ValidatedOn: report.ValidatedOn,
-            Diagnostics: [
-                ..report.Diagnostics.Select(d => new ProjectDiagnosticDto(
-                    Kind: d.Severity,
-                    Message: d.ToLocalizedString(),
-                    // TODO: Reimplement the notion of stages somehow.
-                    ValidationStage: null
-                ))
-            ]
+            Diagnostics: [..report.Diagnostics.SelectMany(d => ToCompatDiagnostics(d))]
         ));
+    }
+
+    private static IEnumerable<ProjectDiagnosticDto> ToCompatDiagnostics(Diagnostic diagnostic, string? propertyKey = null)
+    {
+        if (diagnostic.Payload is ParameterDiagnostic parameter)
+        {
+            return ToCompatDiagnostics(parameter.Inner, parameter.ParameterName);
+        }
+
+        if (diagnostic.Payload is AggregateDiagnostic aggregate)
+        {
+            return aggregate.Inner.SelectMany(d => ToCompatDiagnostics(d, propertyKey));
+        }
+
+        var message = diagnostic.ToLocalizedString();
+        if (diagnostic.Payload is MissingArtifactPropertyDiagnostic missing
+            && missing.PropertyKey == LegacyBlueprintsCorrection.FilmProp)
+        {
+            message = LocalizedString.Create(
+                (Const.InvariantCulture, "The film is required."),
+                (Const.CzechCulture, "Film je povinnou součástí přihlášky."),
+                (Const.SlovakCulture, "Film je povinnou súčasťou prihlášky.")
+            );
+        }
+
+        var stage = propertyKey switch
+        {
+            LegacyBlueprintsCorrection.NameProp
+                or LegacyBlueprintsCorrection.DescriptionProp
+                or LegacyBlueprintsCorrection.GenreProp
+                or LegacyBlueprintsCorrection.ReleasedOnProp
+                or LegacyBlueprintsCorrection.CastProp
+                or LegacyBlueprintsCorrection.CrewProp
+                or LegacyBlueprintsCorrection.AiUsageDeclarationProp
+                or LegacyBlueprintsCorrection.HearAboutUsProp => "info",
+            LegacyBlueprintsCorrection.FilmProp
+                or LegacyBlueprintsCorrection.VideoAnnotationProp
+                or LegacyBlueprintsCorrection.CoverPhotosProp
+                or LegacyBlueprintsCorrection.BtsPhotosProp => "file",
+            _ => null
+        };
+        return [new ProjectDiagnosticDto(diagnostic.Severity, message, stage)];
     }
 }

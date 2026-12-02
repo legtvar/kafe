@@ -19,6 +19,7 @@ namespace Kafe.Api.Endpoints.Artifact;
 [Obsolete("This endpoint is part of the old artifact abstraction and will soon be replaced.")]
 public class ArtifactCreationEndpoint(
     ArtifactService artifacts,
+    ProjectService projects,
     KafeObjectFactory objectFactory,
     IAuthorizationService authorization
 ) : EndpointBaseAsync
@@ -40,6 +41,22 @@ public class ArtifactCreationEndpoint(
             return Unauthorized();
         }
 
+        if (request.ContainingProject is not null)
+        {
+            var projectErr = await projects.Load(request.ContainingProject, ct);
+            if (projectErr.HasError)
+            {
+                return this.KafeErrResult(projectErr);
+            }
+
+            if (projectErr.Value.ArtifactId is null)
+            {
+                return BadRequest("The project has no inner artifact. This is likely a bug.");
+            }
+
+            return Ok((Hrib)projectErr.Value.ArtifactId);
+        }
+
         var artifactErr = await artifacts.Upsert(
             ArtifactInfo.Create() with
             {
@@ -53,15 +70,6 @@ public class ArtifactCreationEndpoint(
         if (artifactErr.HasError)
         {
             return this.KafeErrResult(artifactErr);
-        }
-
-        if (request.ContainingProject is not null)
-        {
-            throw new NotSupportedException(
-                "This endpoint can no longer be used to append a newly created artifact onto a project. "
-                + "Each project has its own, automatically created artifact. "
-                + "To nest artifacts, use the new properties interface."
-            );
         }
 
         return Ok((Hrib)artifactErr.Value.Id);

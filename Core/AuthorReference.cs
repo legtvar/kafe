@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Immutable;
 using System.Threading.Tasks;
 using Kafe.Core.Diagnostics;
@@ -27,15 +28,32 @@ public sealed class AuthorReferenceNameOrIdRequirementHandler
 {
     public override ValueTask Handle(IRequirementContext<AuthorReferenceNameOrIdRequirement> context)
     {
-        if (context.Target is not AuthorReference authorRef)
+        void ValidateValue(object? value)
         {
-            throw new InvalidOperationException($"{nameof(AuthorReferenceNameOrIdRequirement)} is not valid "
-                + $"on objects of type '{context.Target.GetType()}'.");
+            if (value is AuthorReference reference && (reference.Name is not null || reference.AuthorId is not null))
+            {
+                return;
+            }
+
+            context.Report(new MissingAuthorNameOrIdDiagnostic());
         }
 
-        if (authorRef.Name is null && authorRef.AuthorId is null)
+        if (context.RawTarget.Type.IsArray && context.Target is IEnumerable references)
         {
-            context.Report(new MissingAuthorNameOrIdDiagnostic());
+            foreach (var reference in references)
+            {
+                ValidateValue(reference);
+            }
+        }
+        else if (context.Target is AuthorReference reference)
+        {
+            ValidateValue(reference);
+        }
+        else
+        {
+            context.Report(new IncompatibleRequirementDiagnostic(
+                context.Requirement.GetType(),
+                context.Target.GetType()));
         }
 
         return ValueTask.CompletedTask;

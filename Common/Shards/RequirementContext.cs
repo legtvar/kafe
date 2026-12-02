@@ -18,7 +18,7 @@ public sealed record RequirementContext<T> : IRequirementContext<T>
         ServiceProvider = serviceProvider;
         TypeRegistry = serviceProvider.GetRequiredService<KafeTypeRegistry>();
         Requirement = requirement;
-        RequirementType = TypeRegistry.RequireType<T>();
+        RequirementType = TypeRegistry.RequireType(requirement.GetType());
         RawTarget = target;
         CancellationToken = cancellationToken;
     }

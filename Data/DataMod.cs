@@ -58,6 +58,7 @@ public partial class DataMod : IMod
         services.AddScoped<AuthorService>();
         services.AddScoped<ArtifactService>();
         services.AddScoped<ShardService>();
+        services.AddScoped<IReadById<IShard>>(sp => sp.GetRequiredService<ShardService>());
         services.AddScoped<PlaylistService>();
         services.AddScoped<EntityService>();
         services.AddScoped<OrganizationService>();

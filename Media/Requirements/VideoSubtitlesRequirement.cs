@@ -7,6 +7,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(VideoSubtitlesRequirementHandler))]
 public record VideoSubtitlesRequirement(
     string Language
 ) : IRequirement
@@ -14,9 +15,9 @@ public record VideoSubtitlesRequirement(
     public static string Moniker => "video-subtitles";
 }
 
-public class VideoSubtitlesRequirementHandler : ShardRequirementHandlerBase<VideoFramerateRequirement>
+public class VideoSubtitlesRequirementHandler : ShardRequirementHandlerBase<VideoSubtitlesRequirement>
 {
-    public override ValueTask Handle(IShardRequirementContext<VideoFramerateRequirement> context)
+    public override ValueTask Handle(IShardRequirementContext<VideoSubtitlesRequirement> context)
     {
         var mediaInfo = context.RequireMediaInfo();
         if (mediaInfo is null)
@@ -24,6 +25,16 @@ public class VideoSubtitlesRequirementHandler : ShardRequirementHandlerBase<Vide
             return ValueTask.CompletedTask;
         }
 
-        throw new NotImplementedException();
+        foreach (var subtitle in mediaInfo.SubtitleStreams
+            .Where(s => !string.Equals(s.Language, context.Requirement.Language, StringComparison.OrdinalIgnoreCase)))
+        {
+            context.Report(new SubtitleLanguageNotAllowedDiagnostic(
+                context.Shard.FileName,
+                context.Shard.Id,
+                subtitle.Language,
+                context.Requirement.Language));
+        }
+
+        return ValueTask.CompletedTask;
     }
 }

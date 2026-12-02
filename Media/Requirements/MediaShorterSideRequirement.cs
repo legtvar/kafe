@@ -5,6 +5,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(MediaShorterSideRequirementHandler))]
 public record MediaShorterSideRequirement(
     int Min
 ) : IRequirement
@@ -26,8 +27,9 @@ public class MediaShorterSideRequirementHandler : ShardRequirementHandlerBase<Me
                     null,
                     context.Requirement.Min
                 ));
-                return ValueTask.CompletedTask;
             }
+
+            return ValueTask.CompletedTask;
         }
 
         var mediaInfo = context.RequireMediaInfo();
@@ -38,7 +40,8 @@ public class MediaShorterSideRequirementHandler : ShardRequirementHandlerBase<Me
 
         foreach(var videoStream in mediaInfo.VideoStreams)
         {
-            if (Math.Min(videoStream.Width ?? 0, videoStream.Height ?? 0) < context.Requirement.Min)
+            if (videoStream is { Width: not null, Height: not null }
+                && Math.Min(videoStream.Width.Value, videoStream.Height.Value) < context.Requirement.Min)
             {
                 context.Report(new MediaShorterSideTooShortDiagnostic(
                     context.Shard.FileName,

@@ -7,6 +7,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(MediaStreamCodecRequirementHandler))]
 public record MediaStreamCodecRequirement(
     ImmutableArray<string> Include,
     ImmutableArray<string> Exclude,

@@ -1,0 +1,375 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using Kafe.Core;
+using Kafe.Core.Diagnostics;
+using Kafe.Core.Requirements;
+using Kafe.Data;
+using Kafe.Data.Aggregates;
+using Kafe.Diagnostics;
+using Kafe.Legacy.Corrections;
+using Kafe.Media;
+using Kafe.Media.Diagnostics;
+using Kafe.Media.Requirements;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
+using Xunit;
+
+namespace Kafe.Tests;
+
+public sealed class RequirementValidationTests
+{
+    [Fact]
+    public async Task TypeRequirement_ArrayWithUnexpectedKafeType_ReportsIncompatibility()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray.Create(
+            new AuthorReference(null, "Author", [])));
+        var requirement = new TypeRequirement([CoreMod.Types.Scalar.ShardRef with { IsArray = true }], []);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.IsType<IncompatibleRequirementDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task AllRequirement_ArrayWithInvalidElement_ValidatesEveryElement()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var videoRef = AddShard(provider, shards, CreateShard(MediaInfo(20_000_000), factory));
+        var imageRef = AddShard(provider, shards, CreateShard(ImageInfo(1920, 1080), factory));
+        var target = factory.Wrap(ImmutableArray.Create(videoRef, imageRef));
+        var requirement = new AllRequirement([
+            factory.Wrap(new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Video]))
+        ]);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.IsType<IncompatibleRequirementDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task ArrayLengthRequirement_CountOutsideBounds_ReportsActualAndBounds()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray.Create(
+            new AuthorReference(null, "One", []),
+            new AuthorReference(null, "Two", [])));
+
+        var diagnostics = await Validate(provider, new ArrayLengthRequirement(3, 5), target);
+
+        var diagnostic = Assert.IsType<InvalidArrayLengthDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(2, diagnostic.Actual);
+        Assert.Equal(3, diagnostic.Min);
+        Assert.Equal(5, diagnostic.Max);
+    }
+
+    [Fact]
+    public async Task MediaAspectRatioRequirement_ImageOutsideTolerance_ReportsInvalidRatio()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var reference = AddShard(provider, shards, CreateShard(ImageInfo(1000, 1000), factory));
+
+        var diagnostics = await Validate(provider, new MediaAspectRatioRequirement("4:3", "16:9"), reference);
+
+        var diagnostic = Assert.IsType<MediaAspectRatioNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(1.0, diagnostic.AspectRatio);
+    }
+
+    [Fact]
+    public async Task MediaAspectRatioRequirement_BoundaryWithinTolerance_ReportsNoDiagnostic()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var reference = AddShard(provider, shards, CreateShard(ImageInfo(16_000, 8_998), factory));
+
+        var diagnostics = await Validate(provider, new MediaAspectRatioRequirement("4:3", "16:9"), reference);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task MediaShorterSideRequirement_ValidImage_DoesNotRequireVideoPayload()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var reference = AddShard(provider, shards, CreateShard(ImageInfo(1920, 1080), factory));
+
+        var diagnostics = await Validate(provider, new MediaShorterSideRequirement(1080), reference);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task MediaShorterSideRequirement_UnknownVideoDimensions_SkipsCheck()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var media = MediaInfo(20_000_000) with
+        {
+            VideoStreams = [new VideoStreamInfo("h264", null, null, null, 25)]
+        };
+        var reference = AddShard(provider, shards, CreateShard(media, factory));
+
+        var diagnostics = await Validate(provider, new MediaShorterSideRequirement(1080), reference);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task MediaStreamCountRequirement_MultipleAudioStreams_ReportsActualCount()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var audio = new AudioStreamInfo("aac", 192_000, 2, 48_000);
+        var media = MediaInfo(20_000_000) with { AudioStreams = [audio, audio] };
+        var reference = AddShard(provider, shards, CreateShard(media, factory));
+
+        var diagnostics = await Validate(
+            provider,
+            new MediaStreamCountRequirement(1, 1, MediaStreamKind.Audio),
+            reference);
+
+        var diagnostic = Assert.IsType<MediaStreamCountNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(2, diagnostic.Actual);
+        Assert.Equal(MediaStreamKind.Audio, diagnostic.Kind);
+    }
+
+    [Fact]
+    public async Task MediaBitrateRequirement_AudioStreamWithoutVideoStream_ChecksAudioBitrate()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var media = MediaInfo(20_000_000) with
+        {
+            VideoStreams = [],
+            AudioStreams = [new AudioStreamInfo("aac", 96_000, 2, 48_000)]
+        };
+        var reference = AddShard(provider, shards, CreateShard(media, factory));
+
+        var diagnostics = await Validate(
+            provider,
+            new MediaBitrateRequirement(192_000, null, MediaBitrateKind.Audio),
+            reference);
+
+        Assert.IsType<AudioBitrateTooLowDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task VideoSubtitlesRequirement_NonEnglishTrack_ReportsUnsupportedLanguage()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var media = MediaInfo(20_000_000) with
+        {
+            SubtitleStreams = [new SubtitleStreamInfo("cs", "subrip", null)]
+        };
+        var reference = AddShard(provider, shards, CreateShard(media, factory));
+
+        var diagnostics = await Validate(provider, new VideoSubtitlesRequirement("en"), reference);
+
+        var diagnostic = Assert.IsType<SubtitleLanguageNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal("cs", diagnostic.Language);
+        Assert.Equal("en", diagnostic.RequiredLanguage);
+    }
+
+    [Fact]
+    public async Task AuthorReferenceRequirement_ArrayWithMissingIdentity_ReportsOnlyInvalidElements()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray.Create(
+            new AuthorReference(null, "Named author", []),
+            new AuthorReference(null, null, [])));
+
+        var diagnostics = await Validate(provider, new AuthorReferenceNameOrIdRequirement(), target);
+
+        Assert.IsType<MissingAuthorNameOrIdDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task RequirementValidator_NoViolations_ReturnsNoDiagnostics()
+    {
+        using var provider = CreateProvider(out _);
+        var artifact = ArtifactInfo.Create();
+        var blueprint = new BlueprintInfo(
+            Id: Hrib.Create().ToString(),
+            Name: LocalizedString.CreateInvariant("Empty blueprint"),
+            Description: null,
+            Properties: ImmutableDictionary<string, BlueprintProperty>.Empty,
+            AllowAdditionalProperties: true);
+
+        using var scope = provider.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
+            .ValidateArtifact(artifact, blueprint, TestContext.Current.CancellationToken);
+
+        Assert.Empty(report.Diagnostics);
+    }
+
+    [Fact]
+    public void GeneratedFromShardLink_JsonRoundTrip_PreservesConversionId()
+    {
+        using var provider = CreateProvider(out _);
+        var registry = provider.GetRequiredService<KafeTypeRegistry>();
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var options = new JsonSerializerOptions();
+        options.Converters.Add(new HribJsonConverter());
+        options.Converters.Add(new KafeTypeJsonConverter(registry));
+        options.Converters.Add(new KafeObjectJsonConverterFactory(registry));
+        var conversionId = Hrib.Create();
+        var wrapped = factory.Wrap(new GeneratedFromShardLink(conversionId));
+
+        var json = JsonSerializer.Serialize(wrapped, options);
+        var deserialized = JsonSerializer.Deserialize<KafeObject>(json, options);
+
+        var link = Assert.IsType<GeneratedFromShardLink>(deserialized.Value);
+        Assert.Equal(conversionId, link.VideoConversionId);
+    }
+
+    [Fact]
+    public void LegacyBlueprint_AllRequirements_AreRegisteredWithHandlers()
+    {
+        using var provider = CreateProvider(out _);
+        var registry = provider.GetRequiredService<KafeTypeRegistry>();
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var requirements = LegacyBlueprintsCorrection.GetFestivalProjectBlueprint(factory)
+            .Properties.Values.SelectMany(p => p.Requirements)
+            .SelectMany(r => Flatten((IRequirement)r.Value))
+            .ToArray();
+
+        Assert.NotEmpty(requirements);
+        foreach (var requirement in requirements)
+        {
+            var metadata = registry.RequireMetadata(registry.RequireType(requirement.GetType()));
+            var requirementMetadata = Assert.IsType<RequirementTypeMetadata>(metadata.Extension);
+            Assert.False(
+                requirementMetadata.HandlerTypes.IsDefaultOrEmpty,
+                $"Requirement '{requirement.GetType().Name}' has no handlers.");
+        }
+    }
+
+    private static IEnumerable<IRequirement> Flatten(IRequirement requirement)
+    {
+        yield return requirement;
+        if (requirement is not AllRequirement all)
+        {
+            yield break;
+        }
+
+        foreach (var nested in all.Requirements.SelectMany(r => Flatten((IRequirement)r.Value)))
+        {
+            yield return nested;
+        }
+    }
+
+    private static MediaInfo MediaInfo(long bitrate)
+    {
+        return new MediaInfo(
+            ".mp4",
+            "mov,mp4,m4a,3gp,3g2,mj2",
+            "video/mp4",
+            1024,
+            TimeSpan.FromSeconds(2),
+            bitrate,
+            [new VideoStreamInfo("h264", bitrate, 1920, 1080, 25)],
+            [new AudioStreamInfo("aac", 192_000, 2, 48_000)],
+            []);
+    }
+
+    private static ImageInfo ImageInfo(int width, int height)
+    {
+        return new ImageInfo(".png", "image/png", "png", width, height);
+    }
+
+    private static ShardInfo CreateShard(IShardPayload payload, KafeObjectFactory factory)
+    {
+        return new ShardInfo(
+            Hrib.Create().ToString(),
+            "sample.bin",
+            CreationMethod.Api,
+            DateTimeOffset.UtcNow,
+            "application/octet-stream",
+            1024,
+            factory.Wrap(payload),
+            []);
+    }
+
+    private static ShardReference AddShard(
+        ServiceProvider provider,
+        FakeShardRepository shards,
+        ShardInfo shard)
+    {
+        shards.Items[(Hrib)shard.Id] = shard;
+        return new ShardReference(shard.Id);
+    }
+
+    private static Task<ImmutableArray<Diagnostic>> Validate(
+        ServiceProvider provider,
+        IRequirement requirement,
+        ShardReference reference)
+    {
+        return Validate(provider, requirement, provider.GetRequiredService<KafeObjectFactory>().Wrap(reference));
+    }
+
+    private static async Task<ImmutableArray<Diagnostic>> Validate(
+        ServiceProvider provider,
+        IRequirement requirement,
+        KafeObject target)
+    {
+        using var scope = provider.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
+            .ValidateRequirement(requirement, target, TestContext.Current.CancellationToken);
+    }
+
+    private static ServiceProvider CreateProvider(out FakeShardRepository shards)
+    {
+        var registry = new KafeTypeRegistry();
+        var services = new ServiceCollection();
+        var modRegistry = new ModRegistry(
+            registry,
+            new ConfigurationBuilder().AddInMemoryCollection().Build(),
+            new TestHostEnvironment());
+        modRegistry.Register(new CoreMod(), services);
+        modRegistry.Register(new MediaMod(), services);
+        registry.Freeze();
+
+        shards = new FakeShardRepository();
+        services.AddSingleton(registry);
+        services.AddSingleton<KafeObjectFactory>();
+        services.AddScoped<RequirementValidator>();
+        services.AddSingleton<IReadById<IShard>>(shards);
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    private sealed class FakeShardRepository : IReadById<IShard>
+    {
+        public Dictionary<Hrib, IShard> Items { get; } = [];
+
+        public Task<IShard?> Read(Hrib id, CancellationToken ct = default)
+        {
+            return Task.FromResult(Items.GetValueOrDefault(id));
+        }
+    }
+
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Development;
+
+        public string ApplicationName { get; set; } = "Kafe.Tests";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+}

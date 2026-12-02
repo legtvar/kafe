@@ -14,6 +14,13 @@ public class BlueprintService(
     IDocumentSession db
 )
 {
+    public async Task<BlueprintInfo> Upsert(BlueprintInfo blueprint, CancellationToken ct = default)
+    {
+        db.Store(blueprint);
+        await db.SaveChangesAsync(ct);
+        return blueprint;
+    }
+
     public async Task<Err<BlueprintInfo>> Load(Hrib id, CancellationToken token = default)
     {
         return await db.KafeLoadAsync<BlueprintInfo>(id, token);

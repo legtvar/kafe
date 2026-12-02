@@ -45,7 +45,7 @@ public class AccountDetailEndpoint(
             return NotFound();
         }
 
-        var authResult = await authorization.AuthorizeAsync(User, account, EndpointPolicy.Read);
+        var authResult = await authorization.AuthorizeAsync(User, account.Value, EndpointPolicy.Read);
         if (!authResult.Succeeded)
         {
             return Unauthorized();

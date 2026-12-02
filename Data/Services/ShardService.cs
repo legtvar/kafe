@@ -25,9 +25,15 @@ public class ShardService(
     FileExtensionMimeMap extMimeMap,
     KafeTypeRegistry typeRegistry,
     KafeObjectFactory kafeObjectFactory
-)
+) : IReadById<IShard>
 {
+
     public const int FileNameMaxLength = 255;
+
+    async Task<IShard?> IReadById<IShard>.Read(Hrib id, CancellationToken ct)
+    {
+        return (await Load(id, ct)).GetValueOrDefault();
+    }
 
     public async Task<Err<ShardInfo>> Load(Hrib id, CancellationToken token = default)
     {

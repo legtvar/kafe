@@ -7,6 +7,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(MediaBitrateRequirementHandler))]
 public record MediaBitrateRequirement(
     int? Min,
     int? Max,
@@ -87,7 +88,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
 
         if (context.Requirement.StreamIndex.HasValue)
         {
-            if (mediaInfo.VideoStreams.Length <= context.Requirement.StreamIndex)
+            if (streams.Count <= context.Requirement.StreamIndex)
             {
                 context.Report(MediaConst.CreateMissingMediaStreamDiagnostic(
                     typeof(T),
@@ -106,7 +107,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
             return;
         }
 
-        for (int streamIndex = 0; streamIndex < mediaInfo.VideoStreams.Length; ++streamIndex)
+        for (int streamIndex = 0; streamIndex < streams.Count; ++streamIndex)
         {
             CheckStream(
                 context,

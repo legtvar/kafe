@@ -87,7 +87,7 @@ public class UserSeedData(
 
             var name = LocalizedString.CreateInvariant(organization.Name);
             var existingErr = await organizationService.Load(organization.Id, token);
-            if (existingErr.HasError)
+            if (existingErr.HasValue)
             {
                 logger.LogDebug(
                     "Ignoring seed organization '{OrganizationId}' as it already exists.",
@@ -121,7 +121,7 @@ public class UserSeedData(
             }
 
             var existingErr = await projectGroupService.Load(group.Id, token);
-            if (existingErr.HasError)
+            if (existingErr.HasValue)
             {
                 logger.LogDebug(
                     "Ignoring seed project group '{ProjectGroupId}' as it already exists.",

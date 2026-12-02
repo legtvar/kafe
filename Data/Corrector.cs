@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using JasperFx.Core.Reflection;
@@ -15,6 +17,8 @@ namespace Kafe.Data;
 
 public class Corrector : IInitialData
 {
+    private static readonly HashSet<Assembly> correctionAssemblies = [];
+
     private readonly IServiceProvider services;
     private readonly ILogger<Corrector> logger;
 
@@ -27,9 +31,24 @@ public class Corrector : IInitialData
         this.logger = logger;
     }
 
+    public static void RegisterCorrections(Assembly assembly)
+    {
+        lock (correctionAssemblies)
+        {
+            correctionAssemblies.Add(assembly);
+        }
+    }
+
     public async Task Populate(IDocumentStore store, CancellationToken ct)
     {
-        var correctionTypes = typeof(IEventCorrection).Assembly.GetTypes()
+        Assembly[] assemblies;
+        lock (correctionAssemblies)
+        {
+            assemblies = [.. correctionAssemblies];
+        }
+
+        var correctionTypes = assemblies
+            .SelectMany(a => a.GetTypes())
             .Where(t => t.GetInterfaces().Contains(typeof(IEventCorrection))
                 && t.HasAttribute<AutoCorrectionAttribute>())
             .Select(t =>

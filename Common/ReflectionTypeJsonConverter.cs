@@ -25,6 +25,12 @@ public class ReflectionTypeJsonConverter(KafeTypeRegistry typeRegistry) : JsonCo
 
     public override void Write(Utf8JsonWriter writer, Type value, JsonSerializerOptions options)
     {
+        if (value.IsAssignableTo(typeof(Exception)))
+        {
+            writer.WriteStringValue(value.FullName);
+            return;
+        }
+
         if (!typeRegistry.DotnetTypeMap.TryGetValue(value, out var kafeType))
         {
             throw new JsonException($"The specified System.Type '{value.FullName}' is not registered.");

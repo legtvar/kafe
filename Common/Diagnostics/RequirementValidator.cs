@@ -37,7 +37,10 @@ public class RequirementValidator(
                 propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
             }
 
-            diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(propertyName));
+            if (propertyDiagnostics.Count > 0)
+            {
+                diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(propertyName));
+            }
         }
 
         // TODO: Parallelize
@@ -66,7 +69,10 @@ public class RequirementValidator(
                 }
             }
 
-            diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(property.Key));
+            if (propertyDiagnostics.Count > 0)
+            {
+                diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(property.Key));
+            }
         }
 
         if (!blueprint.AllowAdditionalProperties)

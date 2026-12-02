@@ -1,8 +1,10 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace Kafe;
 
 public record InternalErrorDiagnostic(
+    [property: JsonConverter(typeof(OneWayReflectionTypeJsonConverter))]
     Type ExceptionType,
     string ExceptionMessage
 ) : IDiagnosticPayload

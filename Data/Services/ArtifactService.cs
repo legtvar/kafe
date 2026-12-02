@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 using Marten.Linq.MatchesSql;
 using Kafe.Diagnostics;
 

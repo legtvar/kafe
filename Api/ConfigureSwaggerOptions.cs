@@ -34,7 +34,7 @@ public class ConfigureSwaggerOptions(
         {
             Type = JsonSchemaType.String,
             Format = "kafe-type",
-            Example = JsonValue.Create("core:diagnostic/generic-error")
+            Example = JsonValue.Create("common:diagnostic/generic-error")
         });
         o.MapType<Hrib>(() => new OpenApiSchema
         {

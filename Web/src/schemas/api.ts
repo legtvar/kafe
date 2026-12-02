@@ -2234,7 +2234,7 @@ export interface components {
         DiagnosticMessage: {
             /**
              * Format: kafe-type
-             * @example core:diagnostic/generic-error
+             * @example common:diagnostic/generic-error
              */
             type: string;
             title: string;

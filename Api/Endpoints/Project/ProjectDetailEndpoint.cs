@@ -13,8 +13,8 @@ using Swashbuckle.AspNetCore.Annotations;
 using Kafe.Api.Services;
 using Kafe.Data.Services;
 using System;
-using Kafe.Core;
-using Kafe.Core.Diagnostics;
+
+using Kafe.Diagnostics;
 using Kafe.Legacy.Corrections;
 using Kafe.Media;
 

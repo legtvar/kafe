@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace Kafe.Core.Diagnostics;
+namespace Kafe.Diagnostics;
 
 [StaticKafeType]
 public record ShardMimeTypeNotAllowedDiagnostic(

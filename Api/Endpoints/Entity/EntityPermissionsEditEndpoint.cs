@@ -10,7 +10,7 @@ using Asp.Versioning;
 using Kafe.Api.Options;
 using Kafe.Api.Services;
 using Kafe.Api.Transfer;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Services;
 using Microsoft.AspNetCore.Authorization;

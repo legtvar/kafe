@@ -12,7 +12,7 @@ using System;
 using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Core;
+
 using Kafe.Data.Aggregates;
 using Kafe.Legacy.Corrections;
 using Kafe.Media;

@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 public static class RequirementContextExtensions
 {

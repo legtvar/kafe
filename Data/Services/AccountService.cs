@@ -1,5 +1,5 @@
 ﻿using JasperFx.Events;
-﻿using Kafe.Core.Diagnostics;
+﻿using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;

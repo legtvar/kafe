@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(ShardMimeTypeRequirementHandler))]
 public record ShardMimeTypeRequirement(

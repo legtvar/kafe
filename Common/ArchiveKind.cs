@@ -1,4 +1,4 @@
-namespace Kafe.Core;
+namespace Kafe;
 
 public enum ArchiveKind
 {

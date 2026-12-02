@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(ShardPayloadTypeRequirementHandler))]
 public record ShardPayloadTypeRequirement : IRequirement

@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Threading.Tasks;
 
-namespace Kafe.Core.Requirements;
+namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(TypeRequirementHandler))]
 public record TypeRequirement(

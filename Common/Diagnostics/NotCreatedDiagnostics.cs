@@ -1,6 +1,6 @@
 using System;
 
-namespace Kafe.Core.Diagnostics;
+namespace Kafe.Diagnostics;
 
 public record NotCreatedDiagnostic(
     Type EntityType,

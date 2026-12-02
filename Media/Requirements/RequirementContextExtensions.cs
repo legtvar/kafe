@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
-using Kafe.Core.Diagnostics;
-using Kafe.Core.Requirements;
+using Kafe.Diagnostics;
+using Kafe.Requirements;
 
 namespace Kafe.Media.Requirements;
 

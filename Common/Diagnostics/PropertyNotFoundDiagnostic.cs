@@ -1,4 +1,4 @@
-namespace Kafe.Core.Diagnostics;
+namespace Kafe.Diagnostics;
 
 public record PropertyNotFoundDiagnostic(
     Hrib ArtifactId,

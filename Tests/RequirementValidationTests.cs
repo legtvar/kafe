@@ -6,12 +6,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Core;
-using Kafe.Core.Diagnostics;
-using Kafe.Core.Requirements;
+using Kafe.Diagnostics;
+using Kafe.Requirements;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
-using Kafe.Diagnostics;
 using Kafe.Legacy.Corrections;
 using Kafe.Media;
 using Kafe.Media.Diagnostics;
@@ -33,7 +31,7 @@ public sealed class RequirementValidationTests
         var factory = provider.GetRequiredService<KafeObjectFactory>();
         var target = factory.Wrap(ImmutableArray.Create(
             new AuthorReference(null, "Author", [])));
-        var requirement = new TypeRequirement([CoreMod.Types.Scalar.ShardRef with { IsArray = true }], []);
+        var requirement = new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }], []);
 
         var diagnostics = await Validate(provider, requirement, target);
 
@@ -340,7 +338,7 @@ public sealed class RequirementValidationTests
             registry,
             new ConfigurationBuilder().AddInMemoryCollection().Build(),
             new TestHostEnvironment());
-        modRegistry.Register(new CoreMod(), services);
+        modRegistry.Register(new CommonMod(), services);
         modRegistry.Register(new MediaMod(), services);
         registry.Freeze();
 

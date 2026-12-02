@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Kafe.Core.Requirements;
+using Kafe.Requirements;
 using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;

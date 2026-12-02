@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using JasperFx.Events;
-using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Diagnostics;
 using Kafe.Data.Documents;

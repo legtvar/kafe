@@ -14,7 +14,7 @@ export function ServerError(props: IServerErrorProps) {
         title,
         detail,
         diagnostic: {
-            type: 'core:diagnostic/generic-error',
+            type: 'common:diagnostic/generic-error',
             title,
             message: detail,
             severity: 'error',

@@ -669,14 +669,8 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )",
           "Serilog": "[4.4.0, )",
           "Serilog.Expressions": "[5.0.0, )",
+          "SharpCompress": "[0.50.7, )",
           "SmartFormat": "[3.6.2, )"
-        }
-      },
-      "kafe.core": {
-        "type": "Project",
-        "dependencies": {
-          "Kafe.Common": "[0.0.0-local, )",
-          "SharpCompress": "[0.50.7, )"
         }
       },
       "Microsoft.AspNetCore.Mvc.Core": {

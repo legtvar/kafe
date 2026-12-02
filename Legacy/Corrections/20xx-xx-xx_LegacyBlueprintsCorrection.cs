@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Core.Requirements;
+using Kafe.Requirements;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
@@ -63,10 +63,10 @@ Cover photo:
 - [x] MimeType {video/jpeg, video/png}
 
 Crew:
-- [x] Type {core:author-ref[]}
+- [x] Type {common:author-ref[]}
 
 Cast:
-- [x] Type {core:author-ref[]}
+- [x] Type {common:author-ref[]}
 
 Review:
 - [ ] Stage {info, file, tech-review, visual-review, dramaturgy-review}
@@ -144,7 +144,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/localized-string")],
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
                             Exclude: []
                         )
                     )]
@@ -156,7 +156,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/localized-string")],
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
                             Exclude: []
                         )
                     )]
@@ -168,7 +168,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/localized-string")],
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
                             Exclude: []
                         )
                     )]
@@ -180,7 +180,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/date-time")],
+                            Include: [KafeType.Parse("common:scalar/date-time")],
                             Exclude: []
                         )
                     )]
@@ -192,7 +192,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -204,7 +204,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -216,7 +216,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                             Exclude: []
                         ),
                         new AllRequirement(
@@ -249,7 +249,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/localized-string")],
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
                             Exclude: []
                         ),
                         new StringLengthRequirement(1, 42)
@@ -262,7 +262,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/localized-string")],
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
                             Exclude: []
                         ),
                         new StringLengthRequirement(50, 200)
@@ -275,7 +275,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/localized-string")],
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
                             Exclude: []
                         ),
                         new StringLengthRequirement(1, 32)
@@ -289,7 +289,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/string")],
+                            Include: [KafeType.Parse("common:scalar/string")],
                             Exclude: []
                         )
                     )]
@@ -302,7 +302,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/string")],
+                            Include: [KafeType.Parse("common:scalar/string")],
                             Exclude: []
                         )
                     )]
@@ -314,7 +314,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:scalar/date-time")],
+                            Include: [KafeType.Parse("common:scalar/date-time")],
                             Exclude: []
                         )
                     )]
@@ -326,7 +326,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -338,7 +338,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                             Exclude: []
                         )
                     )]
@@ -461,7 +461,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                             Exclude: []
                         ),
                         new ArrayLengthRequirement(
@@ -490,7 +490,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }],
+                            Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                             Exclude: []
                         ),
                         new ArrayLengthRequirement(

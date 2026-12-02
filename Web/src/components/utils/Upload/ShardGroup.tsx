@@ -43,6 +43,15 @@ export function ShardGroupUpload(props: IShardGroupUploadProps) {
     } = props;
 
     const filesInGroup = artifact.shards.filter((shard) => shard.kind === kind);
+    const artifactProperty = artifact.blueprintSlot === 'film'
+        ? 'Film'
+        : artifact.blueprintSlot === 'video-annotation'
+        ? 'VideoAnnotation'
+        : artifact.blueprintSlot === 'bts-photo'
+        ? 'BtsPhotos'
+        : artifact.blueprintSlot === 'cover-photo'
+        ? 'CoverPhotos'
+        : undefined;
 
     return (
         <Box borderColor={border} bg={bgPage} borderWidth={1} borderRadius="md" p={4}>
@@ -89,6 +98,7 @@ export function ShardGroupUpload(props: IShardGroupUploadProps) {
                                     projectId={project.id}
                                     shardKind={kind as any}
                                     artifactId={artifact.id}
+                                    artifactProperty={artifactProperty}
                                     maxSize={artifact.blueprintSlot === 'license-file' ? 10 * 1024 * 1024 : undefined}
                                     onUploaded={async (id) => {
                                         const response = await api.shards.getById(id);

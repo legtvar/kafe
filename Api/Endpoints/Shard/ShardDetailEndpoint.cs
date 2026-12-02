@@ -3,9 +3,11 @@ using Ardalis.ApiEndpoints;
 using Asp.Versioning;
 using Kafe.Api.Transfer;
 using Kafe.Data.Services;
+using Kafe.Media;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
+using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -44,6 +46,32 @@ public class ShardDetailEndpoint(
             return Unauthorized();
         }
 
-        return Ok(TransferMaps.ToShardDetailDto(shard));
+        var dto = TransferMaps.ToShardDetailDto(shard);
+        if (dto is not VideoShardDetailDto video)
+        {
+            return Ok(dto);
+        }
+
+        var variants = video.Variants.ToBuilder();
+        foreach (var link in shard.Links)
+        {
+            if (link.Payload.Value is not VariantShardLink { Preset: { } preset })
+            {
+                continue;
+            }
+
+            var destinationErr = await shardService.Load(link.DestinationId, cancellationToken);
+            if (destinationErr.HasError)
+            {
+                return this.KafeErrResult(destinationErr);
+            }
+
+            if (destinationErr.Value.Payload.Value is MediaInfo mediaInfo)
+            {
+                variants[preset] = TransferMaps.ToMediaInfoDto(mediaInfo);
+            }
+        }
+
+        return Ok(video with { Variants = variants.ToImmutable() });
     }
 }

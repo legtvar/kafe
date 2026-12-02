@@ -85,10 +85,10 @@ public sealed class EndToEndFixture : IAsyncLifetime
             await File.WriteAllTextAsync(
                 viteConfig,
                 """
-                import { mergeConfig } from 'vite';
-                import baseConfig from '/app/vite.config.ts';
+                import { defineConfig, mergeConfig } from 'vite';
+                import baseConfig from '/app/Web/vite.config.ts';
 
-                export default mergeConfig(baseConfig, {
+                export default defineConfig(async (configEnv) => mergeConfig(await baseConfig(configEnv), {
                     server: {
                         allowedHosts: ['{TestHost}'],
                         proxy: {
@@ -98,7 +98,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
                             },
                         },
                     },
-                });
+                }));
                 """.Replace("{TestHost}", TestHost)
             );
 
@@ -127,7 +127,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
 
                   web:
                     image: {GetServiceImage("web", usePrebuiltImages)}
-                    command: ["pnpm", "run", "start", "--config", "/tmp/vite.config.e2e.ts"]
+                    command: ["corepack", "pnpm", "--dir", "Web", "run", "start", "--config", "/tmp/vite.config.e2e.ts"]
                     ports:
                       - "3001:3000"
                     volumes:
@@ -185,7 +185,6 @@ public sealed class EndToEndFixture : IAsyncLifetime
                     "Media",
                     "Pigeons",
                     "Directory.Build.props",
-                    "Directory.Build.targets",
                     "Web",
                     "Web.Dockerfile",
                     "Tests.EndToEnd/artifacts"
@@ -213,7 +212,8 @@ public sealed class EndToEndFixture : IAsyncLifetime
             await WaitForEndpointAsync(new Uri($"{BaseUrl}/api/v1/organizations"), "frontend API proxy");
 
             playwright = await Playwright.CreateAsync();
-            if (!File.Exists(playwright.Chromium.ExecutablePath))
+            var customChromiumPath = Environment.GetEnvironmentVariable("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH");
+            if (string.IsNullOrEmpty(customChromiumPath) && !File.Exists(playwright.Chromium.ExecutablePath))
             {
                 var exitCode = Program.Main(["install", "--with-deps", "--no-shell", "chromium"]);
                 if (exitCode != 0)
@@ -227,6 +227,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
                 {
                     Headless = true,
                     Channel = "chromium",
+                    ExecutablePath = customChromiumPath,
                     Args = ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"]
                 }
             );

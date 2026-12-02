@@ -82,6 +82,7 @@ public class ProjectEditEndpoint(
                     LegacyBlueprintsCorrection.CrewProp,
                     objectFactory.Wrap(
                         request.Crew.Value.Select(c => new AuthorReference(AuthorId: c.Id, Name: null, Roles: c.Roles))
+                            .ToImmutableArray()
                     )
                 )
             };
@@ -95,6 +96,7 @@ public class ProjectEditEndpoint(
                     LegacyBlueprintsCorrection.CastProp,
                     objectFactory.Wrap(
                         request.Cast.Value.Select(c => new AuthorReference(AuthorId: c.Id, Name: null, Roles: c.Roles))
+                            .ToImmutableArray()
                     )
                 )
             };

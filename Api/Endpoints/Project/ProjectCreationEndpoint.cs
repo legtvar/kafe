@@ -9,6 +9,7 @@ using Kafe.Data.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -54,9 +55,11 @@ public class ProjectCreationEndpoint(
                     (LegacyBlueprintsCorrection.GenreProp, request.Genre),
                     (LegacyBlueprintsCorrection.CastProp,
                         request.Cast.Select(a => new AuthorReference(AuthorId: a.Id, Name: null, Roles: a.Roles))
+                            .ToImmutableArray()
                     ),
                     (LegacyBlueprintsCorrection.CrewProp,
                         request.Crew.Select(a => new AuthorReference(AuthorId: a.Id, Name: null, Roles: a.Roles))
+                            .ToImmutableArray()
                     )
                 )
             },

@@ -9,10 +9,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 using System;
+using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Core;
 using Kafe.Data.Aggregates;
+using Kafe.Legacy.Corrections;
+using Kafe.Media;
 
 namespace Kafe.Api.Endpoints.Shard;
 
@@ -82,18 +85,50 @@ public class ShardCreationEndpoint(
         var shard = shardErr.Value;
         if (artifact is not null)
         {
-            artifact = artifact with
+            if (request.Kind == ShardKind.Subtitles)
             {
-                Properties = artifact.Properties.SetItem(
-                    request.ArtifactProperty!,
-                    objectFactory.Wrap(new ShardReference(shard.Id))
-                )
-            };
-            var artifactErr = await artifactService.Upsert(artifact, ct);
-            if (artifactErr.HasError)
+                if (artifact.GetProperty(request.ArtifactProperty!) is not ShardReference videoReference)
+                {
+                    return BadRequest("The corresponding video must be uploaded before its subtitles.");
+                }
+
+                var linkErr = await shardService.AddShardLink(
+                    videoReference.ShardId,
+                    shard.Id,
+                    new SubtitlesShardLink(),
+                    ct
+                );
+                if (linkErr.HasError)
+                {
+                    return this.KafeErrResult(linkErr.Select(_ => shard.Id));
+                }
+            }
+            else
             {
-                // TODO: We should return both the shard id and the error, since the shard creation succeeded.
-                return this.KafeErrResult(artifactErr.Select(_ => shard.Id));
+                var reference = new ShardReference(shard.Id);
+                KafeObject referenceValue;
+                if (request.ArtifactProperty == LegacyBlueprintsCorrection.CoverPhotosProp
+                    || request.ArtifactProperty == LegacyBlueprintsCorrection.BtsPhotosProp)
+                {
+                    var references = artifact.GetProperty<ImmutableArray<ShardReference>>(request.ArtifactProperty!);
+                    references = references.IsDefault ? [reference] : references.Add(reference);
+                    referenceValue = objectFactory.Wrap(references);
+                }
+                else
+                {
+                    referenceValue = objectFactory.Wrap(reference);
+                }
+
+                artifact = artifact with
+                {
+                    Properties = artifact.Properties.SetItem(request.ArtifactProperty!, referenceValue)
+                };
+                var artifactErr = await artifactService.Upsert(artifact, ct);
+                if (artifactErr.HasError)
+                {
+                    // TODO: We should return both the shard id and the error, since the shard creation succeeded.
+                    return this.KafeErrResult(artifactErr.Select(_ => shard.Id));
+                }
             }
         }
 

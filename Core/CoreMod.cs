@@ -1,5 +1,6 @@
 using System;
 using Kafe.Core.Diagnostics;
+using Kafe.Diagnostics;
 
 namespace Kafe.Core;
 
@@ -48,5 +49,11 @@ public sealed partial class CoreMod : IMod
         c.AddDiagnosticPayload<GenericErrorDiagnostic>();
         c.AddDiagnosticPayload<ParameterDiagnostic>();
         c.AddDiagnosticPayload<BadHribDiagnostic>();
+        c.AddDiagnosticPayload<AdditionalPropertiesNotAllowedDiagnostic>();
+        c.AddDiagnosticPayload<MissingArtifactPropertyDiagnostic>();
+        c.AddDiagnosticPayload<InternalErrorDiagnostic>(new DiagnosticPayloadRegistrationOptions
+        {
+            Moniker = "common-internal-error"
+        });
     }
 }

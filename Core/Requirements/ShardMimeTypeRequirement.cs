@@ -5,6 +5,7 @@ using Kafe.Core.Diagnostics;
 
 namespace Kafe.Core.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(ShardMimeTypeRequirementHandler))]
 public record ShardMimeTypeRequirement(
     ImmutableArray<string> Include,
     ImmutableArray<string> Exclude

@@ -7,6 +7,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(VideoFramerateRequirementHandler))]
 public record VideoFramerateRequirement(
     ImmutableArray<double> Include,
     ImmutableArray<double> Exclude,

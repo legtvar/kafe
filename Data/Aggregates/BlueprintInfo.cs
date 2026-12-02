@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace Kafe.Data.Aggregates;
 
+[method: JsonConstructor]
 public record BlueprintInfo(
     [Hrib]
     string Id,
@@ -16,30 +18,21 @@ public record BlueprintInfo(
     ImmutableDictionary<string, string>? Description,
     ImmutableDictionary<string, BlueprintProperty> Properties,
     bool AllowAdditionalProperties
-) : IBlueprint, IInvalidable<BlueprintInfo>
+) : IBlueprint
 {
-    public static BlueprintInfo Invalid { get; } = new BlueprintInfo(
-        id: Hrib.Invalid,
-        name: LocalizedString.Empty
-    );
+    public static readonly BlueprintInfo Invalid = new();
 
     private readonly Lazy<IReadOnlyDictionary<string, IBlueprintProperty>> lazyAbstractProperties
         = new(() =>
             Properties.Select(p => new KeyValuePair<string, IBlueprintProperty>(p.Key, p.Value)).ToImmutableDictionary()
         );
 
-    public BlueprintInfo(
-        Hrib id,
-        LocalizedString name,
-        LocalizedString? description = null,
-        ImmutableDictionary<string, BlueprintProperty>? properties = null,
-        bool allowAdditionalProperties = false
-    ) : this(
-        Id: id.ToString(throwOnInvalidAndEmpty: false),
-        Name: name,
-        Description: description,
-        Properties: properties ?? ImmutableDictionary<string, BlueprintProperty>.Empty,
-        AllowAdditionalProperties: allowAdditionalProperties
+    public BlueprintInfo() : this(
+        Id: Hrib.InvalidValue,
+        Name: LocalizedString.CreateInvariant(Const.InvalidName),
+        Description: null,
+        Properties: ImmutableDictionary<string, BlueprintProperty>.Empty,
+        AllowAdditionalProperties: false
     )
     {
     }

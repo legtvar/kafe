@@ -5,6 +5,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(MediaDurationRequirementHandler))]
 public record MediaDurationRequirement(
     TimeSpan? Min,
     TimeSpan? Max

@@ -501,12 +501,12 @@ public class AccountService(
         }
 
         var existingErr = await FindByEmail(emailAddress, ct);
-        if (existingErr.HasError)
+        if (existingErr is { HasError: true, Diagnostic.Payload: not AccountEmailNotFoundDiagnostic })
         {
             return existingErr.Diagnostic;
         }
 
-        var existingAccount = existingErr.Value;
+        var existingAccount = existingErr.GetValueOrDefault();
         var existingInvite = await FindInviteByEmail(emailAddress, ct);
 
         preferredCulture ??= existingAccount?.PreferredCulture

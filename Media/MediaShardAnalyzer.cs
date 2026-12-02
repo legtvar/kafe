@@ -13,15 +13,22 @@ public class MediaShardAnalyzer(
 {
     public async ValueTask<ShardAnalysis> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
     {
-        if (context.MimeType != Const.MatroskaMimeType && context.MimeType != Const.Mp4MimeType)
+        if (context.MimeType != Const.MatroskaMimeType
+            && context.MimeType != Const.Mp4MimeType
+            && context.MimeType != Const.MovMimeType)
         {
-            throw new ArgumentException($"Only '{Const.MatroskaMimeType}' and '{Const.Mp4MimeType}' video container " +
-                $"formats are supported.");
+            throw new ArgumentException(
+                $"Only '{Const.MatroskaMimeType}', '{Const.Mp4MimeType}', and '{Const.MovMimeType}' video container "
+                + "formats are supported.");
         }
 
-        var originalFileExtension = context.MimeType == Const.MatroskaMimeType
-            ? Const.MatroskaFileExtension
-            : Const.Mp4FileExtension;
+        var originalFileExtension = context.MimeType switch
+        {
+            Const.MatroskaMimeType => Const.MatroskaFileExtension,
+            Const.Mp4MimeType => Const.Mp4FileExtension,
+            Const.MovMimeType => Const.MovFileExtension,
+            _ => throw new ArgumentException($"Unsupported video MIME type '{context.MimeType}'.")
+        };
 
         var shardPath = storageService.GetAbsolutePath(context.ShardUri);
         var mediaInfo = await mediaService.GetInfo(shardPath, token);

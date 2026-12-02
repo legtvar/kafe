@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Kafe.Core.Requirements;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
+using Kafe.Data.Events;
 using Kafe.Media;
 using Kafe.Media.Requirements;
 using Marten;
@@ -72,13 +73,13 @@ Review:
 */
 
 
-// TODO: Uncomment once correction is ready
-// [AutoCorrection("2025-04-21")]
+[AutoCorrection("2025-04-21")]
 public class LegacyBlueprintsCorrection(
-    ILogger<LegacyBlueprintsCorrection> logger
+    ILogger<LegacyBlueprintsCorrection> logger,
+    KafeObjectFactory objectFactory
 ) : IEventCorrection
 {
-    public static readonly Hrib WmaBlueprintId = Hrib.Parse("lgc-wma-proj");
+    public static readonly Hrib WmaBlueprintId = Hrib.Parse("lgc-wma-prj");
 
     public static readonly Hrib FestivalRegistrationBlueprintId = Hrib.Parse("lgc-bp-freg");
 
@@ -107,14 +108,34 @@ public class LegacyBlueprintsCorrection(
         }
 
         logger.LogInformation("{Count} projects found. Adding blueprints.", projects.Length);
+
+        db.Store(GetWmaProjectBlueprint(objectFactory));
+        var festival = GetFestivalProjectBlueprint(objectFactory);
+        db.Store(festival);
+
+        var groups = await db.Query<ProjectGroupInfo>().ToListAsync(ct);
+        foreach (var group in groups)
+        {
+            if (group.BlueprintId is not null || group.OrganizationId == "mate-fimuni")
+            {
+                continue;
+            }
+
+            db.Events.KafeAppend(group.Id, new ProjectGroupInfoChanged(
+                ProjectGroupId: group.Id,
+                BlueprintId: festival.Id
+            ));
+        }
     }
 
     public static BlueprintInfo GetWmaProjectBlueprint(KafeObjectFactory kof)
     {
         return new BlueprintInfo(
-            id: WmaBlueprintId.ToString(),
-            name: LocalizedString.CreateInvariant("WMA Project (legacy)"),
-            properties: new Dictionary<string, BlueprintProperty>
+            Id: WmaBlueprintId.ToString(),
+            Name: LocalizedString.CreateInvariant("WMA Project (legacy)"),
+            Description: null,
+            AllowAdditionalProperties: false,
+            Properties: new Dictionary<string, BlueprintProperty>
             {
                 [NameProp] = new(
                     name: LocalizedString.Create(
@@ -123,7 +144,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:localized-string")],
+                            Include: [KafeType.Parse("core:scalar/localized-string")],
                             Exclude: []
                         )
                     )]
@@ -135,7 +156,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:localized-string")],
+                            Include: [KafeType.Parse("core:scalar/localized-string")],
                             Exclude: []
                         )
                     )]
@@ -147,7 +168,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:localized-string")],
+                            Include: [KafeType.Parse("core:scalar/localized-string")],
                             Exclude: []
                         )
                     )]
@@ -159,7 +180,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:date-time")],
+                            Include: [KafeType.Parse("core:scalar/date-time")],
                             Exclude: []
                         )
                     )]
@@ -212,12 +233,14 @@ public class LegacyBlueprintsCorrection(
     public static BlueprintInfo GetFestivalProjectBlueprint(KafeObjectFactory kof)
     {
         return new BlueprintInfo(
-            id: FestivalRegistrationBlueprintId.ToString(),
-            name: LocalizedString.Create(
+            Id: FestivalRegistrationBlueprintId.ToString(),
+            Name: LocalizedString.Create(
                 (Const.InvariantCulture, "Film Festival Registration (legacy)"),
                 (Const.CzechCulture, "Přihláška na filmový festival (legacy)")
             ),
-            properties: new Dictionary<string, BlueprintProperty>
+            Description: null,
+            AllowAdditionalProperties: false,
+            Properties: new Dictionary<string, BlueprintProperty>
             {
                 [NameProp] = new(
                     name: LocalizedString.Create(
@@ -226,7 +249,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:localized-string")],
+                            Include: [KafeType.Parse("core:scalar/localized-string")],
                             Exclude: []
                         ),
                         new StringLengthRequirement(1, 42)
@@ -239,7 +262,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:localized-string")],
+                            Include: [KafeType.Parse("core:scalar/localized-string")],
                             Exclude: []
                         ),
                         new StringLengthRequirement(50, 200)
@@ -252,7 +275,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:localized-string")],
+                            Include: [KafeType.Parse("core:scalar/localized-string")],
                             Exclude: []
                         ),
                         new StringLengthRequirement(1, 32)
@@ -266,7 +289,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:string")],
+                            Include: [KafeType.Parse("core:scalar/string")],
                             Exclude: []
                         )
                     )]
@@ -279,7 +302,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:string")],
+                            Include: [KafeType.Parse("core:scalar/string")],
                             Exclude: []
                         )
                     )]
@@ -291,7 +314,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
-                            Include: [KafeType.Parse("core:date-time")],
+                            Include: [KafeType.Parse("core:scalar/date-time")],
                             Exclude: []
                         )
                     )]
@@ -437,8 +460,9 @@ public class LegacyBlueprintsCorrection(
                         (Const.CzechCulture, "Titulní fotografie")
                     ),
                     requirements: [..kof.WrapMany(
-                        new ShardPayloadTypeRequirement(
-                            [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }]
+                        new TypeRequirement(
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }],
+                            Exclude: []
                         ),
                         new ArrayLengthRequirement(
                             Min: 1,
@@ -465,11 +489,12 @@ public class LegacyBlueprintsCorrection(
                         (Const.CzechCulture, "Fotografie ze zákusilí")
                     ),
                     requirements: [..kof.WrapMany(
-                        new ShardPayloadTypeRequirement(
-                            [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }]
+                        new TypeRequirement(
+                            Include: [global::Kafe.Core.CoreMod.Types.Scalar.ShardRef with { IsArray = true }],
+                            Exclude: []
                         ),
                         new ArrayLengthRequirement(
-                            Min: 1,
+                            Min: 0,
                             Max: 5
                         ),
                         new AllRequirement(

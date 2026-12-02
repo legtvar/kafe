@@ -7,6 +7,7 @@ using Kafe.Media.Diagnostics;
 
 namespace Kafe.Media.Requirements;
 
+[StaticKafeType, RequirementHandler(typeof(MediaStreamCountRequirementHandler))]
 public record MediaStreamCountRequirement(
     int? Min,
     int? Max,
@@ -26,6 +27,24 @@ public class MediaStreamCountRequirementHandler : ShardRequirementHandlerBase<Me
             return ValueTask.CompletedTask;
         }
 
-        throw new NotImplementedException();
+        var count = context.Requirement.Kind switch
+        {
+            MediaStreamKind.Video => mediaInfo.VideoStreams.Length,
+            MediaStreamKind.Audio => mediaInfo.AudioStreams.Length,
+            MediaStreamKind.Subtitles => mediaInfo.SubtitleStreams.Length,
+            _ => throw new ArgumentOutOfRangeException(nameof(context.Requirement.Kind))
+        };
+        if (count < context.Requirement.Min || count > context.Requirement.Max)
+        {
+            context.Report(new MediaStreamCountNotAllowedDiagnostic(
+                context.Shard.FileName,
+                context.Shard.Id,
+                context.Requirement.Kind,
+                count,
+                context.Requirement.Min,
+                context.Requirement.Max));
+        }
+
+        return ValueTask.CompletedTask;
     }
 }

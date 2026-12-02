@@ -21,8 +21,8 @@ public readonly partial record struct KafeType(
     public static readonly Regex Regex = GetRegex();
 
     [GeneratedRegex(
-        $@"^(?<{nameof(Mod)}>[\w-]+):(?<{nameof(Category)}>[\w-]+)"
-        + $@"\/(?<{nameof(Moniker)}>[\w-]+)(?<{nameof(IsArray)}>\[\])?$"
+        $@"^(?<{nameof(Mod)}>[\w\-]+):(?<{nameof(Category)}>[\w\-]+)"
+        + $@"\/(?<{nameof(Moniker)}>[\w\-]+)(?<{nameof(IsArray)}>\[\])?$"
     )]
     private static partial Regex GetRegex();
 

@@ -22,6 +22,9 @@ public class MartenProjectionRegistrationTests
             new ArtifactInfoProjection(new KafeObjectFactory(new KafeTypeRegistry())),
             ProjectionLifecycle.Inline);
         options.Projections.Add<OrganizationInfoProjection>(ProjectionLifecycle.Inline);
+        options.Projections.Add(
+            new ShardInfoProjection(new KafeObjectFactory(new KafeTypeRegistry())),
+            ProjectionLifecycle.Inline);
 
         using var store = new DocumentStore(options);
         var eventTypes = store.Options.Projections.All
@@ -37,5 +40,6 @@ public class MartenProjectionRegistrationTests
         Assert.Contains(typeof(AuthorCreated), eventTypes);
         Assert.Contains(typeof(ArtifactCreated), eventTypes);
         Assert.Contains(typeof(OrganizationCreated), eventTypes);
+        Assert.Contains(typeof(ShardCreated), eventTypes);
     }
 }

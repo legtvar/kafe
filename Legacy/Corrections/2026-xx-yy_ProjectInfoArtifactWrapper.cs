@@ -40,9 +40,7 @@ namespace Kafe.Data.Events
         bool? IsPublishedForUnlimitedTime = null
     );
 
-    [Obsolete(
-        "ProjectInfo no longer references artifacts through blueprint slots. It wraps a single artifact instead."
-    )]
+    [Obsolete("Use ProjectArtifactSet instead.")]
     public record ProjectArtifactAdded(
         [Hrib]
         string ProjectId,
@@ -51,9 +49,7 @@ namespace Kafe.Data.Events
         string? BlueprintSlot
     );
 
-    [Obsolete(
-        "ProjectInfo no longer references artifacts through blueprint slots. It wraps a single artifact instead."
-    )]
+    [Obsolete("Projects now wrap a single artifact instead of referencing artifacts through blueprint slots.")]
     public record ProjectArtifactRemoved(
         [Hrib]
         string ProjectId,

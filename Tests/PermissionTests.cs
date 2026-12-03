@@ -291,7 +291,7 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
     }
 
     [Fact]
-    public async Task EntityPermissionInfo_ProjectArtifactAdded_ShouldInheritPermissions()
+    public async Task EntityPermissionInfo_ProjectArtifactSet_ShouldInheritPermissions()
     {
         await using (var session = Store.LightweightSession())
         {
@@ -305,10 +305,9 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
             );
             session.Events.Append(
                 TestSeedData.Project1Hrib,
-                new ProjectArtifactAdded(
+                new ProjectArtifactSet(
                     TestSeedData.Project1Hrib,
-                    TestSeedData.Artifact1Hrib,
-                    null)
+                    TestSeedData.Artifact1Hrib)
             );
             await session.SaveChangesAsync();
         }
@@ -336,32 +335,48 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
     }
 
     [Fact]
-    public async Task EntityPermissionInfo_ProjectArtifactRemoved_ShouldUninheritPermissions()
+    public async Task EntityPermissionInfo_ProjectArtifactReassigned_UninheritsPreviousArtifact()
     {
-        // NB: Ensure permissions can be inherited first.
-        await EntityPermissionInfo_ProjectArtifactAdded_ShouldInheritPermissions();
+        await EntityPermissionInfo_ProjectArtifactSet_ShouldInheritPermissions();
+        const string replacementArtifactId = "testart0002";
+        await using (var session = Store.LightweightSession())
+        {
+            session.Events.StartStream<ArtifactInfo>(
+                replacementArtifactId,
+                new ArtifactCreated(
+                    replacementArtifactId,
+                    CreationMethod.Manual,
+                    LocalizedString.CreateInvariant("Replacement artifact"),
+                    AddedOn: default));
+            await session.SaveChangesAsync();
+        }
 
         await using (var session = Store.LightweightSession())
         {
             session.Events.Append(
                 TestSeedData.Project1Hrib,
-                new ProjectArtifactRemoved(
-                    TestSeedData.Project1Hrib,
-                    TestSeedData.Artifact1Hrib
-                )
-            );
+                new ProjectArtifactSet(TestSeedData.Project1Hrib, replacementArtifactId));
             await session.SaveChangesAsync();
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Artifact1Hrib)).Unwrap();
-        Assert.Equal([], perms.GetParents());
-        Assert.Equal([Hrib.SystemValue, TestSeedData.Artifact1Hrib], perms.GetGrantors());
+        var previousPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Artifact1Hrib)).Unwrap();
+        Assert.Equal([], previousPerms.GetParents());
+        Assert.Equal([Hrib.SystemValue, TestSeedData.Artifact1Hrib], previousPerms.GetGrantors());
         AssertAccountPermission(
-            perms: perms,
+            perms: previousPerms,
             accountHrib: TestSeedData.UserHrib,
             permission: Permission.None
+        );
+
+        var replacementPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(replacementArtifactId)).Unwrap();
+        Assert.Equal([TestSeedData.Project1Hrib], replacementPerms.GetParents());
+        AssertAccountPermission(
+            perms: replacementPerms,
+            accountHrib: TestSeedData.UserHrib,
+            permission: Permission.Read | Permission.Inspect | Permission.Append | Permission.Write,
+            sourceHrib: TestSeedData.Project1Hrib
         );
     }
 

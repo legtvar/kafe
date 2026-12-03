@@ -113,6 +113,11 @@ public class KafeObjectJsonConverter(KafeTypeRegistry typeRegistry)
 
     public override void Write(Utf8JsonWriter writer, KafeObject value, JsonSerializerOptions options)
     {
+        if (value.Value is null)
+        {
+            throw new JsonException($"Cannot serialize a null value for KAFE type '{value.Type}'.");
+        }
+
         writer.WriteStartObject();
         writer.WritePropertyName(nameof(KafeObject.Type));
         JsonSerializer.Serialize(writer, value.Type, options);

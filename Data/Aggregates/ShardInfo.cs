@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using JasperFx.Events;
+using JasperFx.Core;
 using System.Linq;
 using System.Text.Json.Serialization;
 using Kafe.Data.Events;
@@ -39,6 +40,7 @@ public record ShardInfo(
     }
 
     [MartenIgnore]
+    [JasperFxIgnore]
     public static ShardInfo Create(string fileName)
     {
         return new ShardInfo()
@@ -73,8 +75,6 @@ public class ShardInfoProjection(
     KafeObjectFactory factory
 ) : SingleStreamProjection<ShardInfo, string>
 {
-    private readonly KafeObjectFactory factory = factory;
-
     public static ShardInfo Create(IEvent<ShardCreated> e)
     {
         return new(

@@ -43,7 +43,6 @@ public partial class DataMod : IMod
             .ApplyAllDatabaseChangesOnStartup()
             .UseIdentitySessions()
             .InitializeWith<NaturalSortCollation>()
-            .InitializeWith<Corrector>()
             .InitializeWith<UserSeedData>()
             .AddAsyncDaemon(DaemonMode.Solo);
 

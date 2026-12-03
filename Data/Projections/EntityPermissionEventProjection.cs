@@ -15,6 +15,9 @@ namespace Kafe.Data.Projections;
 
 public partial class EntityPermissionEventProjection : EventProjection
 {
+    private const string Fffimu23GroupId = "CafMk2sO9fL";
+    public const string LegacyOrganizationId = "legacy--org";
+
     public async Task<EntityPermissionInfo> Create(OrganizationCreated e, IDocumentOperations ops)
     {
         var perms = EntityPermissionInfo.Create(e.OrganizationId);
@@ -512,7 +515,7 @@ public partial class EntityPermissionEventProjection : EventProjection
             //     are encountered because they reference a group that will not have existed for another less than a
             //     second. Thus we have a new hero, this `if` below that will hopefully save us from the mistake
             //     which calls itself Capabilities.
-            if (entityId == Kafe.Data.Events.Upcasts.AccountCapabilityAddedUpcaster.Fffimu23Id)
+            if (entityId == Fffimu23GroupId)
             {
                 // It doesn't matter what we return. It will get ovewritten a few events later, when the project group
                 // actually gets created.
@@ -523,7 +526,7 @@ public partial class EntityPermissionEventProjection : EventProjection
             //     where I first appended the ProjectGroupMovedToOrganization and PlaylistMovedToOrganization events
             //     and only THEN created the legacy--org organization. Thus, we have another of prescience to deal with,
             //     because those few events KNOW that an organization shall exist and indeed it does.
-            if (entityId == Kafe.Data.Events.Corrections.LegacyOrganizationCorrection.LegacyOrganizationId)
+            if (entityId == LegacyOrganizationId)
             {
                 return EntityPermissionInfo.Create(entityId);
             }

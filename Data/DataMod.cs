@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Documents;
-using Kafe.Data.Events.Upcasts;
 using Kafe.Data.Metadata;
 using Kafe.Data.Options;
 using Kafe.Data.Projections;
@@ -143,27 +142,6 @@ public partial class DataMod : IMod
                 ao.DeleteViewTypeOnTeardown<RoleMembersInfo>();
             });
         mo.Projections.Add<ProjectDetailProjection>(ProjectionLifecycle.Async);
-
-        mo.Events.Upcast<AccountCapabilityAddedUpcaster>();
-        mo.Events.Upcast<AccountCapabilityRemovedUpcaster>();
-        mo.Events.Upcast<PlaylistVideoAddedUpcaster>();
-        mo.Events.Upcast<PlaylistVideoRemovedUpcaster>();
-        mo.Events.Upcast<TemporaryAccountCreatedUpcaster>();
-        mo.Events.Upcast<TemporaryAccountClosedUpcaster>();
-        mo.Events.Upcast<AccountPermissionUnsetUpcaster>();
-        mo.Events.Upcast<BlobShardCreatedUpcaster>();
-        mo.Events.Upcast<VideoShardCreatedUpcaster>();
-        mo.Events.Upcast<VideoShardVariantAddedUpcaster>();
-        mo.Events.Upcast<VideoShardVariantRemovedUpcaster>();
-        mo.Events.Upcast<ImageShardVariantsAddedUpcaster>();
-        mo.Events.Upcast<ImageShardCreatedUpcaster>();
-        mo.Events.Upcast<ImageShardVariantsRemovedUpcaster>();
-        mo.Events.Upcast<SubtitlesShardVariantsAddedUpcaster>();
-        mo.Events.Upcast<SubtitlesShardCreatedUpcaster>();
-        mo.Events.Upcast<SubtitlesShardVariantsRemovedUpcaster>();
-        mo.Events.Upcast<BlendShardCreatedUpcaster>();
-        mo.Events.Upcast<BlendShardVariantAddedUpcaster>();
-        mo.Events.Upcast<BlendShardVariantRemovedUpcaster>();
 
         var typeRegistry = services.GetRequiredService<KafeTypeRegistry>();
         mo.UseSystemTextJsonForSerialization(

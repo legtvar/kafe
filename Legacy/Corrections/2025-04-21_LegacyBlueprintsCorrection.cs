@@ -111,14 +111,14 @@ public class LegacyBlueprintsCorrection(
 
     public async Task Apply(IDocumentSession db, CancellationToken ct = default)
     {
-        var projects = (await db.Query<ProjectInfo>().ToListAsync(ct)).ToImmutableArray();
-        if (projects.IsDefaultOrEmpty)
+        var projectCount = await db.Query<ProjectInfo>().CountAsync(ct);
+        if (projectCount == 0)
         {
             logger.LogInformation("No projects found. No blueprints will be added and nothing converted.");
             return;
         }
 
-        logger.LogInformation("{Count} projects found. Adding blueprints.", projects.Length);
+        logger.LogInformation("{Count} projects found. Adding blueprints.", projectCount);
 
         db.Store(GetWmaProjectBlueprint(objectFactory));
         var festival = GetFestivalProjectBlueprint(objectFactory);

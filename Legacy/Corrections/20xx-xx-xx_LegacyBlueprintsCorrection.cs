@@ -73,6 +73,9 @@ Review:
 */
 
 
+/// <summary>
+/// Inserts legacy blueprints for WMA films and festival films.
+/// </summary>
 [AutoCorrection("2025-04-21")]
 public class LegacyBlueprintsCorrection(
     ILogger<LegacyBlueprintsCorrection> logger,
@@ -95,7 +98,10 @@ public class LegacyBlueprintsCorrection(
     public const string CoverPhotosProp = "CoverPhotos";
     public const string BtsPhotosProp = "BtsPhotos";
     public const string AiUsageDeclarationProp = "AiUsageDeclaration";
-    public const string HearAboutUsProp = "HearAboutUsProp";
+    public const string HearAboutUsProp = "HearAboutUs";
+    public const string SubtitlesProp = "Subtitles";
+    public const string BlendProp = "Blend";
+    public const string IsPublishedForUnlimitedTimeProp = "IsPublishedForUnlimitedTime";
 
 
     public async Task Apply(IDocumentSession db, CancellationToken ct = default)
@@ -303,6 +309,18 @@ public class LegacyBlueprintsCorrection(
                     requirements: [..kof.WrapMany(
                         new TypeRequirement(
                             Include: [KafeType.Parse("common:scalar/string")],
+                            Exclude: []
+                        )
+                    )]
+                ),
+                [IsPublishedForUnlimitedTimeProp] = new(
+                    name: LocalizedString.Create(
+                        (Const.InvariantCulture, "Publish for unlimited time"),
+                        (Const.CzechCulture, "Publikovat neomezeně")
+                    ),
+                    requirements: [..kof.WrapMany(
+                        new TypeRequirement(
+                            Include: [KafeType.Parse("common:scalar/boolean")],
                             Exclude: []
                         )
                     )]

@@ -48,11 +48,16 @@ public class ProjectCreationEndpoint(
         var artifactErr = await artifactService.Upsert(
             artifact: ArtifactInfo.Create() with
             {
-                // TODO: Add AiUsageDeclaration, HearAboutUs, and IsPublishedForUnlimitedTime
                 Properties = objectFactory.WrapProperties(
                     (LegacyBlueprintsCorrection.NameProp, request.Name),
                     (LegacyBlueprintsCorrection.DescriptionProp, request.Description),
                     (LegacyBlueprintsCorrection.GenreProp, request.Genre),
+                    (LegacyBlueprintsCorrection.AiUsageDeclarationProp, request.AiUsageDeclaration),
+                    (LegacyBlueprintsCorrection.HearAboutUsProp, request.HearAboutUs),
+                    (
+                        LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp,
+                        request.IsPublishedForUnlimitedTime
+                    ),
                     (LegacyBlueprintsCorrection.CastProp,
                         request.Cast.Select(a => new AuthorReference(AuthorId: a.Id, Name: null, Roles: a.Roles))
                             .ToImmutableArray()

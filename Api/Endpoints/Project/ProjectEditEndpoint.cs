@@ -122,6 +122,12 @@ public class ProjectEditEndpoint(
                     (LegacyBlueprintsCorrection.NameProp, request.Name),
                     (LegacyBlueprintsCorrection.GenreProp, request.Genre),
                     (LegacyBlueprintsCorrection.DescriptionProp, request.Description),
+                    (LegacyBlueprintsCorrection.AiUsageDeclarationProp, request.AiUsageDeclaration),
+                    (LegacyBlueprintsCorrection.HearAboutUsProp, request.HearAboutUs),
+                    (
+                        LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp,
+                        request.IsPublishedForUnlimitedTime
+                    ),
                     (LegacyBlueprintsCorrection.FilmProp, WrapShardReferences(Const.FilmBlueprintSlot)),
                     (
                         LegacyBlueprintsCorrection.VideoAnnotationProp,

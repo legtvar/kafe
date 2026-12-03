@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Data.Aggregates;
 using Kafe.Data.Documents;
 using Marten;
 using Marten.Linq.MatchesSql;
@@ -12,8 +11,7 @@ using Marten.Linq.MatchesSql;
 namespace Kafe.Data.Events.Corrections;
 
 /// <summary>
-/// If there are any events prior to the date of the correction, adds a `legacy--org` organization that becomes the
-/// owner of all pre-existing project groups and playlists.
+/// Adds the `Inspect` permissions to all accounts who created projects and thus already have `Read`.
 /// </summary>
 [AutoCorrection("2025-01-01")]
 internal class ProjectCreatorInspectPermissionCorrection : IEventCorrection

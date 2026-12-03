@@ -1,5 +1,8 @@
 using System;
+using System.Collections;
 using System.Threading.Tasks;
+using Kafe.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafe.Requirements;
 
@@ -13,6 +16,31 @@ public abstract class ShardRequirementHandlerBase<TRequirement> : IShardRequirem
 
     async ValueTask IRequirementHandler.Handle(IRequirementContext<IRequirement> context)
     {
+        if (context.RawTarget.Type.IsArray && context.Target is IEnumerable targets)
+        {
+            foreach (var target in targets)
+            {
+                if (target is null)
+                {
+                    context.ReportIncompatible();
+                    continue;
+                }
+
+                var validator = context.ServiceProvider.GetRequiredService<RequirementValidator>();
+                var diagnostics = await validator.ValidateRequirement(
+                    context.Requirement,
+                    new KafeObject(context.RawTarget.Type.GetElementType(), target),
+                    context.CancellationToken
+                );
+                foreach (var diagnostic in diagnostics)
+                {
+                    context.Report(diagnostic);
+                }
+            }
+
+            return;
+        }
+
         var shard = await context.RequireShard() ?? default;
         if (shard is not null)
         {

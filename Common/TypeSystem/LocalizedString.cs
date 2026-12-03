@@ -22,6 +22,8 @@ public sealed partial class LocalizedString : IEquatable<LocalizedString>, IForm
         .GetCultures(CultureTypes.AllCultures)
         .Select(c => c.TwoLetterISOLanguageName)
         .Where(c => c.Length == 2)
+        // .NET does not enumerate these valid ISO 639-1 cultures on every platform.
+        .Concat(["aa", "ab", "nd"])
         .ToImmutableHashSet();
 
     public static readonly LocalizedString Empty = new LocalizedString(

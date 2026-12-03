@@ -11,6 +11,7 @@ using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Media;
 using Kafe.Media.Requirements;
+using Kafe.Legacy.Requirements;
 using Marten;
 using Microsoft.Extensions.Logging;
 
@@ -85,6 +86,7 @@ public class LegacyBlueprintsCorrection(
     public static readonly Hrib WmaBlueprintId = Hrib.Parse("lgc-wma-prj");
 
     public static readonly Hrib FestivalRegistrationBlueprintId = Hrib.Parse("lgc-bp-freg");
+    public static readonly Hrib MateBlueprintId = Hrib.Parse("lgc-mate-bp");
 
     public const string NameProp = "Name";
     public const string DescriptionProp = "Description";
@@ -101,6 +103,9 @@ public class LegacyBlueprintsCorrection(
     public const string HearAboutUsProp = "HearAboutUs";
     public const string SubtitlesProp = "Subtitles";
     public const string BlendProp = "Blend";
+    public const string RenderedImagesProp = "RenderedImages";
+    public const string RenderedAnimationsProp = "RenderedAnimations";
+    public const string TexturesProp = "Textures";
     public const string IsPublishedForUnlimitedTimeProp = "IsPublishedForUnlimitedTime";
 
 
@@ -118,20 +123,116 @@ public class LegacyBlueprintsCorrection(
         db.Store(GetWmaProjectBlueprint(objectFactory));
         var festival = GetFestivalProjectBlueprint(objectFactory);
         db.Store(festival);
+        var mate = GetMateProjectBlueprint(objectFactory);
+        db.Store(mate);
 
         var groups = await db.Query<ProjectGroupInfo>().ToListAsync(ct);
         foreach (var group in groups)
         {
-            if (group.BlueprintId is not null || group.OrganizationId == "mate-fimuni")
+            if (group.BlueprintId is not null)
             {
                 continue;
             }
 
             db.Events.KafeAppend(group.Id, new ProjectGroupInfoChanged(
                 ProjectGroupId: group.Id,
-                BlueprintId: festival.Id
+                BlueprintId: group.OrganizationId == "mate-fimuni" ? mate.Id : festival.Id
             ));
         }
+    }
+
+    public static BlueprintInfo GetMateProjectBlueprint(KafeObjectFactory kof)
+    {
+        return new BlueprintInfo(
+            Id: MateBlueprintId.ToString(),
+            Name: LocalizedString.Create(
+                (Const.InvariantCulture, "MATE Project (legacy)"),
+                (Const.CzechCulture, "Projekt MATE (legacy)")
+            ),
+            Description: null,
+            AllowAdditionalProperties: false,
+            Properties: new Dictionary<string, BlueprintProperty>
+            {
+                [NameProp] = new(
+                    name: LocalizedString.Create(
+                        (Const.InvariantCulture, "Project name"),
+                        (Const.CzechCulture, "Název projektu"),
+                        (Const.SlovakCulture, "Názov projektu")
+                    ),
+                    requirements: [..kof.WrapMany(
+                        new TypeRequirement(
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
+                            Exclude: []
+                        ),
+                        new StringLengthRequirement(1, 42),
+                        new LocalizedStringCultureRequirement(Const.InvariantCultureCode)
+                    )]
+                ),
+                [DescriptionProp] = new(
+                    name: LocalizedString.Create(
+                        (Const.InvariantCulture, "Project description"),
+                        (Const.CzechCulture, "Popis projektu"),
+                        (Const.SlovakCulture, "Popis projektu")
+                    ),
+                    requirements: [..kof.WrapMany(
+                        new TypeRequirement(
+                            Include: [KafeType.Parse("common:scalar/localized-string")],
+                            Exclude: []
+                        ),
+                        new StringLengthRequirement(0, 10000)
+                    )]
+                ),
+                [BlendProp] = CreateMateShardProperty(
+                    kof,
+                    ("3D Model", "3D model", "3D model"),
+                    global::Kafe.Mate.MateMod.Types.Shard.Blend,
+                    minimumCount: 1
+                ),
+                [RenderedImagesProp] = CreateMateShardProperty(
+                    kof,
+                    ("Rendered images", "Vyrenderované obrázky", "Vyrenderované obrázky"),
+                    global::Kafe.Media.MediaMod.Types.Shard.Image,
+                    minimumCount: 1
+                ),
+                [RenderedAnimationsProp] = CreateMateShardProperty(
+                    kof,
+                    ("Rendered animations", "Vyrenderované animace", "Vyrenderované animácie"),
+                    global::Kafe.Media.MediaMod.Types.Shard.Media,
+                    minimumCount: 0
+                ),
+                [TexturesProp] = CreateMateShardProperty(
+                    kof,
+                    ("Textures and other images", "Textury a ostatní obrázky", "Textúry a ostatné obrázky"),
+                    global::Kafe.Media.MediaMod.Types.Shard.Image,
+                    minimumCount: 0
+                )
+            }.ToImmutableDictionary()
+        );
+    }
+
+    private static BlueprintProperty CreateMateShardProperty(
+        KafeObjectFactory kof,
+        (string Invariant, string Czech, string Slovak) names,
+        KafeType payloadType,
+        int minimumCount
+    )
+    {
+        return new BlueprintProperty(
+            name: LocalizedString.Create(
+                (Const.InvariantCulture, names.Invariant),
+                (Const.CzechCulture, names.Czech),
+                (Const.SlovakCulture, names.Slovak)),
+            requirements: [..kof.WrapMany(
+                new TypeRequirement(
+                    Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
+                    Exclude: []
+                ),
+                new ArrayLengthRequirement(minimumCount, null),
+                new AllRequirement(
+                    Requirements: [..kof.WrapMany(new ShardPayloadTypeRequirement([payloadType]))]
+                )
+            )]
+        );
     }
 
     public static BlueprintInfo GetWmaProjectBlueprint(KafeObjectFactory kof)

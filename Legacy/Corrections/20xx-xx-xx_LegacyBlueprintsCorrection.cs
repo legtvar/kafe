@@ -221,7 +221,7 @@ public class LegacyBlueprintsCorrection(
                         ),
                         new AllRequirement(
                             Requirements: [..kof.WrapMany(
-                                new ShardPayloadTypeRequirement([global::Kafe.Media.MediaMod.Types.Shard.Video])
+                                new ShardPayloadTypeRequirement([global::Kafe.Media.MediaMod.Types.Shard.Media])
                             )]
                         )
                     )]
@@ -350,7 +350,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new ShardPayloadTypeRequirement(
-                            [global::Kafe.Media.MediaMod.Types.Shard.Video]
+                            [global::Kafe.Media.MediaMod.Types.Shard.Media]
                         ),
                         new ShardMimeTypeRequirement(
                             Include: ["video/mp4", "video/x-matroska"],
@@ -408,7 +408,7 @@ public class LegacyBlueprintsCorrection(
                     ),
                     requirements: [..kof.WrapMany(
                         new ShardPayloadTypeRequirement(
-                            [global::Kafe.Media.MediaMod.Types.Shard.Video]
+                            [global::Kafe.Media.MediaMod.Types.Shard.Media]
                         ),
                         new ShardMimeTypeRequirement(
                             Include: ["video/mp4", "video/x-matroska"],

@@ -21,12 +21,12 @@ public class StaticTypeRegistrationTests
         var registry = CreateRegistry(new CommonMod(), new MediaMod(), new MateMod(), new ApiMod());
 
         Assert.Equal("common:shard/blob", CommonMod.Types.Shard.Blob.ToString());
-        Assert.Equal("media:shard/video", MediaMod.Types.Shard.Video.ToString());
+        Assert.Equal("media:shard/video", MediaMod.Types.Shard.Media.ToString());
         Assert.Equal("mate:shard/blend", MateMod.Types.Shard.Blend.ToString());
         Assert.Equal("api:diagnostic/bad-request", ApiMod.Types.Diagnostic.BadRequest.ToString());
 
         var videoMetadata = Assert.IsType<ShardPayloadTypeMetadata>(
-            registry.RequireMetadata(MediaMod.Types.Shard.Video).Extension);
+            registry.RequireMetadata(MediaMod.Types.Shard.Media).Extension);
         Assert.Equal([typeof(MediaShardAnalyzer)], videoMetadata.AnalyzerTypes);
 
         var authorMetadata = Assert.IsType<ScalarTypeMetadata>(
@@ -54,7 +54,7 @@ public class StaticTypeRegistrationTests
     {
         var registry = CreateRegistry(new MediaMod());
         var duplicate = new KafeTypeMetadata(
-            MediaMod.Types.Shard.Video,
+            MediaMod.Types.Shard.Media,
             typeof(MediaInfo),
             ImmutableHashSet<Type>.Empty,
             MediaInfo.Title,

@@ -78,7 +78,7 @@ public class StorageServiceTests
                 GeneratedDirectory = Path.Combine(root, "generated"),
                 ShardDirectories =
                 {
-                    [MediaMod.Types.Shard.Video] = "videos"
+                    [MediaMod.Types.Shard.Media] = "videos"
                 }
             };
         }
@@ -87,7 +87,7 @@ public class StorageServiceTests
         {
             var registry = new KafeTypeRegistry();
             registry.Register(new KafeTypeMetadata(
-                MediaMod.Types.Shard.Video,
+                MediaMod.Types.Shard.Media,
                 typeof(MediaInfo),
                 [],
                 MediaInfo.Title,

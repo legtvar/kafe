@@ -399,8 +399,10 @@ public partial class Startup
 
                 services.AddOptions<StorageOptions>().Configure(o =>
                 {
+                    // NB: These settings below are legacy. Ideally, we would want just a flat structure but need to
+                    //     make sure that it won't break our backups if we change it.
                     o.ShardDirectories[MediaMod.Types.Shard.Image] = "images";
-                    o.ShardDirectories[MediaMod.Types.Shard.Video] = "videos";
+                    o.ShardDirectories[MediaMod.Types.Shard.Media] = "videos";
                     o.ShardDirectories[MediaMod.Types.Shard.Subtitles] = "subtitles";
                     o.ShardDirectories[MateMod.Types.Shard.Blend] = "blends";
                     o.ShardDirectories[CommonMod.Types.Shard.Blob] = "blobs";

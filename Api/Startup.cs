@@ -2,7 +2,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Kafe.Data;
 using Kafe.Media;
-
+using Kafe.Legacy;
 using Kafe.Mate;
 using Kafe.Api.Endpoints;
 using Microsoft.AspNetCore.Builder;
@@ -385,8 +385,7 @@ public partial class Startup
 
     private void RegisterKafe(IServiceCollection services)
     {
-        Corrector.RegisterCorrections(typeof(DataMod).Assembly);
-        Corrector.RegisterCorrections(typeof(Kafe.Legacy.LegacyMod).Assembly);
+        Corrector.RegisterCorrections(typeof(LegacyMod).Assembly);
 
         services.AddKafe(
             Configuration,
@@ -397,7 +396,7 @@ public partial class Startup
                 o.AddMod<DataMod>();
                 o.AddMod<MediaMod>();
                 o.AddMod<MateMod>();
-                o.AddMod<Kafe.Legacy.LegacyMod>();
+                o.AddMod<LegacyMod>();
                 o.AddMod<ApiMod>();
 
                 services.AddOptions<StorageOptions>().Configure(o =>

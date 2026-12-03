@@ -1,3 +1,4 @@
+using Kafe.Data;
 using Kafe.Data.Events.Upcasts;
 using Marten;
 
@@ -9,6 +10,8 @@ public sealed class LegacyMod : IMod
 
     public void Configure(ModContext context)
     {
+        Corrector.RegisterCorrections(typeof(LegacyMod).Assembly);
+
         context.Services.ConfigureMarten(options =>
         {
             options.Events.Upcast<AccountCapabilityAddedUpcaster>();

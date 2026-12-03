@@ -302,20 +302,6 @@ public partial class EntityPermissionEventProjection : EventProjection
         }
     }
 
-    public async Task Project(ProjectArtifactAdded e, IDocumentOperations ops)
-    {
-        var perms = await RequireEntityPermissionInfo(ops, e.ArtifactId);
-        perms = await AddParent(ops, perms, e.ProjectId);
-        ops.Store(perms);
-    }
-
-    public async Task Project(ProjectArtifactRemoved e, IDocumentOperations ops)
-    {
-        var perms = await RequireEntityPermissionInfo(ops, e.ArtifactId);
-        perms = await RemoveDependency(ops, perms, e.ProjectId);
-        ops.Store(perms);
-    }
-
     public async Task Project(ProjectArtifactSet e, IEvent metadata, IDocumentOperations ops)
     {
         var previousErr = await ops.Events.KafeAggregateStream<ProjectInfo>(

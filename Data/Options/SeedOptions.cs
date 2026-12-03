@@ -1,11 +1,5 @@
-﻿using Kafe.Data.Capabilities;
-using System;
-using System.Collections.Generic;
-using System.Collections.Immutable;
+﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Kafe.Data.Options;
 
@@ -16,7 +10,7 @@ public record SeedOptions
     public List<SeedOrganization> Organizations { get; set; } = new();
 
     public List<SeedProjectGroup> ProjectGroups { get; set; } = new();
-    
+
 
     public record SeedAccount
     {

@@ -385,8 +385,6 @@ public partial class Startup
 
     private void RegisterKafe(IServiceCollection services)
     {
-        Corrector.RegisterCorrections(typeof(LegacyMod).Assembly);
-
         services.AddKafe(
             Configuration,
             Environment,

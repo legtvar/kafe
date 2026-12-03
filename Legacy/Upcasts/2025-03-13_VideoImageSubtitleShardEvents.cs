@@ -4,6 +4,10 @@ using System;
 using Kafe.Media;
 using Kafe.Media.Deprecated;
 using Marten.Services.Json.Transformations;
+using SubtitlesInfo = Kafe.Media.Deprecated.SubtitlesInfo;
+using MediaInfo = Kafe.Media.Deprecated.MediaInfo;
+using ImageInfo = Kafe.Media.Deprecated.ImageInfo;
+using BlobInfo = Kafe.Media.Deprecated.BlobInfo;
 
 namespace Kafe.Data.Events
 {
@@ -116,10 +120,12 @@ namespace Kafe.Data.Events
         string Name
     ) : IImageShardEvent, IShardVariantRemoved;
 
+    [Obsolete("Use the new shard universal shard events instead.")]
     public interface IBlendShardEvent : IShardEvent
     {
     }
 
+    [Obsolete("Use the new shard universal shard events instead.")]
     public record BlendShardCreated(
         [Hrib] string ShardId,
         CreationMethod CreationMethod,
@@ -127,16 +133,32 @@ namespace Kafe.Data.Events
         BlendInfo OriginalVariantInfo
     ) : IBlendShardEvent, IShardCreated;
 
+    [Obsolete("Use the new shard universal shard events instead.")]
     public record BlendShardVariantAdded(
         [Hrib] string ShardId,
         string Name,
         BlendInfo Info
     ) : IBlendShardEvent, IShardVariantAdded;
 
+    [Obsolete("Use the new shard universal shard events instead.")]
     public record BlendShardVariantRemoved(
         [Hrib] string ShardId,
         string Name
     ) : IBlendShardEvent, IShardVariantRemoved;
+
+    [Obsolete("Use the new shard universal shard events instead.")]
+    public interface IBlobShardEvent : IShardEvent
+    {
+    }
+
+    [Obsolete("Use the new shard universal shard events instead.")]
+    public record BlobShardCreated(
+        [Hrib] string ShardId,
+        string? FileName,
+        CreationMethod CreationMethod,
+        [Hrib] string ArtifactId,
+        BlobInfo Info
+    ) : IBlobShardEvent, IShardCreated;
 
 }
 

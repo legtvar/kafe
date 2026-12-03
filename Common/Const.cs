@@ -40,7 +40,8 @@ public static class Const
 
     public static readonly TimeSpan AuthenticationCookieExpirationTime = new(30, 0, 0, 0);
 
-    public const string MatroskaMimeType = "video/x-matroska";
+    public const string MatroskaMimeType = "video/matroska";
+    public const string XMatroskaMimeType = "video/x-matroska";
     public const string MatroskaFileExtension = ".mkv";
 
     public const string Mp4MimeType = "video/mp4";

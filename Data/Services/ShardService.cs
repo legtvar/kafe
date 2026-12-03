@@ -66,7 +66,7 @@ public class ShardService
     public async Task<ImmutableArray<T>> LoadMany<T>(IEnumerable<Hrib> ids, CancellationToken ct = default)
         where T : IShardEntity
     {
-        return (await db.KafeLoadManyAsync<T>([..ids], ct)).Unwrap();
+        return (await db.KafeLoadManyAsync<T>([.. ids], ct)).Unwrap();
     }
 
     public async Task<Hrib?> Create(
@@ -131,7 +131,11 @@ public class ShardService
         CancellationToken token = default
     )
     {
-        if (mimeType != Const.MatroskaMimeType && mimeType != Const.Mp4MimeType && mimeType != Const.MovMimeType)
+        if (mimeType != Const.MatroskaMimeType
+            && mimeType != Const.XMatroskaMimeType
+            && mimeType != Const.Mp4MimeType
+            && mimeType != Const.MovMimeType
+        )
         {
             throw new ArgumentException(
                 $"Only '{Const.MatroskaMimeType}', '{Const.Mp4MimeType}', and '{Const.MovMimeType}' video container " +
@@ -140,7 +144,7 @@ public class ShardService
         }
 
         shardId ??= Hrib.Create();
-        var originalFileExtension = mimeType == Const.MatroskaMimeType
+        var originalFileExtension = (mimeType == Const.MatroskaMimeType || mimeType == Const.XMatroskaMimeType)
             ? Const.MatroskaFileExtension
             : mimeType == Const.Mp4MimeType
                 ? Const.Mp4FileExtension
@@ -294,22 +298,23 @@ public class ShardService
         shardId ??= Hrib.Create();
 
         if (!await storageService.TryStoreShard(
-            ShardKind.Blend,
-            shardId,
-            blendStream,
-            Const.OriginalShardVariant,
-            Const.BlendFileExtension,
-            token
-        ))
+                ShardKind.Blend,
+                shardId,
+                blendStream,
+                Const.OriginalShardVariant,
+                Const.BlendFileExtension,
+                token
+            ))
         {
             throw new InvalidOperationException("The .blend file could not be stored.");
         }
 
         if (!storageService.TryGetFilePath(
-            ShardKind.Blend,
-            shardId,
-            Const.OriginalShardVariant,
-            out var shardFilePath))
+                ShardKind.Blend,
+                shardId,
+                Const.OriginalShardVariant,
+                out var shardFilePath
+            ))
         {
             throw new ArgumentException("The shard stream could not be opened just after being saved.");
         }
@@ -318,7 +323,9 @@ public class ShardService
         var projectGroupNames = await artifactService.GetArtifactProjectGroupNames(artifactId.ToString(), token);
         if (projectGroupNames.Length != 1)
         {
-            throw new InvalidOperationException($"A blend shard must belong to exactly one project group. Found {projectGroupNames.Length}.");
+            throw new InvalidOperationException(
+                $"A blend shard must belong to exactly one project group. Found {projectGroupNames.Length}."
+            );
         }
 
         var blendInfo = new BlendInfo(
@@ -334,7 +341,8 @@ public class ShardService
             CreationMethod: CreationMethod.Api,
             ArtifactId: artifactId.ToString(),
             OriginalVariantInfo: blendInfo,
-            UploadFileName: fileName);
+            UploadFileName: fileName
+        );
 
         db.Events.KafeStartStream<BlendShardInfo>(created.ShardId, created);
         await db.SaveChangesAsync(token);
@@ -357,13 +365,13 @@ public class ShardService
         var fileExtension = Path.GetExtension(fileName) ?? string.Empty;
 
         if (!await storageService.TryStoreShard(
-            ShardKind.Blob,
-            shardId,
-            blobStream,
-            Const.OriginalShardVariant,
-            fileExtension,
-            token
-        ))
+                ShardKind.Blob,
+                shardId,
+                blobStream,
+                Const.OriginalShardVariant,
+                fileExtension,
+                token
+            ))
         {
             throw new InvalidOperationException("The blob could not be stored.");
         }
@@ -380,7 +388,8 @@ public class ShardService
             CreationMethod: CreationMethod.Api,
             ArtifactId: artifactId.ToString(),
             Info: blobInfo,
-            UploadFileName: fileName);
+            UploadFileName: fileName
+        );
 
         db.Events.KafeStartStream<BlobShardInfo>(created.ShardId, created);
         await db.SaveChangesAsync(token);
@@ -391,7 +400,8 @@ public class ShardService
     public async Task<BlendShardInfo> UpdateBlend(
         Hrib shardId,
         BlendInfo blendInfo,
-        CancellationToken token = default)
+        CancellationToken token = default
+    )
     {
         var changed = new BlendShardVariantAdded(
             ShardId: shardId.ToString(),
@@ -412,7 +422,8 @@ public class ShardService
         var missingTestShards = blendShards
             .Where(s => s.Variants.ContainsKey(Const.OriginalShardVariant)
                 && s.Variants[Const.OriginalShardVariant].Tests == null
-                && s.Variants[Const.OriginalShardVariant].Error == null)
+                && s.Variants[Const.OriginalShardVariant].Error == null
+            )
             .Select(s => (Hrib)s.Id);
 
         return missingTestShards.ToList();
@@ -425,24 +436,29 @@ public class ShardService
         {
             return null;
         }
+
         var artifactService = new ArtifactService(db);
         var projectGroupNames = await artifactService.GetArtifactProjectGroupNames(shard.ArtifactId.ToString(), ct);
         if (projectGroupNames.Length < 1)
         {
             return null;
         }
+
         if (!storageService.TryGetFilePath(
-            ShardKind.Blend,
-            shard.Id,
-            Const.OriginalShardVariant,
-            out var shardFilePath))
+                ShardKind.Blend,
+                shard.Id,
+                Const.OriginalShardVariant,
+                out var shardFilePath
+            ))
         {
             return null;
         }
+
         var request = new PigeonsTestRequest(
             ShardId: shardId.ToString(),
             HomeworkType: projectGroupNames[0]["iv"] ?? string.Empty,
-            Path: shardFilePath);
+            Path: shardFilePath
+        );
         var client = httpClientFactory.CreateClient("Pigeons");
         using var response = await client.PostAsJsonAsync("/test", request, cancellationToken: ct);
         var content = await response.Content.ReadFromJsonAsync<BlendInfoJsonFormat>(cancellationToken: ct);
@@ -450,6 +466,7 @@ public class ShardService
         {
             throw new InvalidOperationException("Failed to get pigeons test info from pigeons service.");
         }
+
         return await UpdateBlend(shardId, content.ToBlendInfo(), ct);
     }
 

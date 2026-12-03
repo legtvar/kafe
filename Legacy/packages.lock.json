@@ -611,6 +611,13 @@
           "MimeKit": "[5.0.0, )"
         }
       },
+      "kafe.mate": {
+        "type": "Project",
+        "dependencies": {
+          "Kafe.Common": "[0.0.0-local, )",
+          "Kafe.Data": "[0.0.0-local, )"
+        }
+      },
       "kafe.media": {
         "type": "Project",
         "dependencies": {

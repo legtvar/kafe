@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using Kafe.Data;
@@ -7,6 +8,21 @@ namespace Kafe.Tests;
 
 public class LocalizedStringTests
 {
+    [Fact]
+    public void LocalizedString_Iso639CodesAbsentFromDotNet_Accepted()
+    {
+        var value = LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["aa"] = "Afar",
+            ["ab"] = "Abkhaz",
+            ["nd"] = "Northern Ndebele"
+        });
+
+        Assert.Equal("Afar", value.ToString("aa"));
+        Assert.Equal("Abkhaz", value.ToString("ab"));
+        Assert.Equal("Northern Ndebele", value.ToString("nd"));
+    }
+
     [Fact]
     public void Test1()
     {

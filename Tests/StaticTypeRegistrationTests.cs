@@ -21,7 +21,7 @@ public class StaticTypeRegistrationTests
         var registry = CreateRegistry(new CommonMod(), new MediaMod(), new MateMod(), new ApiMod());
 
         Assert.Equal("common:shard/blob", CommonMod.Types.Shard.Blob.ToString());
-        Assert.Equal("media:shard/video", MediaMod.Types.Shard.Media.ToString());
+        Assert.Equal("media:shard/media", MediaMod.Types.Shard.Media.ToString());
         Assert.Equal("mate:shard/blend", MateMod.Types.Shard.Blend.ToString());
         Assert.Equal("api:diagnostic/bad-request", ApiMod.Types.Diagnostic.BadRequest.ToString());
 

@@ -47,7 +47,7 @@ public sealed class RequirementValidationTests
         var imageRef = AddShard(provider, shards, CreateShard(ImageInfo(1920, 1080), factory));
         var target = factory.Wrap(ImmutableArray.Create(videoRef, imageRef));
         var requirement = new AllRequirement([
-            factory.Wrap(new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Video]))
+            factory.Wrap(new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]))
         ]);
 
         var diagnostics = await Validate(provider, requirement, target);

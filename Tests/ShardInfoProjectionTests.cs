@@ -17,7 +17,7 @@ public class ShardInfoProjectionTests
         var projection = new ShardInfoProjection(new KafeObjectFactory(new KafeTypeRegistry()));
         var shardId = Hrib.Parse("primitive01");
         var originalPayload = new KafeObject(
-            MediaMod.Types.Shard.Video,
+            MediaMod.Types.Shard.Media,
             CreateMediaInfo(fileLength: 1));
         var shard = ShardInfoProjection.Create(new Event<ShardCreated>(new ShardCreated(
             shardId.ToString(),
@@ -27,7 +27,7 @@ public class ShardInfoProjectionTests
             "video/mp4",
             originalPayload)));
         var updatedPayload = new KafeObject(
-            MediaMod.Types.Shard.Video,
+            MediaMod.Types.Shard.Media,
             CreateMediaInfo(fileLength: 2));
 
         var result = projection.Apply(
@@ -52,7 +52,7 @@ public class ShardInfoProjectionTests
             CreationMethod.Api,
             1,
             "video/mp4",
-            new KafeObject(MediaMod.Types.Shard.Video, CreateMediaInfo(1)))));
+            new KafeObject(MediaMod.Types.Shard.Media, CreateMediaInfo(1)))));
         var linkPayload = new KafeObject(
             MediaMod.Types.ShardLink.Variant,
             new VariantShardLink { Preset = "sd" });

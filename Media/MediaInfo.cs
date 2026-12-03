@@ -18,7 +18,7 @@ public record MediaInfo(
     string? Error = null
 ) : IShardPayload
 {
-    public static string Moniker => "video";
+    public static string Moniker => "media";
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Audiovisual file"),

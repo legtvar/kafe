@@ -11,6 +11,7 @@ public sealed class LegacyMod : IMod
     public void Configure(ModContext context)
     {
         Corrector.RegisterCorrections(typeof(LegacyMod).Assembly);
+        context.Services.InitializeMartenWith<Corrector>();
 
         context.Services.ConfigureMarten(options =>
         {

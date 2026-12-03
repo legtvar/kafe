@@ -13,7 +13,7 @@ using Marten.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Kafe.Data;
+namespace Kafe.Legacy;
 
 public class Corrector : IInitialData
 {

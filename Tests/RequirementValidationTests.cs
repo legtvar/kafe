@@ -56,6 +56,23 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task ShardRequirement_ArrayWithMixedPayloads_ValidatesEachElement()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var video = CreateShard(MediaInfo(20_000_000), factory) with { MimeType = "video/mp4" };
+        var image = CreateShard(ImageInfo(1920, 1080), factory) with { MimeType = "image/png" };
+        var videoRef = AddShard(provider, shards, video);
+        var imageRef = AddShard(provider, shards, image);
+        var target = factory.Wrap(ImmutableArray.Create(videoRef, imageRef));
+        var requirement = new ShardMimeTypeRequirement(["video/mp4"], []);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.IsType<ShardMimeTypeNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
     public async Task ArrayLengthRequirement_CountOutsideBounds_ReportsActualAndBounds()
     {
         using var provider = CreateProvider(out _);
@@ -194,6 +211,32 @@ public sealed class RequirementValidationTests
         var diagnostics = await Validate(provider, new AuthorReferenceNameOrIdRequirement(), target);
 
         Assert.IsType<MissingAuthorNameOrIdDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task RequirementValidator_MissingZeroMinimumShardArray_ReportsMissingProperty()
+    {
+        using var provider = CreateProvider(out _);
+        var target = ArtifactInfo.Create();
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var blueprint = new BlueprintInfo(
+            Id: Hrib.Create().ToString(),
+            Name: LocalizedString.CreateInvariant("Optional shard array"),
+            Description: null,
+            AllowAdditionalProperties: false,
+            Properties: new Dictionary<string, BlueprintProperty>
+            {
+                ["Textures"] = new(
+                    name: LocalizedString.CreateInvariant("Textures"),
+                    requirements: [factory.Wrap(new ArrayLengthRequirement(0, null))])
+            }.ToImmutableDictionary());
+
+        using var scope = provider.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
+            .ValidateArtifact(target, blueprint, TestContext.Current.CancellationToken);
+
+        var diagnostic = Assert.IsType<ParameterDiagnostic>(Assert.Single(report.Diagnostics).Payload);
+        Assert.IsType<MissingArtifactPropertyDiagnostic>(diagnostic.Inner.Payload);
     }
 
     [Fact]

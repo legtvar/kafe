@@ -104,7 +104,9 @@ public static class TransferMaps
             Genre: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.GenreProp),
             Name: artifact?.Name ?? Const.UnnamedProjectName,
             Description: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.DescriptionProp),
-            IsPublishedForUnlimitedTime: data.IsPublishedForUnlimitedTime,
+            IsPublishedForUnlimitedTime: artifact?.GetProperty<bool>(
+                LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp
+            ) ?? false,
             GlobalPermissions: ToPermissionArray(data.GlobalPermissions),
             UserPermissions: ToPermissionArray(data.GlobalPermissions | userPermission),
             ReleasedOn: artifact?.GetProperty<DateTimeOffset>(LegacyBlueprintsCorrection.ReleasedOnProp),

@@ -25,12 +25,6 @@ public record ProjectInfo(
     [property:Hrib]
     string? OwnerId,
 
-    string? AiUsageDeclaration = null,
-
-    string? HearAboutUs = null,
-
-    bool IsPublishedForUnlimitedTime = false,
-
     Permission GlobalPermissions = Permission.None,
 
     [property:Sortable]

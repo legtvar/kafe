@@ -43,6 +43,14 @@ public sealed partial class CommonMod : IMod
                 (Const.CzechCulture, "Číslo")
             )
         });
+        c.AddScalar(typeof(bool), new ScalarRegistrationOptions
+        {
+            Moniker = "boolean",
+            Title = LocalizedString.Create(
+                (Const.InvariantCulture, "Boolean"),
+                (Const.CzechCulture, "Pravdivostní hodnota")
+            )
+        });
 
         c.AddDiagnosticPayload<AggregateDiagnostic>();
         c.AddDiagnosticPayload<GenericErrorDiagnostic>();

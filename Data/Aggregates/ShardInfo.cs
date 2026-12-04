@@ -81,7 +81,7 @@ public class ShardInfoProjection(
             Id: e.Data.ShardId,
             FileName: e.Data.FileName,
             CreationMethod: e.Data.CreationMethod,
-            CreatedAt: e.Timestamp,
+            CreatedAt: e.Data.CreatedAt ?? e.Timestamp,
             FileLength: e.Data.FileLength ?? -1,
             MimeType: e.Data.MimeType ?? Const.InvalidMimeType,
             Payload: e.Data.Payload,

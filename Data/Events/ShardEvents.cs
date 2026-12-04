@@ -8,7 +8,8 @@ public record ShardCreated(
     CreationMethod CreationMethod,
     long? FileLength,
     string? MimeType,
-    KafeObject Payload
+    KafeObject Payload,
+    DateTimeOffset? CreatedAt = null
 );
 
 public record ShardPayloadSet(

@@ -128,13 +128,20 @@ public class ProjectEditEndpoint(
                         LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp,
                         request.IsPublishedForUnlimitedTime
                     ),
-                    (LegacyBlueprintsCorrection.FilmProp, WrapShardReferences(Const.FilmBlueprintSlot)),
+                    (
+                        LegacyBlueprintsCorrection.FilmProp,
+                        WrapShardReferences(LegacyBlueprintsCorrection.FilmBlueprintSlot)),
                     (
                         LegacyBlueprintsCorrection.VideoAnnotationProp,
-                        WrapShardReferences(Const.VideoAnnotationBlueprintSlot)
+                        WrapShardReferences(LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot)
                     ),
-                    (LegacyBlueprintsCorrection.CoverPhotosProp, WrapShardReferences(Const.CoverPhotoBlueprintSlot)),
-                    (LegacyBlueprintsCorrection.BtsPhotosProp, WrapShardReferences("bts-photo"))
+                    (
+                        LegacyBlueprintsCorrection.CoverPhotosProp,
+                        WrapShardReferences(LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot)),
+                    (
+                        LegacyBlueprintsCorrection.BtsPhotosProp,
+                        WrapShardReferences(LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot)
+                    )
                 )
             )
         };

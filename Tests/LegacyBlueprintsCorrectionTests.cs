@@ -20,13 +20,16 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     public async Task LegacyBlueprintsCorrection_NoProjects_DoesNotInsertBlueprints()
     {
         var ct = TestContext.Current.CancellationToken;
+        await Store.Advanced.Clean.DeleteAllDocumentsAsync(ct);
+        await Store.Advanced.Clean.DeleteAllEventDataAsync(ct);
         await using var db = Store.IdentitySession();
-        db.DeleteWhere<ProjectInfo>(_ => true);
-        db.DeleteWhere<BlueprintInfo>(_ => true);
-        await db.SaveChangesAsync(ct);
+        Assert.Empty(await db.Events.QueryAllRawEvents().ToListAsync(ct));
+        Assert.Empty(await db.Query<ProjectInfo>().ToListAsync(ct));
         var correction = CreateCorrection();
 
         await correction.Apply(db, ct);
+        Assert.Empty(db.PendingChanges.AllChangedFor<ProjectInfo>());
+        Assert.Empty(db.PendingChanges.AllChangedFor<ProjectGroupInfo>());
         await db.SaveChangesAsync(ct);
 
         Assert.Empty(await db.Query<ProjectInfo>().ToListAsync(ct));

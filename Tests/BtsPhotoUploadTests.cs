@@ -50,7 +50,7 @@ public class BtsPhotoUploadTests(ApiFixture fixture, ITestOutputHelper testOutpu
                 Name: LocalizedString.CreateInvariant("Behind-the-scenes photos"),
                 AddedOn: null,
                 ContainingProject: projectId,
-                BlueprintSlot: Kafe.Const.BTSPhotoBlueprintSlot
+                BlueprintSlot: LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot
             )).ToUrl("/api/v1/artifact");
             c.StatusCodeShouldBe(HttpStatusCode.OK);
         });
@@ -70,7 +70,7 @@ public class BtsPhotoUploadTests(ApiFixture fixture, ITestOutputHelper testOutpu
         });
         using var projectDocument = JsonDocument.Parse(await projectResponse.ReadAsTextAsync());
         var btsArtifacts = projectDocument.RootElement.GetProperty("artifacts").EnumerateArray()
-            .Where(a => a.GetProperty("blueprintSlot").GetString() == Kafe.Const.BTSPhotoBlueprintSlot)
+            .Where(a => a.GetProperty("blueprintSlot").GetString() == LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot)
             .ToArray();
         Assert.Equal(2, btsArtifacts.Length);
         Assert.Equal(

@@ -275,7 +275,7 @@ public sealed class RequirementValidationTests
         var deserialized = JsonSerializer.Deserialize<KafeObject>(json, options);
 
         var link = Assert.IsType<GeneratedFromShardLink>(deserialized.Value);
-        Assert.Equal(conversionId, link.VideoConversionId);
+        Assert.Equal(conversionId, link.ConversionId);
     }
 
     [Fact]

@@ -109,10 +109,18 @@ public class ProjectDetailEndpoint(
 
         Task<Err<bool>>[] compatArtifactTasks =
         [
-            AddCompatArtifacts(LegacyBlueprintsCorrection.FilmProp, Const.FilmBlueprintSlot),
-            AddCompatArtifacts(LegacyBlueprintsCorrection.VideoAnnotationProp, Const.VideoAnnotationBlueprintSlot),
-            AddCompatArtifacts(LegacyBlueprintsCorrection.CoverPhotosProp, Const.CoverPhotoBlueprintSlot),
-            AddCompatArtifacts(LegacyBlueprintsCorrection.BtsPhotosProp, "bts-photo")
+            AddCompatArtifacts(
+                LegacyBlueprintsCorrection.FilmProp,
+                LegacyBlueprintsCorrection.FilmBlueprintSlot),
+            AddCompatArtifacts(
+                LegacyBlueprintsCorrection.VideoAnnotationProp,
+                LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot),
+            AddCompatArtifacts(
+                LegacyBlueprintsCorrection.CoverPhotosProp,
+                LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot),
+            AddCompatArtifacts(
+                LegacyBlueprintsCorrection.BtsPhotosProp,
+                LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot)
         ];
 
         foreach (var compatArtifactTask in compatArtifactTasks)

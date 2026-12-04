@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Immutable;
+using JasperFx.Events;
 
 namespace Kafe.Data.Events;
 
@@ -29,3 +30,8 @@ public record ArtifactPropertySetter(
     KafeObject? Object,
     ExistingValueHandling ExistingValueHandling
 );
+
+public record ArtifactArchived(
+    string Reason,
+    [Hrib] string? SuccessorArtifactId
+) : Archived(Reason);

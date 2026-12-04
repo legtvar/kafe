@@ -1,10 +1,14 @@
-using Kafe.Data;
+#pragma warning disable 0618
+
+using Kafe.Data.Events;
 using Kafe.Data.Events.Upcasts;
 using Marten;
+using JasperFx.Events.Projections;
+using Kafe.Legacy.Aggregates;
 
 namespace Kafe.Legacy;
 
-public sealed class LegacyMod : IMod
+public sealed partial class LegacyMod : IMod
 {
     public static string Moniker => "legacy";
 
@@ -16,6 +20,21 @@ public sealed class LegacyMod : IMod
 
         context.Services.ConfigureMarten(options =>
         {
+            options.Projections.Add<LegacyProjectInfoProjection>(ProjectionLifecycle.Live);
+            options.Projections.Add<LegacyArtifactInfoProjection>(ProjectionLifecycle.Live);
+            options.Projections.Add<LegacyVideoShardInfoProjection>(ProjectionLifecycle.Live);
+            options.Projections.Add<LegacyImageShardInfoProjection>(ProjectionLifecycle.Live);
+            options.Projections.Add<LegacySubtitlesShardInfoProjection>(ProjectionLifecycle.Live);
+            options.Projections.Add<LegacyBlendShardInfoProjection>(ProjectionLifecycle.Live);
+            options.Projections.Add<LegacyBlobShardInfoProjection>(ProjectionLifecycle.Live);
+
+            options.Events.AddEventType<GlobalPermissionsChanged>();
+            options.Events.AddEventType<ProjectAuthorAdded>();
+            options.Events.AddEventType<ProjectAuthorRemoved>();
+            options.Events.AddEventType<ProjectInfoChanged>();
+            options.Events.AddEventType<ProjectArtifactAdded>();
+            options.Events.AddEventType<ProjectArtifactRemoved>();
+
             options.Events.Upcast<AccountCapabilityAddedUpcaster>();
             options.Events.Upcast<AccountCapabilityRemovedUpcaster>();
             options.Events.Upcast<PlaylistVideoAddedUpcaster>();

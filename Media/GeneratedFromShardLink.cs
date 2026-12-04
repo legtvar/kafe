@@ -2,7 +2,7 @@ namespace Kafe.Media;
 
 [StaticKafeType]
 public record GeneratedFromShardLink(
-    Hrib? VideoConversionId
+    Hrib? ConversionId
 ) : IShardLinkPayload
 {
     public static string Moniker => "generated-from";

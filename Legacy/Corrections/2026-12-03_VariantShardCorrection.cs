@@ -1,0 +1,181 @@
+#pragma warning disable 0618
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Kafe.Data;
+using Kafe.Data.Aggregates;
+using Kafe.Data.Events;
+using Kafe.Legacy.Aggregates;
+using Kafe.Legacy.Upcasts;
+using Kafe.Media;
+using Marten;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Kafe.Legacy.Corrections;
+
+[AutoCorrection("2026-12-03")]
+public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logger) : IEventCorrection
+{
+    public async Task Apply(IDocumentSession db, CancellationToken ct = default)
+    {
+        var shards = await ProjectArtifactCorrection.AggregateAllShards(db, ct);
+
+        MigrateVariants(
+            db,
+            shards.Values.OfType<LegacyVideoShardInfo>(),
+            d => d.Variants,
+            mapMetadata: info =>
+            {
+                var mapped = LegacyPayloadMapper.Map(info);
+                return new LegacyVariantMetadata(
+                    mapped,
+                    info.FileLength,
+                    info.MimeType,
+                    info.FileExtension
+                );
+            },
+            getConversionId: (source, variant) => db.Query<VideoConversionInfo>()
+                .Where(c => c.VideoId == source.Id && c.Variant == variant && c.IsCompleted)
+                .OrderByDescending(c => c.CreatedAt)
+                .Select(c => (Hrib?)c.Id)
+                .FirstOrDefault(),
+            logger: logger
+        );
+        MigrateVariants(
+            db,
+            shards.Values.OfType<LegacyImageShardInfo>(),
+            d => d.Variants,
+            mapMetadata: info =>
+            {
+                var mapped = LegacyPayloadMapper.Map(info);
+                return new LegacyVariantMetadata(mapped, null, info.MimeType, info.FileExtension);
+            },
+            logger: logger
+        );
+        MigrateVariants(
+            db,
+            shards.Values.OfType<LegacySubtitlesShardInfo>(),
+            d => d.Variants,
+            mapMetadata: info =>
+            {
+                var mapped = LegacyPayloadMapper.Map(info);
+                return new LegacyVariantMetadata(mapped, null, info.MimeType, info.FileExtension);
+            },
+            logger: logger
+        );
+        MigrateVariants(
+            db,
+            shards.Values.OfType<LegacyBlendShardInfo>(),
+            d => d.Variants,
+            mapMetadata: info =>
+            {
+                var mapped = LegacyPayloadMapper.Map(info);
+                return new LegacyVariantMetadata(mapped, null, info.MimeType, info.FileExtension);
+            },
+            logger: logger
+        );
+    }
+
+    private static void MigrateVariants<TDocument, TInfo>(
+        IDocumentSession db,
+        IEnumerable<TDocument> documents,
+        Func<TDocument, IReadOnlyDictionary<string, TInfo>> getVariants,
+        Func<TInfo, LegacyVariantMetadata> mapMetadata,
+        Func<TDocument, string, Hrib?>? getConversionId = null,
+        ILogger? logger = null
+    ) where TDocument : LegacyShardInfoBase
+    {
+        logger ??= NullLogger.Instance;
+
+        var generatedShardCount = 0;
+        foreach (var document in documents)
+        {
+            var variants = getVariants(document);
+            if (variants.TryGetValue(Const.OriginalShardVariant, out var originalInfo))
+            {
+                var original = mapMetadata(originalInfo);
+                EnsureValid(original, document.Id, Const.OriginalShardVariant);
+                db.Events.KafeAppend(document.Id,
+                    new ShardPayloadSet(
+                        document.Id,
+                        original.Payload,
+                        ExistingValueHandling.OverwriteExisting
+                    ),
+                    new ShardInfoChanged(
+                        document.Id,
+                        FileName: null,
+                        original.FileLength,
+                        original.MimeType
+                    )
+                );
+            }
+
+            foreach (var (variant, info) in variants
+                .Where(p => p.Key != Const.OriginalShardVariant)
+                .OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                var metadata = mapMetadata(info);
+                EnsureValid(metadata, document.Id, variant);
+                var generatedShardId = ProjectArtifactCorrection.CreateLegacyId("shard-variant", document.Id, variant);
+                var generatedFileName = $"{document.Id}_{variant}{metadata.FileExtension}";
+                db.Events.KafeStartStream<ShardInfo>(
+                    generatedShardId,
+                    new ShardCreated(
+                        generatedShardId.ToString(),
+                        generatedFileName,
+                        CreationMethod.Correction,
+                        metadata.FileLength,
+                        metadata.MimeType,
+                        metadata.Payload
+                    ),
+                    new ShardLinkAdded(
+                        generatedShardId.ToString(),
+                        document.Id,
+                        new KafeObject(
+                            MediaMod.Types.ShardLink.GeneratedFrom,
+                            new GeneratedFromShardLink(
+                                ConversionId: getConversionId is null ? null : getConversionId(document, variant)
+                            )
+                        )
+                    )
+                );
+                db.Events.KafeAppend(document.Id, new ShardLinkAdded(
+                    document.Id,
+                    generatedShardId.ToString(),
+                    new KafeObject(
+                        MediaMod.Types.ShardLink.Variant,
+                        new VariantShardLink { Preset = variant }
+                    )
+                ));
+                generatedShardCount++;
+            }
+        }
+
+        logger.LogInformation(
+            "Created {GeneratedShardCount} shards from legacy variants of {LegacyShardType}.",
+            generatedShardCount,
+            typeof(TDocument).Name
+        );
+    }
+
+    private static void EnsureValid(LegacyVariantMetadata metadata, string shardId, string variant)
+    {
+        if (!metadata.Payload.IsValid)
+        {
+            throw new InvalidOperationException(
+                $"Legacy shard '{shardId}' has an invalid payload in its '{variant}' variant."
+            );
+        }
+    }
+
+    private sealed record LegacyVariantMetadata(
+        KafeObject Payload,
+        long? FileLength,
+        string MimeType,
+        string? FileExtension
+    );
+}

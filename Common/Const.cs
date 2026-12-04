@@ -23,17 +23,12 @@ public static class Const
     public const string VisualReviewer = "visual";
     public const string DramaturgyReviewer = "dramaturgy";
 
-    public const string FilmBlueprintSlot = "film";
-    public const string VideoAnnotationBlueprintSlot = "video-annotation";
-    public const string CoverPhotoBlueprintSlot = "cover-photo";
-    public const string BTSPhotoBlueprintSlot = "bts-photo";
     public const int CoverPhotoMinCount = 1;
     public const int CoverPhotoMaxCount = 5;
     public const int LemmaCoverPhotoMinCount = 2;
     public const int BTSPhotoMinCount = 0;
     public const int BTSPhotoMaxCount = 5;
 
-    public const string LicenseFileBlueprintSlot = "license-file";
     public const int LicenseFileMinCount = 0;
     public const int LicenseFileMaxCount = 50;
 
@@ -53,13 +48,9 @@ public static class Const
     public const string MovMimeType = "video/quicktime";
     public const string MovFileExtension = ".mov";
 
-    public const string BlendBlueprintSlot = "blend";
     public const string BlendMimeType = "application/x-blender";
     public const string BlendFileExtension = ".blend";
 
-    public const string TextureBlueprintSlot = "texture";
-    public const string RenderedImageBlueprintSlot = "rendered-image";
-    public const string RenderedAnimationBlueprintSlot = "rendered-animation";
 
     public const string InvariantCultureCode = "iv";
     public static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;

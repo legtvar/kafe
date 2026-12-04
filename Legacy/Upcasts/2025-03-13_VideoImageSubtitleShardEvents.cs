@@ -1,13 +1,16 @@
 #pragma warning disable 0618
 
 using System;
+using Kafe.Legacy;
 using Kafe.Media;
 using Kafe.Media.Deprecated;
 using Marten.Services.Json.Transformations;
+using Kafe.Legacy.Upcasts;
 using SubtitlesInfo = Kafe.Media.Deprecated.SubtitlesInfo;
 using MediaInfo = Kafe.Media.Deprecated.MediaInfo;
 using ImageInfo = Kafe.Media.Deprecated.ImageInfo;
 using BlobInfo = Kafe.Media.Deprecated.BlobInfo;
+using Kafe.Legacy.Events;
 
 namespace Kafe.Data.Events
 {
@@ -168,16 +171,16 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardCreated Upcast(BlobShardCreated oldEvent)
         {
-            return new ShardCreated(
+            return new LegacyShardCreated<BlobInfo>(
                 ShardId: oldEvent.ShardId,
                 FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.Info.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: oldEvent.Info.FileLength,
                 MimeType: oldEvent.Info.MimeType,
-                Payload: new KafeObject(
-                    Type: global::Kafe.CommonMod.Types.Shard.Blob,
-                    new Kafe.BlobShard()
-                )
+                Payload: LegacyPayloadMapper.Map(oldEvent.Info),
+                ArtifactId: oldEvent.ArtifactId,
+                OriginalVariantInfo: oldEvent.Info,
+                OriginalFileName: oldEvent.FileName
             );
         }
     }
@@ -186,16 +189,16 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardCreated Upcast(VideoShardCreated oldEvent)
         {
-            return new ShardCreated(
+            return new LegacyShardCreated<MediaInfo>(
                 ShardId: oldEvent.ShardId,
                 FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: oldEvent.OriginalVariantInfo.FileLength,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
-                Payload: new KafeObject(
-                    Type: new KafeType("media", "shard", "video", false),
-                    oldEvent.OriginalVariantInfo
-                )
+                Payload: LegacyPayloadMapper.Map(oldEvent.OriginalVariantInfo),
+                ArtifactId: oldEvent.ArtifactId,
+                OriginalVariantInfo: oldEvent.OriginalVariantInfo,
+                OriginalFileName: oldEvent.FileName
             );
         }
     }
@@ -204,14 +207,11 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantAdded Upcast(VideoShardVariantAdded oldEvent)
         {
-            return new ShardVariantAdded(
+            return new LegacyShardVariantAdded<MediaInfo>(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name,
-                ExistingValueHandling: ExistingValueHandling.MergeOrKeep,
-                Metadata: new KafeObject(
-                    Type: new KafeType("media", "shard", "video", false),
-                    oldEvent.Info
-                )
+                Metadata: LegacyPayloadMapper.Map(oldEvent.Info),
+                Info: oldEvent.Info
             );
         }
     }
@@ -220,7 +220,7 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantRemoved Upcast(VideoShardVariantRemoved oldEvent)
         {
-            return new ShardVariantRemoved(
+            return new LegacyShardVariantRemoved(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name
             );
@@ -231,16 +231,16 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardCreated Upcast(ImageShardCreated oldEvent)
         {
-            return new ShardCreated(
+            return new LegacyShardCreated<ImageInfo>(
                 ShardId: oldEvent.ShardId,
                 FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
-                Payload: new KafeObject(
-                    Type: new KafeType("media", "shard", "image", false),
-                    oldEvent.OriginalVariantInfo
-                )
+                Payload: LegacyPayloadMapper.Map(oldEvent.OriginalVariantInfo),
+                ArtifactId: oldEvent.ArtifactId,
+                OriginalVariantInfo: oldEvent.OriginalVariantInfo,
+                OriginalFileName: oldEvent.FileName
             );
         }
     }
@@ -249,14 +249,11 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantAdded Upcast(ImageShardVariantsAdded oldEvent)
         {
-            return new ShardVariantAdded(
+            return new LegacyShardVariantAdded<ImageInfo>(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name,
-                ExistingValueHandling: ExistingValueHandling.MergeOrKeep,
-                Metadata: new KafeObject(
-                    Type: new KafeType("media", "shard", "image", false),
-                    oldEvent.Info
-                )
+                Metadata: LegacyPayloadMapper.Map(oldEvent.Info),
+                Info: oldEvent.Info
             );
         }
     }
@@ -265,7 +262,7 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantRemoved Upcast(ImageShardVariantsRemoved oldEvent)
         {
-            return new ShardVariantRemoved(
+            return new LegacyShardVariantRemoved(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name
             );
@@ -276,16 +273,16 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardCreated Upcast(SubtitlesShardCreated oldEvent)
         {
-            return new ShardCreated(
+            return new LegacyShardCreated<SubtitlesInfo>(
                 ShardId: oldEvent.ShardId,
                 FileName: oldEvent.FileName ?? $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
-                Payload: new KafeObject(
-                    Type: new KafeType("media", "shard", "subtitles", false),
-                    oldEvent.OriginalVariantInfo
-                )
+                Payload: LegacyPayloadMapper.Map(oldEvent.OriginalVariantInfo),
+                ArtifactId: oldEvent.ArtifactId,
+                OriginalVariantInfo: oldEvent.OriginalVariantInfo,
+                OriginalFileName: oldEvent.FileName
             );
         }
     }
@@ -294,14 +291,11 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantAdded Upcast(SubtitlesShardVariantsAdded oldEvent)
         {
-            return new ShardVariantAdded(
+            return new LegacyShardVariantAdded<SubtitlesInfo>(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name,
-                ExistingValueHandling: ExistingValueHandling.MergeOrKeep,
-                Metadata: new KafeObject(
-                    Type: new KafeType("media", "shard", "subtitles", false),
-                    oldEvent.Info
-                )
+                Metadata: LegacyPayloadMapper.Map(oldEvent.Info),
+                Info: oldEvent.Info
             );
         }
     }
@@ -311,7 +305,7 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantRemoved Upcast(SubtitlesShardVariantsRemoved oldEvent)
         {
-            return new ShardVariantRemoved(
+            return new LegacyShardVariantRemoved(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name
             );
@@ -322,16 +316,16 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardCreated Upcast(BlendShardCreated oldEvent)
         {
-            return new ShardCreated(
+            return new LegacyShardCreated<BlendInfo>(
                 ShardId: oldEvent.ShardId,
                 FileName: $"{oldEvent.ShardId}{oldEvent.OriginalVariantInfo.FileExtension}",
                 CreationMethod: oldEvent.CreationMethod,
                 FileLength: null,
                 MimeType: oldEvent.OriginalVariantInfo.MimeType,
-                Payload: new KafeObject(
-                    Type: new KafeType("mate", "shard", "blend", false),
-                    oldEvent.OriginalVariantInfo
-                )
+                Payload: LegacyPayloadMapper.Map(oldEvent.OriginalVariantInfo),
+                ArtifactId: oldEvent.ArtifactId,
+                OriginalVariantInfo: oldEvent.OriginalVariantInfo,
+                OriginalFileName: null
             );
         }
     }
@@ -340,14 +334,11 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantAdded Upcast(BlendShardVariantAdded oldEvent)
         {
-            return new ShardVariantAdded(
+            return new LegacyShardVariantAdded<BlendInfo>(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name,
-                ExistingValueHandling: ExistingValueHandling.MergeOrKeep,
-                Metadata: new KafeObject(
-                    Type: new KafeType("mate", "shard", "blend", false),
-                    oldEvent.Info
-                )
+                Metadata: LegacyPayloadMapper.Map(oldEvent.Info),
+                Info: oldEvent.Info
             );
         }
     }
@@ -357,7 +348,7 @@ namespace Kafe.Data.Events.Upcasts
     {
         protected override ShardVariantRemoved Upcast(BlendShardVariantRemoved oldEvent)
         {
-            return new ShardVariantRemoved(
+            return new LegacyShardVariantRemoved(
                 ShardId: oldEvent.ShardId,
                 Name: oldEvent.Name
             );

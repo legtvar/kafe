@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using JasperFx.Core.Reflection;
+using Kafe.Data;
 using Kafe.Data.Documents;
 using Marten;
 using Marten.Schema;

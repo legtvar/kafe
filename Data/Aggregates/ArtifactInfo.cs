@@ -17,7 +17,11 @@ public record ArtifactInfo(
     [property: Sortable]
     DateTimeOffset AddedOn,
 
-    ImmutableDictionary<string, KafeObject> Properties
+    ImmutableDictionary<string, KafeObject> Properties,
+
+    bool IsArchived,
+    [property: Hrib]
+    string? SuccessorArtifactId
 ) : IArtifact, IInvalidable<ArtifactInfo>
 {
     public static ArtifactInfo Invalid { get; } = new();
@@ -26,7 +30,9 @@ public record ArtifactInfo(
         Id: Hrib.InvalidValue,
         CreationMethod: CreationMethod.Unknown,
         AddedOn: default,
-        Properties: ImmutableDictionary<string, KafeObject>.Empty
+        Properties: ImmutableDictionary<string, KafeObject>.Empty,
+        IsArchived: false,
+        SuccessorArtifactId: null
     )
     {
     }
@@ -60,7 +66,9 @@ public class ArtifactInfoProjection(
             Id: e.ArtifactId,
             CreationMethod: e.CreationMethod,
             AddedOn: e.AddedOn,
-            Properties: objectFactory.WrapProperties((nameof(Name), (LocalizedString)e.Name))
+            Properties: objectFactory.WrapProperties((nameof(Name), (LocalizedString)e.Name)),
+            IsArchived: false,
+            SuccessorArtifactId: null
         );
     }
 
@@ -108,5 +116,14 @@ public class ArtifactInfoProjection(
         }
 
         return a with { Properties = builder.ToImmutable() };
+    }
+
+    public ArtifactInfo Apply(ArtifactArchived e, ArtifactInfo a)
+    {
+        return a with
+        {
+            IsArchived = true,
+            SuccessorArtifactId = e.SuccessorArtifactId
+        };
     }
 }

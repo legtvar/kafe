@@ -60,7 +60,8 @@ public class Corrector : IInitialData
             .OrderBy(p => p.order)
             .ToList();
 
-        var db = store.IdentitySession();
+        var correctionListener = new CorrectionListener();
+        await using var db = store.IdentitySession(new SessionOptions().ListenAt(correctionListener));
         var appliedCorrections = (await db.LoadManyAsync<EventCorrectionInfo>(correctionTypes.Select(t => t.type.Name)))
             .Select(i => i.Id)
             .ToHashSet();
@@ -98,13 +99,25 @@ public class Corrector : IInitialData
             var correctionInstance = (IEventCorrection)ActivatorUtilities.CreateInstance(services, correctionType);
             logger.LogInformation("Applying correction '{CorrectionId}'.", correctionType.Name);
             await correctionInstance.Apply(db, ct);
+            // Operations() excludes event streams, so both must be checked before writing correction info.
+            if (db.PendingChanges.Streams().Any(s => s.Events.Count > 0 || s.AlwaysEnforceConsistency)
+                || db.PendingChanges.Operations().Any())
+            {
+                await db.SaveChangesAsync(ct);
+            }
             logger.LogDebug("Saving EventCorrectionInfo for '{CorrectionId}'.", correctionType.Name);
             db.Store(new EventCorrectionInfo(
                 Id: correctionType.Name,
                 AppliedOn: DateTimeOffset.UtcNow,
-                AffectedStreams: db.PendingChanges.Streams().Select(s => s.Key!).ToImmutableArray()
-            ));
+                AffectedStreams: correctionListener.AffectedStreams
+            )
+            {
+                AppendedEvents = correctionListener.CommittedEvents
+                    .Select(e => e.Id)
+                    .ToImmutableHashSet()
+            });
             await db.SaveChangesAsync(ct);
+            correctionListener.Reset();
         }
     }
 }

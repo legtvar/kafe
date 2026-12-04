@@ -11,4 +11,6 @@ public record EventCorrectionInfo(
     DateTimeOffset AppliedOn,
     ImmutableArray<string> AffectedStreams
 )
-{ }
+{
+    public ImmutableHashSet<Guid> AppendedEvents { get; init; } = [];
+}

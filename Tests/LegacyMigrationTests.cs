@@ -147,7 +147,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
 
         var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId);
         Assert.Equal(
-            "D7DFE667152",
+            "D7EFDF16E42",
             project?.ArtifactId
         );
         var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId);

@@ -79,11 +79,12 @@ namespace Kafe.Legacy.Corrections
                             creationTimestamp
                         )
                     );
-                    db.Events.KafeAppend(
-                        project.Id,
-                        new ProjectArtifactSet(project.Id, artifactId.ToString())
-                    );
                 }
+
+                db.Events.KafeAppend(
+                    project.Id,
+                    new ProjectArtifactSet(project.Id, artifactId.ToString())
+                );
 
                 if (properties.Count > 0)
                 {

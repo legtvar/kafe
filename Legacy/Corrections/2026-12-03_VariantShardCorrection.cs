@@ -24,7 +24,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
     {
         var shards = await ProjectArtifactCorrection.AggregateAllShards(db, ct);
 
-        MigrateVariants(
+        await MigrateVariants(
             db,
             shards.Values.OfType<LegacyVideoShardInfo>(),
             d => d.Variants,
@@ -41,11 +41,11 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             getConversionId: (source, variant) => db.Query<VideoConversionInfo>()
                 .Where(c => c.VideoId == source.Id && c.Variant == variant && c.IsCompleted)
                 .OrderByDescending(c => c.CreatedAt)
-                .Select(c => (Hrib?)c.Id)
-                .FirstOrDefault(),
+                .Select(c => (Hrib)c.Id)
+                .FirstOrDefaultAsync(),
             logger: logger
         );
-        MigrateVariants(
+        await MigrateVariants(
             db,
             shards.Values.OfType<LegacyImageShardInfo>(),
             d => d.Variants,
@@ -56,7 +56,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             },
             logger: logger
         );
-        MigrateVariants(
+        await MigrateVariants(
             db,
             shards.Values.OfType<LegacySubtitlesShardInfo>(),
             d => d.Variants,
@@ -67,7 +67,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             },
             logger: logger
         );
-        MigrateVariants(
+        await MigrateVariants(
             db,
             shards.Values.OfType<LegacyBlendShardInfo>(),
             d => d.Variants,
@@ -80,12 +80,12 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
         );
     }
 
-    private static void MigrateVariants<TDocument, TInfo>(
+    private static async Task MigrateVariants<TDocument, TInfo>(
         IDocumentSession db,
         IEnumerable<TDocument> documents,
         Func<TDocument, IReadOnlyDictionary<string, TInfo>> getVariants,
         Func<TInfo, LegacyVariantMetadata> mapMetadata,
-        Func<TDocument, string, Hrib?>? getConversionId = null,
+        Func<TDocument, string, Task<Hrib?>>? getConversionId = null,
         ILogger? logger = null
     ) where TDocument : LegacyShardInfoBase
     {
@@ -122,6 +122,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                 EnsureValid(metadata, document.Id, variant);
                 var generatedShardId = ProjectArtifactCorrection.CreateLegacyId("shard-variant", document.Id, variant);
                 var generatedFileName = $"{document.Id}_{variant}{metadata.FileExtension}";
+                var conversionId = getConversionId is not null ? await getConversionId(document, variant) : null;
                 db.Events.KafeStartStream<ShardInfo>(
                     generatedShardId,
                     new ShardCreated(
@@ -138,7 +139,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                         new KafeObject(
                             MediaMod.Types.ShardLink.GeneratedFrom,
                             new GeneratedFromShardLink(
-                                ConversionId: getConversionId is null ? null : getConversionId(document, variant)
+                                ConversionId: conversionId
                             )
                         )
                     )

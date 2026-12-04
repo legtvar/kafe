@@ -19,7 +19,7 @@ public sealed partial class CommonMod : IMod
             ),
             Converter = new LocalizedStringJsonConverter(),
         });
-        c.AddScalar(typeof(DateTimeOffset?), new ScalarRegistrationOptions
+        c.AddScalar(typeof(DateTimeOffset), new ScalarRegistrationOptions
         {
             Moniker = "date-time",
             Title = LocalizedString.Create(
@@ -35,7 +35,7 @@ public sealed partial class CommonMod : IMod
                 (Const.CzechCulture, "Řetězec")
             )
         });
-        c.AddScalar(typeof(decimal?), new ScalarRegistrationOptions
+        c.AddScalar(typeof(decimal), new ScalarRegistrationOptions
         {
             Moniker = "number",
             Title = LocalizedString.Create(

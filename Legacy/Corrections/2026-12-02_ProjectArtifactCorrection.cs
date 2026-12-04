@@ -183,7 +183,7 @@ namespace Kafe.Legacy.Corrections
 
             if (project.ReleasedOn is { } releasedOn && releasedOn != default)
             {
-                AddProperty(LegacyBlueprintsCorrection.ReleasedOnProp, project.ReleasedOn);
+                AddProperty(LegacyBlueprintsCorrection.ReleasedOnProp, releasedOn);
             }
         }
 

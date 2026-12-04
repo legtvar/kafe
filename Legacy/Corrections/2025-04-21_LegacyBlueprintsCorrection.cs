@@ -77,6 +77,10 @@ Review:
 /// <summary>
 /// Inserts legacy blueprints for WMA films and festival films.
 /// </summary>
+///
+/// <remarks>
+/// Assumes the DB is small enough that all project groups can be pulled into memory.
+/// </remarks>
 [AutoCorrection("2025-04-21")]
 public class LegacyBlueprintsCorrection(
     ILogger<LegacyBlueprintsCorrection> logger,

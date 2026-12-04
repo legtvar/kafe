@@ -38,10 +38,10 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                     info.FileExtension
                 );
             },
-            getConversionId: (source, variant) => db.Query<VideoConversionInfo>()
+            getConversionId: async (source, variant) => (Hrib?)await db.Query<VideoConversionInfo>()
                 .Where(c => c.VideoId == source.Id && c.Variant == variant && c.IsCompleted)
                 .OrderByDescending(c => c.CreatedAt)
-                .Select(c => (Hrib)c.Id)
+                .Select(c => c.Id)
                 .FirstOrDefaultAsync(),
             logger: logger
         );

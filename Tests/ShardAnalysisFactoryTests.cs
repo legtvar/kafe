@@ -55,6 +55,42 @@ public sealed class ShardAnalysisFactoryTests
         AssertFailure(result.Diagnostic, typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
     }
 
+    [Fact]
+    public async Task ShardAnalysisFactory_NoRegisteredAnalyzers_ReturnsNoAnalysisAvailable()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var factory = CreateFactory(provider, []);
+
+        var result = await factory.Analyze(
+            typeof(MediaInfo),
+            new Uri("temp:///sample.ogg"),
+            "application/ogg",
+            "sample.ogg",
+            TestContext.Current.CancellationToken);
+
+        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(result.Diagnostic.Payload);
+        Assert.Equal(typeof(MediaInfo), diagnostic.ShardType);
+        Assert.Null(diagnostic.AnalyzerType);
+    }
+
+    [Fact]
+    public async Task ShardAnalysisFactory_EmptyAnalyzerResult_ReportsNoAnalysisAvailable()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var factory = CreateFactory(provider, [typeof(EmptyAnalyzer)]);
+
+        var result = await factory.Analyze(
+            typeof(MediaInfo),
+            new Uri("temp:///sample.ogg"),
+            "application/ogg",
+            "sample.ogg",
+            TestContext.Current.CancellationToken);
+
+        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(result.Diagnostic.Payload);
+        Assert.Equal(typeof(MediaInfo), diagnostic.ShardType);
+        Assert.Equal(typeof(EmptyAnalyzer), diagnostic.AnalyzerType);
+    }
+
     private static ShardAnalysisFactory CreateFactory(
         IServiceProvider provider,
         ImmutableArray<Type> analyzerTypes)
@@ -118,6 +154,16 @@ public sealed class ShardAnalysisFactoryTests
         {
             return ValueTask.FromResult(Err.Fail<ShardAnalysis>(
                 new MediaAnalysisFailedDiagnostic(ErrorMessage)));
+        }
+    }
+
+    private sealed class EmptyAnalyzer : IShardAnalyzer
+    {
+        public ValueTask<Err<ShardAnalysis>> Analyze(
+            ShardAnalyzerContext context,
+            CancellationToken token = default)
+        {
+            return ValueTask.FromResult(new Err<ShardAnalysis>());
         }
     }
 

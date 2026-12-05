@@ -30,6 +30,11 @@ public class ShardAnalysisFactory(
             MimeType: mimeType,
             FileName: fileName
         );
+        if (shardTypeMetadata.AnalyzerTypes.IsDefaultOrEmpty)
+        {
+            return Err.Fail<ShardAnalysis>(new NoAnalysisAvailableDiagnostic(shardType, AnalyzerType: null));
+        }
+
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         foreach (var analyzerType in shardTypeMetadata.AnalyzerTypes)
         {
@@ -53,6 +58,14 @@ public class ShardAnalysisFactory(
             }
 
             var result = analysis.Value;
+            if (!analysis.Diagnostic.IsValid && result.Payload is null)
+            {
+                diagnostics.Add(new Diagnostic(
+                    new NoAnalysisAvailableDiagnostic(shardType, analyzerType),
+                    severityOverride: DiagnosticSeverity.Error));
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(result.ShardAnalyzerName))
             {
                 result.ShardAnalyzerName = analyzerType.FullName;
@@ -83,9 +96,6 @@ public class ShardAnalysisFactory(
 
         return diagnostics.Count > 0
             ? new Err<ShardAnalysis>(Diagnostic.Aggregate(diagnostics.ToImmutable()))
-            : Err.Fail<ShardAnalysis>(new ShardAnalysisFailedDiagnostic(
-                ShardType: shardType,
-                AnalyzerType: null,
-                new Diagnostic(new GenericErrorDiagnostic())));
+            : Err.Fail<ShardAnalysis>(new NoAnalysisAvailableDiagnostic(shardType, AnalyzerType: null));
     }
 }

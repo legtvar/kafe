@@ -5,7 +5,7 @@ namespace Kafe.Diagnostics;
 [StaticKafeType]
 public record ShardAnalysisFailedDiagnostic(
     Type ShardType,
-    Type AnalyzerType,
+    Type? AnalyzerType,
     Diagnostic Inner
 ) : IDiagnosticPayload
 {

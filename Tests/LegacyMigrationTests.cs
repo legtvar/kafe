@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
+using JasperFx.Events.Projections;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
@@ -12,7 +13,9 @@ using Kafe.Legacy;
 using Kafe.Legacy.Corrections;
 using Kafe.Media;
 using Marten;
+using Marten.Events.Daemon;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using LegacyMediaInfo = Kafe.Media.Deprecated.MediaInfo;
@@ -87,6 +90,12 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await SeedProject(projectId);
         await SeedArtifact(projectId, artifactId, blueprintSlot: null);
         await SeedVideoShard(shardId, artifactId, includeVariant: false);
+        await using (var read = Store.QuerySession())
+        {
+            var shard = await read.LoadAsync<ShardInfo>(shardId);
+            Assert.NotNull(shard);
+            Assert.True(shard.Payload.IsValid);
+        }
 
         await ApplyProjectArtifactCorrection();
 
@@ -124,6 +133,16 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
+        await RebuildAllProjections();
+        await using (var read = Store.QuerySession())
+        {
+            var firstModel = await read.LoadAsync<ShardInfo>(shardId);
+            var secondModel = await read.LoadAsync<ShardInfo>(secondModelShardId);
+            Assert.NotNull(firstModel);
+            Assert.NotNull(secondModel);
+            Assert.True(firstModel.Payload.IsValid);
+            Assert.True(secondModel.Payload.IsValid);
+        }
         await ApplyProjectArtifactCorrection();
 
         var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId);
@@ -270,6 +289,42 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             }
 
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // NB: Marten does not use upcasters when STORING new events, which means that in the case above, the ShardInfo
+        //     projection is not not triggered and fails later on when a valid ShardInfoChanged is appended. To avoid
+        //     that we just rebuild everything. It's a bit wasteful but it's fine since in these tests there's barely
+        //     anything in the DB.
+        await RebuildAllProjections();
+    }
+
+    private async Task RebuildAllProjections()
+    {
+        var coordinator = ProjectionCoordinator
+            ?? throw new InvalidOperationException("The projection coordinator is not available.");
+        await coordinator.PauseAsync();
+        try
+        {
+            var logger = Host.Server.Services.GetRequiredService<ILogger<LegacyMigrationTests>>();
+            using var daemon = await Store.BuildProjectionDaemonAsync(logger: logger);
+            var projections = ((DocumentStore)Store).Options.Projections.All
+                .Where(p => p.Lifecycle != ProjectionLifecycle.Live)
+                .Select(p => p.Name)
+                .Distinct()
+                .Order()
+                .ToArray();
+            foreach (var projection in projections)
+            {
+                await daemon.RebuildProjectionAsync(
+                    projection,
+                    TimeSpan.FromMinutes(30),
+                    TestContext.Current.CancellationToken
+                );
+            }
+        }
+        finally
+        {
+            await coordinator.ResumeAsync();
         }
     }
 

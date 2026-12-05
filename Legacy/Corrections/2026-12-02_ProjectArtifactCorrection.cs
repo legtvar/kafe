@@ -48,6 +48,7 @@ namespace Kafe.Legacy.Corrections
                 .ToImmutableDictionary(g => g.Key, g => (IReadOnlyList<LegacyShardInfoBase>)g.ToArray());
             var linkedSubtitleCount = 0;
             var archivedArtifactsCount = 0;
+            var projectArtifactAssignments = new List<(LegacyProjectInfo Project, Hrib ArtifactId)>();
             foreach (var project in projects.Values)
             {
                 var artifactId = GetMainArtifactId(project, shardsByArtifactId);
@@ -81,10 +82,7 @@ namespace Kafe.Legacy.Corrections
                     );
                 }
 
-                db.Events.KafeAppend(
-                    project.Id,
-                    new ProjectArtifactSet(project.Id, artifactId.ToString())
-                );
+                projectArtifactAssignments.Add((project, artifactId));
 
                 if (properties.Count > 0)
                 {
@@ -97,6 +95,18 @@ namespace Kafe.Legacy.Corrections
                         propertySetters
                     ));
                 }
+
+            }
+
+            // New main artifacts must exist before permission processing sees their project assignments.
+            await db.SaveChangesAsync(ct);
+
+            foreach (var (project, artifactId) in projectArtifactAssignments)
+            {
+                db.Events.KafeAppend(
+                    project.Id,
+                    new ProjectArtifactSet(project.Id, artifactId.ToString())
+                );
 
                 // NB: archive all of the project's artifacts (other than the main one)
                 foreach (var archivedArtifact in project.Artifacts.Where(a => a.Id != artifactId))

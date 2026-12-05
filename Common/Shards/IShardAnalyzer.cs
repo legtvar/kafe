@@ -6,5 +6,5 @@ namespace Kafe;
 
 public interface IShardAnalyzer
 {
-    ValueTask<ShardAnalysis> Analyze(ShardAnalyzerContext context, CancellationToken token = default);
+    ValueTask<Err<ShardAnalysis>> Analyze(ShardAnalyzerContext context, CancellationToken token = default);
 }

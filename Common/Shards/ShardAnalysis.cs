@@ -1,27 +1,12 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Kafe;
 
 public record struct ShardAnalysis
 {
-    public static readonly ShardAnalysis Invalid = new()
-    {
-        IsSuccessful = false
-    };
-
     public ShardAnalysis(object payload, string? fileExtension)
     {
-        IsSuccessful = true;
         Payload = payload;
         FileExtension = fileExtension;
     }
-
-    /// <summary>
-    /// Whether or not the provided data could be analyzed as the required shard type.
-    /// If true, <see cref="Payload" /> contains appropriate metadata.
-    /// </summary>
-    [MemberNotNullWhen(true, nameof(Payload))]
-    public bool IsSuccessful { get; init; }
 
     /// <summary>
     /// File extension that will be used when saving the shard to the file system.

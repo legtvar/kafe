@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Data.Services;
+using Kafe.Media.Diagnostics;
 using Kafe.Media.Services;
 
 namespace Kafe.Media;
@@ -13,19 +14,27 @@ public class SubtitlesShardAnalyzer(
 ) : IShardAnalyzer
 {
 
-    public async ValueTask<ShardAnalysis> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
+    public async ValueTask<Err<ShardAnalysis>> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
     {
         var path = storageService.GetAbsolutePath(context.ShardUri);
         var mediaInfo = await mediaService.GetInfo(path, token);
+        if (mediaInfo.IsCorrupted)
+        {
+            return Err.Fail<ShardAnalysis>(new MediaAnalysisFailedDiagnostic(
+                mediaInfo.Error ?? "The media service did not provide an error message."
+            ));
+        }
 
         if (mediaInfo.SubtitleStreams.IsDefaultOrEmpty)
         {
-            throw new ArgumentException("The file contains no subtitle streams.");
+            return Err.Fail<ShardAnalysis>(
+                new SubtitlesAnalysisFailedDiagnostic("The file contains no subtitle streams."));
         }
 
         if (mediaInfo.SubtitleStreams.Length > 1)
         {
-            throw new ArgumentException("The file contains more than one subtitle stream.");
+            return Err.Fail<ShardAnalysis>(
+                new SubtitlesAnalysisFailedDiagnostic("The file contains more than one subtitle stream."));
         }
 
         var ssInfo = mediaInfo.SubtitleStreams.Single();
@@ -37,7 +46,7 @@ public class SubtitlesShardAnalyzer(
             Bitrate: ssInfo.Bitrate,
             IsCorrupted: mediaInfo.IsCorrupted);
 
-        return new(
+        return new ShardAnalysis(
             payload: info,
             fileExtension: mediaInfo.FileExtension
         );

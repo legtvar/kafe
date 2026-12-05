@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Kafe.Data.Options;
 using Kafe.Data.Services;
 using Kafe.Media;
+using Kafe.Media.Diagnostics;
 using Kafe.Media.Services;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -14,7 +15,7 @@ namespace Kafe.Tests;
 public sealed class MediaShardAnalyzerTests
 {
     [Fact]
-    public async Task MediaShardAnalyzer_UnsupportedBrowserMimeType_DelegatesAnalysisToMediaService()
+    public async Task MediaShardAnalyzer_ArbitraryBrowserMimeType_DelegatesAnalysisToMediaService()
     {
         using var fixture = new AnalyzerFixture();
         var mediaInfo = CreateOggMediaInfo();
@@ -25,25 +26,27 @@ public sealed class MediaShardAnalyzerTests
             CreateContext("application/ogg"),
             TestContext.Current.CancellationToken);
 
-        Assert.True(analysis.IsSuccessful);
-        Assert.Same(mediaInfo, analysis.Payload);
-        Assert.Equal(".ogg", analysis.FileExtension);
+        Assert.False(analysis.HasError);
+        Assert.Same(mediaInfo, analysis.Value.Payload);
+        Assert.Equal(".ogg", analysis.Value.FileExtension);
         Assert.Equal(fixture.ExpectedPath, mediaService.RequestedPath);
     }
 
     [Fact]
-    public async Task MediaShardAnalyzer_CorruptedMediaInfo_ReturnsUnsuccessfulAnalysis()
+    public async Task MediaShardAnalyzer_CorruptedMediaInfo_ReturnsOriginalErrorDiagnostic()
     {
         using var fixture = new AnalyzerFixture();
-        var mediaService = new FakeMediaService(MediaInfo.Invalid);
+        const string originalError = "The media stream could not be decoded.";
+        var mediaService = new FakeMediaService(MediaInfo.Invalid with { Error = originalError });
         var analyzer = new MediaShardAnalyzer(mediaService, fixture.StorageService);
 
         var analysis = await analyzer.Analyze(
             CreateContext("application/x-arbitrary-format"),
             TestContext.Current.CancellationToken);
 
-        Assert.False(analysis.IsSuccessful);
-        Assert.Null(analysis.Payload);
+        Assert.True(analysis.HasError);
+        var diagnostic = Assert.IsType<MediaAnalysisFailedDiagnostic>(analysis.Diagnostic.Payload);
+        Assert.Equal(originalError, diagnostic.ErrorMessage);
         Assert.Equal(fixture.ExpectedPath, mediaService.RequestedPath);
     }
 

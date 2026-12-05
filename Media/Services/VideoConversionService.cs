@@ -628,10 +628,9 @@ public class VideoConversionService(
             {
                 result = result.Combine(
                     Err.Fail(
-                        new ShardAnalysisFailedDiagnostic(typeof(MediaInfo))
-                        {
-                            Reason = mediaInfo.Error
-                        }
+                        new MediaAnalysisFailedDiagnostic(
+                            mediaInfo.Error ?? "The media service did not provide an error message."
+                        )
                     )
                 );
                 logger.LogError(

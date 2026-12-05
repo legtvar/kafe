@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Kafe.Api.Transfer;
+using Kafe.Data.Services;
 using Kafe.Legacy.Corrections;
 using Alba;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +59,33 @@ public class BtsPhotoUploadTests(ApiFixture fixture, ITestOutputHelper testOutpu
         var returnedArtifactId = (await artifactResponse.ReadAsTextAsync()).Trim().Trim('"');
         Assert.False(string.IsNullOrWhiteSpace(returnedArtifactId));
         Assert.NotEqual(projectId, returnedArtifactId);
+
+        // The legacy festival blueprint requires metadata that the old project-creation endpoint
+        // does not accept. Complete it before exercising the BTS upload flow.
+        await using (var scope = Host.Server.Services.CreateAsyncScope())
+        {
+            var artifacts = scope.ServiceProvider.GetRequiredService<ArtifactService>();
+            var objectFactory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+            var artifact = await artifacts.Load(returnedArtifactId, TestContext.Current.CancellationToken);
+            Assert.False(artifact.HasError);
+            var updatedProperties = artifact.Value.Properties
+                .SetItem(
+                    LegacyBlueprintsCorrection.LicensesProp,
+                    objectFactory.Wrap(ImmutableArray<ShardReference>.Empty))
+                .SetItem(
+                    LegacyBlueprintsCorrection.ReleasedOnProp,
+                    objectFactory.Wrap(DateTimeOffset.UtcNow))
+                .SetItem(
+                    LegacyBlueprintsCorrection.AiUsageDeclarationProp,
+                    objectFactory.Wrap("Not used"))
+                .SetItem(
+                    LegacyBlueprintsCorrection.HearAboutUsProp,
+                    objectFactory.Wrap("Test"));
+            var result = await artifacts.Upsert(
+                artifact.Value with { Properties = updatedProperties },
+                TestContext.Current.CancellationToken);
+            Assert.False(result.HasError);
+        }
 
         var firstShardId = await UploadPhoto(returnedArtifactId, "bts-first.png");
         var secondShardId = await UploadPhoto(returnedArtifactId, "bts-second.png");

@@ -628,9 +628,7 @@ public class VideoConversionService(
             {
                 result = result.Combine(
                     Err.Fail(
-                        new MediaAnalysisFailedDiagnostic(
-                            mediaInfo.Error ?? "The media service did not provide an error message."
-                        )
+                        new MediaAnalysisFailedDiagnostic(mediaInfo.Error)
                     )
                 );
                 logger.LogError(

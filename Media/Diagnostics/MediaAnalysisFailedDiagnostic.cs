@@ -2,7 +2,7 @@ namespace Kafe.Media.Diagnostics;
 
 [StaticKafeType]
 public sealed record MediaAnalysisFailedDiagnostic(
-    string ErrorMessage
+    string? ErrorMessage
 ) : IDiagnosticPayload
 {
     public static string Moniker => "media-analysis-failed";
@@ -15,7 +15,7 @@ public sealed record MediaAnalysisFailedDiagnostic(
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
-        (Const.InvariantCulture, "Media analysis failed: {ErrorMessage}"),
-        (Const.CzechCulture, "Analýza média selhala: {ErrorMessage}")
+        (Const.InvariantCulture, "Media analysis failed{ErrorMessage:: {ErrorMessage}|}"),
+        (Const.CzechCulture, "Analýza média selhala{ErrorMessage:: {ErrorMessage}|}")
     );
 }

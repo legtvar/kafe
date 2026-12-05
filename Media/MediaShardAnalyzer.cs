@@ -17,9 +17,7 @@ public class MediaShardAnalyzer(
         var mediaInfo = await mediaService.GetInfo(shardPath, token);
         if (mediaInfo.IsCorrupted)
         {
-            return Err.Fail<ShardAnalysis>(new MediaAnalysisFailedDiagnostic(
-                mediaInfo.Error ?? "The media service did not provide an error message."
-            ));
+            return Err.Fail<ShardAnalysis>(new MediaAnalysisFailedDiagnostic(mediaInfo.Error));
         }
 
         return new ShardAnalysis(

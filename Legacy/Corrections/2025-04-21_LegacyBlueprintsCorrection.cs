@@ -490,7 +490,7 @@ namespace Kafe.Legacy.Corrections
                                 [global::Kafe.Media.MediaMod.Types.Shard.Media]
                             ),
                             new ShardMimeTypeRequirement(
-                                Include: ["video/mp4", "video/x-matroska"],
+                                Include: ["video/mp4", "video/matroska", "video/x-matroska"],
                                 Exclude: []
                             ),
                             new ShardFileLengthRequirement(
@@ -548,7 +548,7 @@ namespace Kafe.Legacy.Corrections
                                 [global::Kafe.Media.MediaMod.Types.Shard.Media]
                             ),
                             new ShardMimeTypeRequirement(
-                                Include: ["video/mp4", "video/x-matroska"],
+                                Include: ["video/mp4", "video/matroska", "video/x-matroska"],
                                 Exclude: []
                             ),
                             new ShardFileLengthRequirement(

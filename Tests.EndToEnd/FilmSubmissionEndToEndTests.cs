@@ -421,7 +421,7 @@ public sealed class FilmSubmissionEndToEndTests(EndToEndFixture fixture)
             response.Request.Method == "POST" && new Uri(response.Url).AbsolutePath == "/api/v1/shard");
         var mimeType = Path.GetExtension(fileName) switch
         {
-            ".mkv" => "video/x-matroska",
+            ".mkv" => "video/matroska",
             ".mov" => "video/quicktime",
             _ => "video/mp4"
         };

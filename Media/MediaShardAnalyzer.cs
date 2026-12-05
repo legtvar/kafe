@@ -14,6 +14,7 @@ public class MediaShardAnalyzer(
     public async ValueTask<ShardAnalysis> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
     {
         if (context.MimeType != Const.MatroskaMimeType
+            && context.MimeType != Const.XMatroskaMimeType
             && context.MimeType != Const.Mp4MimeType
             && context.MimeType != Const.MovMimeType)
         {
@@ -24,7 +25,7 @@ public class MediaShardAnalyzer(
 
         var originalFileExtension = context.MimeType switch
         {
-            Const.MatroskaMimeType => Const.MatroskaFileExtension,
+            Const.MatroskaMimeType or Const.XMatroskaMimeType => Const.MatroskaFileExtension,
             Const.Mp4MimeType => Const.Mp4FileExtension,
             Const.MovMimeType => Const.MovFileExtension,
             _ => throw new ArgumentException($"Unsupported video MIME type '{context.MimeType}'.")

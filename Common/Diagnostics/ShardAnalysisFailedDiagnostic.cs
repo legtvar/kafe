@@ -4,7 +4,9 @@ namespace Kafe.Diagnostics;
 
 [StaticKafeType]
 public record ShardAnalysisFailedDiagnostic(
-    Type ShardType
+    Type ShardType,
+    Type AnalyzerType,
+    Diagnostic Inner
 ) : IDiagnosticPayload
 {
     public static string Moniker => "shard-analysis-failed";
@@ -18,9 +20,7 @@ public record ShardAnalysisFailedDiagnostic(
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "The provided data cannot be analyzed as {ShardType:H}. "
-            + "Is the file correct and uncorrupted?"),
-        (Const.CzechCulture, "{ShardType:H} se nepodařilo zanalyzovat. Je soubor správný a nepoškozený?")
+            + "Could the file be corrupted?"),
+        (Const.CzechCulture, "{ShardType:H} se nepodařilo zanalyzovat. Je možné, že je soubor poškozený?")
     );
-
-    public string? Reason { get; init; }
 }

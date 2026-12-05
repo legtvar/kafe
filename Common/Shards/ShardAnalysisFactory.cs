@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Immutable;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kafe.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafe;
@@ -10,7 +13,7 @@ public class ShardAnalysisFactory(
     IServiceProvider serviceProvider
 )
 {
-    public async ValueTask<ShardAnalysis> Analyze(
+    public async ValueTask<Err<ShardAnalysis>> Analyze(
         Type shardType,
         Uri shardUri,
         string? mimeType,
@@ -27,6 +30,7 @@ public class ShardAnalysisFactory(
             MimeType: mimeType,
             FileName: fileName
         );
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         foreach (var analyzerType in shardTypeMetadata.AnalyzerTypes)
         {
             var analyzer = serviceProvider.GetService(analyzerType)
@@ -40,27 +44,48 @@ public class ShardAnalysisFactory(
             }
 
             var analysis = await shardAnalyzer.Analyze(analysisContext, ct);
-            if (analysis.IsSuccessful)
+            if (analysis.HasError)
             {
-                if (string.IsNullOrWhiteSpace(analysis.ShardAnalyzerName))
-                {
-                    analysis.ShardAnalyzerName = analyzerType.FullName;
-                }
-
-                if (analysis.Payload.GetType() != typeMetadata.DotnetType)
-                {
-                    throw new InvalidOperationException(
-                        $"The '{analyzer.GetType().FullName}' analyzer"
-                        + $" produced a shard of type '{analysis.Payload.GetType().FullName}' "
-                        + $"but '{typeMetadata.DotnetType.FullName}' was required. "
-                        + "The shard type's analyzers are likely misconfigured."
-                    );
-                }
-
-                return analysis;
+                diagnostics.Add(new Diagnostic(
+                    new ShardAnalysisFailedDiagnostic(shardType, analyzerType, analysis.Diagnostic),
+                    severityOverride: DiagnosticSeverity.Error));
+                continue;
             }
+
+            var result = analysis.Value;
+            if (string.IsNullOrWhiteSpace(result.ShardAnalyzerName))
+            {
+                result.ShardAnalyzerName = analyzerType.FullName;
+            }
+
+            if (result.Payload?.GetType() != typeMetadata.DotnetType)
+            {
+                throw new InvalidOperationException(
+                    $"The '{analyzer.GetType().FullName}' analyzer"
+                    + $" produced a shard of type '{result.Payload?.GetType().FullName}' "
+                    + $"but '{typeMetadata.DotnetType.FullName}' was required. "
+                    + "The shard type's analyzers are likely misconfigured."
+                );
+            }
+
+            if (diagnostics.Count > 0)
+            {
+                return new Err<ShardAnalysis>(
+                    result,
+                    Diagnostic.Aggregate(diagnostics.Select(d => d with
+                    {
+                        Severity = DiagnosticSeverity.Warning
+                    }).ToImmutableArray()));
+            }
+
+            return result;
         }
 
-        return ShardAnalysis.Invalid;
+        return diagnostics.Count > 0
+            ? new Err<ShardAnalysis>(Diagnostic.Aggregate(diagnostics.ToImmutable()))
+            : Err.Fail<ShardAnalysis>(new ShardAnalysisFailedDiagnostic(
+                ShardType: shardType,
+                AnalyzerType: null,
+                new Diagnostic(new GenericErrorDiagnostic())));
     }
 }

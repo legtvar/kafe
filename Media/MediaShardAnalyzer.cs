@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Data.Services;
+using Kafe.Media.Diagnostics;
 using Kafe.Media.Services;
 
 namespace Kafe.Media;
@@ -10,13 +11,15 @@ public class MediaShardAnalyzer(
     StorageService storageService
 ) : IShardAnalyzer
 {
-    public async ValueTask<ShardAnalysis> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
+    public async ValueTask<Err<ShardAnalysis>> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
     {
         var shardPath = storageService.GetAbsolutePath(context.ShardUri);
         var mediaInfo = await mediaService.GetInfo(shardPath, token);
         if (mediaInfo.IsCorrupted)
         {
-            return ShardAnalysis.Invalid;
+            return Err.Fail<ShardAnalysis>(new MediaAnalysisFailedDiagnostic(
+                mediaInfo.Error ?? "The media service did not provide an error message."
+            ));
         }
 
         return new ShardAnalysis(

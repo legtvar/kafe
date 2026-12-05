@@ -71,10 +71,10 @@ public class ShardService(
         }
 
         var analysis = await analysisFactory.Analyze(shardType, tmpUri.Value, mimeType, fileName, token);
-        if (!analysis.IsSuccessful)
+        if (analysis.HasError)
         {
             storageService.DeleteTemporaryShard(shardId, token);
-            return Err.Fail(new ShardAnalysisFailedDiagnostic(shardType));
+            return analysis.Diagnostic;
         }
 
         var created = new ShardCreated(
@@ -82,8 +82,8 @@ public class ShardService(
             FileName: fileName ?? $"{shardId}{fileExtension}",
             CreationMethod: CreationMethod.Api,
             FileLength: stream.Length,
-            MimeType: analysis.MimeType ?? mimeType,
-            Payload: kafeObjectFactory.Wrap(analysis.Payload)
+            MimeType: analysis.Value.MimeType ?? mimeType,
+            Payload: kafeObjectFactory.Wrap(analysis.Value.Payload!)
         );
 
         db.Events.KafeStartStream<ShardInfo>(created.ShardId, created);
@@ -91,7 +91,7 @@ public class ShardService(
         var moveErr = storageService.MoveTemporaryToArchive(
             tmpShardId: shardId,
             shardType: shardType,
-            fileExtension: analysis.FileExtension ?? fileExtension
+            fileExtension: analysis.Value.FileExtension ?? fileExtension
         );
         if (moveErr.HasError)
         {

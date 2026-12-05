@@ -72,7 +72,9 @@ public sealed class CorrectionListenerTests(ApiFixture fixture, ITestOutputHelpe
         Assert.Equal(2, listener.CommitCount);
         Assert.Equal(2, listener.CommittedEvents.Length);
         await using var verification = Store.QuerySession();
-        var correction = await verification.LoadAsync<EventCorrectionInfo>("listener-test-1");
+        var correction = await verification.LoadAsync<EventCorrectionInfo>(
+            "listener-test-1",
+            TestContext.Current.CancellationToken);
         Assert.NotNull(correction);
         Assert.True(expectedEventIds.SetEquals(correction.AppendedEvents));
     }
@@ -96,7 +98,9 @@ public sealed class CorrectionListenerTests(ApiFixture fixture, ITestOutputHelpe
 
         var archived = Assert.Single(listener.CommittedEvents, e => e.EventTypeName == "artifact_archived");
         Assert.Equal(2, archived.Version);
-        var state = await db.Events.FetchStreamStateAsync(artifactId);
+        var state = await db.Events.FetchStreamStateAsync(
+            artifactId,
+            TestContext.Current.CancellationToken);
         Assert.True(state?.IsArchived);
     }
 

@@ -5,8 +5,8 @@ namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(ShardFileLengthRequirementHandler))]
 public record ShardFileLengthRequirement(
-    int? Min,
-    int? Max
+    long? Min,
+    long? Max
 ) : IRequirement
 {
     public static string Moniker => "shard-file-length";

@@ -1,4 +1,3 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Data.Services;
@@ -13,30 +12,16 @@ public class MediaShardAnalyzer(
 {
     public async ValueTask<ShardAnalysis> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
     {
-        if (context.MimeType != Const.MatroskaMimeType
-            && context.MimeType != Const.XMatroskaMimeType
-            && context.MimeType != Const.Mp4MimeType
-            && context.MimeType != Const.MovMimeType)
-        {
-            throw new ArgumentException(
-                $"Only '{Const.MatroskaMimeType}', '{Const.Mp4MimeType}', and '{Const.MovMimeType}' video container "
-                + "formats are supported.");
-        }
-
-        var originalFileExtension = context.MimeType switch
-        {
-            Const.MatroskaMimeType or Const.XMatroskaMimeType => Const.MatroskaFileExtension,
-            Const.Mp4MimeType => Const.Mp4FileExtension,
-            Const.MovMimeType => Const.MovFileExtension,
-            _ => throw new ArgumentException($"Unsupported video MIME type '{context.MimeType}'.")
-        };
-
         var shardPath = storageService.GetAbsolutePath(context.ShardUri);
         var mediaInfo = await mediaService.GetInfo(shardPath, token);
+        if (mediaInfo.IsCorrupted)
+        {
+            return ShardAnalysis.Invalid;
+        }
 
-        return new(
+        return new ShardAnalysis(
             payload: mediaInfo,
-            fileExtension: originalFileExtension
+            fileExtension: mediaInfo.FileExtension
         );
     }
 }

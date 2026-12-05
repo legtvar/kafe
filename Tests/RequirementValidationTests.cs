@@ -56,7 +56,7 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
-    public async Task ShardRequirement_ArrayWithMixedPayloads_ValidatesEachElement()
+    public async Task ShardRequirement_ShardReferenceArray_ReportsIncompatibility()
     {
         using var provider = CreateProvider(out var shards);
         var factory = provider.GetRequiredService<KafeObjectFactory>();
@@ -69,7 +69,7 @@ public sealed class RequirementValidationTests
 
         var diagnostics = await Validate(provider, requirement, target);
 
-        Assert.IsType<ShardMimeTypeNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.IsType<IncompatibleRequirementDiagnostic>(Assert.Single(diagnostics).Payload);
     }
 
     [Fact]
@@ -211,6 +211,26 @@ public sealed class RequirementValidationTests
         var diagnostics = await Validate(provider, new AuthorReferenceNameOrIdRequirement(), target);
 
         Assert.IsType<MissingAuthorNameOrIdDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task FestivalFilmRequirement_EmptyShardArray_ReportsIncompatibility()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray<ShardReference>.Empty);
+        var requirements = LegacyBlueprintsCorrection.GetFestivalProjectBlueprint(factory)
+            .Properties[LegacyBlueprintsCorrection.FilmProp]
+            .Requirements;
+        var diagnostics = new List<Diagnostic>();
+
+        foreach (var requirement in requirements)
+        {
+            diagnostics.AddRange(await Validate(provider, (IRequirement)requirement.Value, target));
+        }
+
+        Assert.Contains(diagnostics, d => d.Payload is IncompatibleRequirementDiagnostic);
+        Assert.DoesNotContain(diagnostics, d => d.Payload is InvalidArrayLengthDiagnostic);
     }
 
     [Fact]

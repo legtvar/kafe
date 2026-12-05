@@ -203,25 +203,25 @@ namespace Kafe.Legacy.Corrections
                     [BlendProp] = CreateMateShardProperty(
                         kof,
                         ("3D Model", "3D model", "3D model"),
-                        global::Kafe.Mate.MateMod.Types.Shard.Blend,
+                        Mate.MateMod.Types.Shard.Blend,
                         minimumCount: 1
                     ),
                     [RenderedImagesProp] = CreateMateShardProperty(
                         kof,
                         ("Rendered images", "Vyrenderované obrázky", "Vyrenderované obrázky"),
-                        global::Kafe.Media.MediaMod.Types.Shard.Image,
+                        MediaMod.Types.Shard.Image,
                         minimumCount: 1
                     ),
                     [RenderedAnimationsProp] = CreateMateShardProperty(
                         kof,
                         ("Rendered animations", "Vyrenderované animace", "Vyrenderované animácie"),
-                        global::Kafe.Media.MediaMod.Types.Shard.Media,
+                        MediaMod.Types.Shard.Media,
                         minimumCount: 0
                     ),
                     [TexturesProp] = CreateMateShardProperty(
                         kof,
                         ("Textures and other images", "Textury a ostatní obrázky", "Textúry a ostatné obrázky"),
-                        global::Kafe.Media.MediaMod.Types.Shard.Image,
+                        MediaMod.Types.Shard.Image,
                         minimumCount: 0
                     )
                 }.ToImmutableDictionary()
@@ -317,7 +317,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                                 Exclude: []
                             )
                         )]
@@ -329,7 +329,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                                 Exclude: []
                             )
                         )]
@@ -341,12 +341,12 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                                 Exclude: []
                             ),
                             new AllRequirement(
                                 Requirements: [..kof.WrapMany(
-                                    new ShardPayloadTypeRequirement([global::Kafe.Media.MediaMod.Types.Shard.Media])
+                                    new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
                                 )]
                             )
                         )]
@@ -463,7 +463,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                                 Exclude: []
                             )
                         )]
@@ -475,7 +475,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
                                 Exclude: []
                             )
                         )]
@@ -487,7 +487,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new ShardPayloadTypeRequirement(
-                                [global::Kafe.Media.MediaMod.Types.Shard.Media]
+                                [MediaMod.Types.Shard.Media]
                             ),
                             new ShardMimeTypeRequirement(
                                 Include: ["video/mp4", "video/matroska", "video/x-matroska"],
@@ -545,7 +545,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new ShardPayloadTypeRequirement(
-                                [global::Kafe.Media.MediaMod.Types.Shard.Media]
+                                [MediaMod.Types.Shard.Media]
                             ),
                             new ShardMimeTypeRequirement(
                                 Include: ["video/mp4", "video/matroska", "video/x-matroska"],
@@ -598,7 +598,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                                 Exclude: []
                             ),
                             new ArrayLengthRequirement(
@@ -608,7 +608,7 @@ namespace Kafe.Legacy.Corrections
                             new AllRequirement(
                                 Requirements: [..kof.WrapMany(
                                     new ShardPayloadTypeRequirement(
-                                        [global::Kafe.Media.MediaMod.Types.Shard.Image]
+                                        [MediaMod.Types.Shard.Image]
                                     ),
                                     new ShardMimeTypeRequirement(
                                         Include: ["image/jpeg", "image/png"],
@@ -627,7 +627,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                                 Exclude: []
                             ),
                             new ArrayLengthRequirement(
@@ -637,7 +637,7 @@ namespace Kafe.Legacy.Corrections
                             new AllRequirement(
                                 Requirements: [..kof.WrapMany(
                                     new ShardPayloadTypeRequirement(
-                                        [global::Kafe.Media.MediaMod.Types.Shard.Image]
+                                        [MediaMod.Types.Shard.Image]
                                     ),
                                     new ShardMimeTypeRequirement(
                                         Include: ["image/jpeg", "image/png"],
@@ -671,7 +671,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: [..kof.WrapMany(
                             new TypeRequirement(
-                                Include: [global::Kafe.CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
+                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
                                 Exclude: []
                             ),
                             new ArrayLengthRequirement(

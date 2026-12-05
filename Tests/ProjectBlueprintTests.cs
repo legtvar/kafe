@@ -1,3 +1,5 @@
+#pragma warning disable CS0618
+
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Services;

@@ -1,4 +1,4 @@
-#pragma warning disable 0618
+#pragma warning disable CS0618
 
 using System;
 using System.Collections.Generic;
@@ -63,9 +63,12 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
 
         await ApplyProjectArtifactCorrection();
 
-        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId);
-        Assert.Equal(artifactId, project?.ArtifactId);
-        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId);
+        var ct = TestContext.Current.CancellationToken;
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project);
+        Assert.NotNull(project.ArtifactId);
+        Assert.Equal(artifactId, project.ArtifactId);
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
         Assert.NotNull(artifact);
         Assert.True(artifact.GetProperty<bool>(
             LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp));
@@ -74,7 +77,9 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var reference = Assert.Single(filmRefs);
         Assert.Equal(shardId, reference.ShardId.ToString());
 
-        var shard = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(shardId);
+        var shard = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
+            shardId,
+            token: TestContext.Current.CancellationToken);
         Assert.NotNull(shard);
         Assert.Equal($"{artifactName}.avi", shard.FileName);
         Assert.NotEqual(default, shard.CreatedAt);
@@ -92,14 +97,16 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await SeedVideoShard(shardId, artifactId, includeVariant: false);
         await using (var read = Store.QuerySession())
         {
-            var shard = await read.LoadAsync<ShardInfo>(shardId);
+            var shard = await read.LoadAsync<ShardInfo>(shardId, TestContext.Current.CancellationToken);
             Assert.NotNull(shard);
             Assert.True(shard.Payload.IsValid);
         }
 
         await ApplyProjectArtifactCorrection();
 
-        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId);
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(
+            projectId,
+            token: TestContext.Current.CancellationToken);
         Assert.Equal(artifactId, project?.ArtifactId);
     }
 
@@ -136,8 +143,10 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await RebuildAllProjections();
         await using (var read = Store.QuerySession())
         {
-            var firstModel = await read.LoadAsync<ShardInfo>(shardId);
-            var secondModel = await read.LoadAsync<ShardInfo>(secondModelShardId);
+            var firstModel = await read.LoadAsync<ShardInfo>(shardId, TestContext.Current.CancellationToken);
+            var secondModel = await read.LoadAsync<ShardInfo>(
+                secondModelShardId,
+                TestContext.Current.CancellationToken);
             Assert.NotNull(firstModel);
             Assert.NotNull(secondModel);
             Assert.True(firstModel.Payload.IsValid);
@@ -145,9 +154,10 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         }
         await ApplyProjectArtifactCorrection();
 
-        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId);
+        var ct = TestContext.Current.CancellationToken;
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
         Assert.Equal(artifactId, project?.ArtifactId);
-        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId);
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
         Assert.NotNull(artifact);
         var modelReferences = Assert.IsType<ImmutableArray<ShardReference>>(
             artifact.Properties[LegacyBlueprintsCorrection.BlendProp].Value);
@@ -164,20 +174,24 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await SeedProject(projectId);
         await ApplyProjectArtifactCorrection();
 
-        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId);
-        Assert.Equal(
-            "D7EFDF16E42",
-            project?.ArtifactId
-        );
-        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId);
+        var ct = TestContext.Current.CancellationToken;
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project);
+        Assert.NotNull(project.ArtifactId);
+        Assert.Equal("D7EFDF16E42", project.ArtifactId);
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
         Assert.NotNull(artifact);
         Assert.Equal(Kafe.Const.UnnamedProjectName, artifact.Name);
 
         await using var db = Store.QuerySession();
         var creation = await db.Events.QueryAllRawEvents()
-            .SingleAsync(e => e.EventTypeName == "artifact_created" && e.StreamKey == project.ArtifactId);
+            .SingleAsync(
+                e => e.EventTypeName == "artifact_created" && e.StreamKey == project.ArtifactId,
+                TestContext.Current.CancellationToken);
         var assignment = await db.Events.QueryAllRawEvents()
-            .SingleAsync(e => e.EventTypeName == "project_artifact_set" && e.StreamKey == projectId);
+            .SingleAsync(
+                e => e.EventTypeName == "project_artifact_set" && e.StreamKey == projectId,
+                TestContext.Current.CancellationToken);
         Assert.True(creation.Sequence < assignment.Sequence);
     }
 
@@ -205,14 +219,17 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await correction.Apply(db, TestContext.Current.CancellationToken);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var source = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(shardId);
+        var source = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
+            shardId,
+            token: TestContext.Current.CancellationToken);
         Assert.NotNull(source);
         var variantLink = Assert.Single(source.Links);
         var linkPayload = Assert.IsType<VariantShardLink>(variantLink.Payload.Value);
         Assert.Equal("sd", linkPayload.Preset);
 
         var generated = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
-            variantLink.DestinationId);
+            variantLink.DestinationId,
+            token: TestContext.Current.CancellationToken);
         Assert.NotNull(generated);
         Assert.True(generated.Payload.IsValid);
         var generatedLink = Assert.Single(generated.Links);

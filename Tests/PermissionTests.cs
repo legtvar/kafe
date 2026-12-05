@@ -23,7 +23,9 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
         await WaitForProjections();
         await using var query = Store.QuerySession();
 
-        var systemPerms = await query.KafeLoadAsync<EntityPermissionInfo>(Hrib.System);
+        var systemPerms = await query.KafeLoadAsync<EntityPermissionInfo>(
+            Hrib.System,
+            TestContext.Current.CancellationToken);
         Assert.False(systemPerms.HasError);
         Assert.NotNull(systemPerms.Value);
     }
@@ -33,7 +35,9 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
     {
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var systemPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(Hrib.System)).Unwrap();
+        var systemPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            Hrib.System,
+            TestContext.Current.CancellationToken)).Unwrap();
         AssertAccountPermission(
             perms: systemPerms,
             accountHrib: TestSeedData.AdminHrib,
@@ -46,7 +50,8 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
     {
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var allPerms = query.Query<EntityPermissionInfo>().ToAsyncEnumerable();
+        var allPerms = query.Query<EntityPermissionInfo>()
+            .ToAsyncEnumerable(TestContext.Current.CancellationToken);
         await foreach (var perms in allPerms)
         {
             var expected = perms.Id == Hrib.System
@@ -82,23 +87,27 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                 ));
             // NB: For whatever reason Marten 7.28 would order the following appended event *before* the StartStream
             // ones above, thus this Save needs to happen here as well.
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             session.Events.Append(
                 TestSeedData.UserHrib,
                 new AccountRoleSet(TestSeedData.UserHrib, roleHrib));
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
 
         await using var query = Store.QuerySession();
 
-        var membersInfo = (await query.KafeLoadAsync<RoleMembersInfo>(roleHrib)).Unwrap();
+        var membersInfo = (await query.KafeLoadAsync<RoleMembersInfo>(
+            roleHrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.NotEmpty(membersInfo.MemberIds);
         Assert.Contains(TestSeedData.UserHrib, membersInfo.MemberIds);
 
-        var projectPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Project1Hrib)).Unwrap();
+        var projectPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Project1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
 
         // NB: Check the explicit role permission exists
         Assert.NotEmpty(projectPerms.RoleEntries);
@@ -128,17 +137,21 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                 TestSeedData.UserHrib,
                 new AccountRoleUnset(TestSeedData.UserHrib, roleHrib)
             );
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
 
         await using var query = Store.QuerySession();
 
-        var membersInfo = (await query.KafeLoadAsync<RoleMembersInfo>(roleHrib)).Unwrap();
+        var membersInfo = (await query.KafeLoadAsync<RoleMembersInfo>(
+            roleHrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.DoesNotContain(TestSeedData.UserHrib, membersInfo.MemberIds);
 
-        var projectPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Project1Hrib)).Unwrap();
+        var projectPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Project1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.DoesNotContain(TestSeedData.UserHrib, projectPerms.AccountEntries.Keys);
     }
 
@@ -237,12 +250,14 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                 aggregateType: aggregateType,
                 streamKey: hrib,
                 events: [createEvent]);
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(hrib)).Unwrap();
+        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         AssertAccountPermission(
             perms: perms,
             accountHrib: TestSeedData.AdminHrib,
@@ -267,7 +282,7 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                     null
                 )
             );
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             session.Events.Append(
                 TestSeedData.UserHrib,
@@ -276,12 +291,14 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                     testHrib,
                     Permission.Read
                 ));
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(testHrib)).Unwrap();
+        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            testHrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         AssertAccountPermission(
             perms: perms,
             accountHrib: TestSeedData.UserHrib,
@@ -309,12 +326,14 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                     TestSeedData.Project1Hrib,
                     TestSeedData.Artifact1Hrib)
             );
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Artifact1Hrib)).Unwrap();
+        var perms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Artifact1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
 
         Assert.Equal([TestSeedData.Project1Hrib], perms.GetParents());
         Assert.Equal(
@@ -348,7 +367,7 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                     CreationMethod.Manual,
                     LocalizedString.CreateInvariant("Replacement artifact"),
                     AddedOn: default));
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await using (var session = Store.LightweightSession())
@@ -356,12 +375,14 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
             session.Events.Append(
                 TestSeedData.Project1Hrib,
                 new ProjectArtifactSet(TestSeedData.Project1Hrib, replacementArtifactId));
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var previousPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Artifact1Hrib)).Unwrap();
+        var previousPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Artifact1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.Equal([], previousPerms.GetParents());
         Assert.Equal([Hrib.SystemValue, TestSeedData.Artifact1Hrib], previousPerms.GetGrantors());
         AssertAccountPermission(
@@ -370,7 +391,9 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
             permission: Permission.None
         );
 
-        var replacementPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(replacementArtifactId)).Unwrap();
+        var replacementPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            replacementArtifactId,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.Equal([TestSeedData.Project1Hrib], replacementPerms.GetParents());
         AssertAccountPermission(
             perms: replacementPerms,
@@ -392,16 +415,20 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                     TestSeedData.Org2Hrib
                 )
             );
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var groupPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Group1Hrib)).Unwrap();
+        var groupPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Group1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.Equal([TestSeedData.Org2Hrib], groupPerms.GetParents());
         Assert.Equal([TestSeedData.Org2Hrib, Hrib.SystemValue, TestSeedData.Group1Hrib], groupPerms.GetGrantors());
 
-        var projectPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Project1Hrib)).Unwrap();
+        var projectPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Project1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
     }
 
     [Fact]
@@ -416,18 +443,22 @@ public class PermissionTests(ApiFixture fixture, ITestOutputHelper testOutput) :
                     GlobalPermissions: Permission.Inspect
                 )
             );
-            await session.SaveChangesAsync();
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await WaitForProjections();
         await using var query = Store.QuerySession();
-        var groupPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Group1Hrib)).Unwrap();
+        var groupPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Group1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.Equal(Permission.Inspect, groupPerms.GlobalPermission.EffectivePermission);
         Assert.Single(groupPerms.GlobalPermission.Sources);
         Assert.True(groupPerms.GlobalPermission.Sources.ContainsKey(TestSeedData.Group1Hrib));
         Assert.Equal(Permission.Inspect, groupPerms.GlobalPermission.Sources[TestSeedData.Group1Hrib].Permission);
 
-        var projPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(TestSeedData.Project1Hrib)).Unwrap();
+        var projPerms = (await query.KafeLoadAsync<EntityPermissionInfo>(
+            TestSeedData.Project1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
         Assert.Equal(Permission.Inspect | Permission.Read, projPerms.GlobalPermission.EffectivePermission);
         Assert.True(projPerms.GlobalPermission.Sources.ContainsKey(TestSeedData.Group1Hrib));
         Assert.Equal(

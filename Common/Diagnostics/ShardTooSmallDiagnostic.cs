@@ -4,7 +4,7 @@ namespace Kafe.Diagnostics;
 public record ShardTooSmallDiagnostic(
     string ShardName,
     Hrib ShardId,
-    int MinLength,
+    long MinLength,
     string? Variant = null
 ) : IDiagnosticPayload
 {

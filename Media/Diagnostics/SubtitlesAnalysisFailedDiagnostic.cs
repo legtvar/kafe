@@ -2,7 +2,7 @@ namespace Kafe.Media.Diagnostics;
 
 [StaticKafeType]
 public sealed record SubtitlesAnalysisFailedDiagnostic(
-    string Reason
+    int StreamCount
 ) : IDiagnosticPayload
 {
     public static string Moniker => "subtitles-analysis-failed";
@@ -15,7 +15,13 @@ public sealed record SubtitlesAnalysisFailedDiagnostic(
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
-        (Const.InvariantCulture, "The subtitle file could not be analyzed. {Reason}"),
-        (Const.CzechCulture, "Soubor s titulky se nepodařilo analyzovat. {Reason}")
+        (
+            Const.InvariantCulture,
+            "Subtitle analysis requires exactly one subtitle stream, but {StreamCount} streams were found."
+        ),
+        (
+            Const.CzechCulture,
+            "Analýza titulků vyžaduje právě jeden titulkový proud, ale byly nalezeny {StreamCount} proudy."
+        )
     );
 }

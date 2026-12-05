@@ -20,21 +20,19 @@ public class SubtitlesShardAnalyzer(
         var mediaInfo = await mediaService.GetInfo(path, token);
         if (mediaInfo.IsCorrupted)
         {
-            return Err.Fail<ShardAnalysis>(new MediaAnalysisFailedDiagnostic(
-                mediaInfo.Error ?? "The media service did not provide an error message."
-            ));
+            return Err.Fail<ShardAnalysis>(new MediaAnalysisFailedDiagnostic(mediaInfo.Error));
         }
 
         if (mediaInfo.SubtitleStreams.IsDefaultOrEmpty)
         {
             return Err.Fail<ShardAnalysis>(
-                new SubtitlesAnalysisFailedDiagnostic("The file contains no subtitle streams."));
+                new SubtitlesAnalysisFailedDiagnostic(mediaInfo.SubtitleStreams.Length));
         }
 
         if (mediaInfo.SubtitleStreams.Length > 1)
         {
             return Err.Fail<ShardAnalysis>(
-                new SubtitlesAnalysisFailedDiagnostic("The file contains more than one subtitle stream."));
+                new SubtitlesAnalysisFailedDiagnostic(mediaInfo.SubtitleStreams.Length));
         }
 
         var ssInfo = mediaInfo.SubtitleStreams.Single();

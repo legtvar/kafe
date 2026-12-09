@@ -13,6 +13,7 @@ namespace Kafe;
 
 [JsonConverter(typeof(LocalizedStringJsonConverter))]
 [ModelBinder(BinderType = typeof(LocalizedStringBinder))]
+[StaticKafeType]
 public sealed partial class LocalizedString : IEquatable<LocalizedString>, IFormattable, IScalar
 {
     /// <summary>
@@ -35,6 +36,11 @@ public sealed partial class LocalizedString : IEquatable<LocalizedString>, IForm
     );
 
     public static string Moniker => "localized-string";
+
+    public static LocalizedString Title { get; } = LocalizedString.Create(
+        (Const.InvariantCulture, "Localized string"),
+        (Const.CzechCulture, "Lokalizovaný řetězec")
+    );
 
     private readonly ImmutableDictionary<string, string> data;
 

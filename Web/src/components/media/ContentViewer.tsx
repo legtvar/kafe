@@ -136,7 +136,7 @@ export function ContentViewer({
                             if (scripts.length > 0) setSuccess(true);
                         })
                     );
-                });
+                }, [generative.id]);
                 if (loading) return <VStack spacing={6}>
                                         <Text color="gray.500">{t('content.loading').toString()}</Text>
                                     </VStack>

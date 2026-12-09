@@ -6,12 +6,21 @@ using Kafe.Diagnostics;
 namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(ShardMimeTypeRequirementHandler))]
-public record ShardMimeTypeRequirement(
-    ImmutableArray<string> Include,
-    ImmutableArray<string> Exclude
-) : IRequirement
+public record ShardMimeTypeRequirement : IRequirement
 {
     public static string Moniker => "shard-mime-type";
+
+    public ShardMimeTypeRequirement(
+        ImmutableArray<string> include = default,
+        ImmutableArray<string> exclude = default
+    )
+    {
+        Include = include.IsDefaultOrEmpty ? [] : include;
+        Exclude = exclude.IsDefaultOrEmpty ? [] : exclude;
+    }
+
+    public ImmutableArray<string> Include { get; init; }
+    public ImmutableArray<string> Exclude { get; init; }
 }
 
 public class ShardMimeTypeRequirementHandler : ShardRequirementHandlerBase<ShardMimeTypeRequirement>

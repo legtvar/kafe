@@ -4,12 +4,21 @@ using System.Threading.Tasks;
 namespace Kafe.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(TypeRequirementHandler))]
-public record TypeRequirement(
-    ImmutableArray<KafeType> Include,
-    ImmutableArray<KafeType> Exclude
-) : IRequirement
+public record TypeRequirement : IRequirement
 {
     public static string Moniker => "type";
+
+    public TypeRequirement(
+        ImmutableArray<KafeType> include = default,
+        ImmutableArray<KafeType> exclude = default
+    )
+    {
+        Include = include.IsDefaultOrEmpty ? [] : include;
+        Exclude = exclude.IsDefaultOrEmpty ? [] : exclude;
+    }
+
+    public ImmutableArray<KafeType> Include { get; init; }
+    public ImmutableArray<KafeType> Exclude { get; init; }
 }
 
 public sealed class TypeRequirementHandler : RequirementHandlerBase<TypeRequirement>

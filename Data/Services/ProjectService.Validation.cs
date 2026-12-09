@@ -74,7 +74,7 @@ public partial class ProjectService
     public const string DramaturgyReviewStage = "dramaturgy-review";
     public const string PigeonsTestStage = "pigeons-test";
 
-    public const string LemmaCurrentFilmFestivalProjectGroupId = "SA42xo3cf9y";
+    public const string LemmaCurrentFilmFestivalProjectGroupId = "4qnZaiQiwZh";
     public static readonly HashSet<string> LemmaMandatoryCrewRoles = new(
         new[] { "director", "story", "screenwriter", "producer" }
     );

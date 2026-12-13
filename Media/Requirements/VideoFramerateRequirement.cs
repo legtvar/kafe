@@ -8,13 +8,24 @@ using Kafe.Media.Diagnostics;
 namespace Kafe.Media.Requirements;
 
 [StaticKafeType, RequirementHandler(typeof(VideoFramerateRequirementHandler))]
-public record VideoFramerateRequirement(
-    ImmutableArray<double> Include,
-    ImmutableArray<double> Exclude,
-    int? StreamIndex = null
-) : IRequirement
+public record VideoFramerateRequirement : IRequirement
 {
     public static string Moniker => "video-framerate";
+
+    public VideoFramerateRequirement(
+        ImmutableArray<double> include = default,
+        ImmutableArray<double> exclude = default,
+        int? streamIndex = null
+    )
+    {
+        Include = include.IsDefault ? [] : include;
+        Exclude = exclude.IsDefault ? [] : exclude;
+        StreamIndex = streamIndex;
+    }
+
+    public ImmutableArray<double> Include { get; }
+    public ImmutableArray<double> Exclude { get; }
+    public int? StreamIndex { get; }
 }
 
 public class VideoFramerateRequirementHandler : ShardRequirementHandlerBase<VideoFramerateRequirement>

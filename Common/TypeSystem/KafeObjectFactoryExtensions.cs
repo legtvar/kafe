@@ -22,7 +22,7 @@ public static class KafeObjectFactoryExtensions
 
         public ImmutableArray<KafeObject> WrapMany(params IEnumerable<object> values)
         {
-            return [.. values.Select(factory.Wrap)];
+            return ImmutableArray.CreateRange(values.Select(factory.Wrap));
         }
 
         public ImmutableDictionary<string, KafeObject> WrapProperties(

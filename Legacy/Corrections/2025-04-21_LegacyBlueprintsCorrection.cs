@@ -3,8 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FFMpegCore;
 using Kafe.Requirements;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
@@ -85,13 +87,17 @@ namespace Kafe.Legacy.Corrections
     [AutoCorrection("2025-04-21")]
     public class LegacyBlueprintsCorrection(
         ILogger<LegacyBlueprintsCorrection> logger,
-        KafeObjectFactory objectFactory
+        KafeObjectFactory kof
     ) : IEventCorrection
     {
         public static readonly Hrib WmaBlueprintId = Hrib.Parse("lgc-wma-prj");
-
-        public static readonly Hrib FestivalRegistrationBlueprintId = Hrib.Parse("lgc-bp-freg");
         public static readonly Hrib MateBlueprintId = Hrib.Parse("lgc-mate-bp");
+        public static readonly Hrib FfffimuBlueprint23Id = Hrib.Parse("lgc-fffi-23");
+        public static readonly Hrib FfffimuBlueprint24Id = Hrib.Parse("lgc-fffi-24");
+        public static readonly Hrib FfffimuBlueprint25Id = Hrib.Parse("lgc-fffi-25");
+        public static readonly Hrib FfffimuBlueprint26Id = Hrib.Parse("lgc-fffi-26");
+        public static readonly Hrib FfffimuBlueprint27Id = Hrib.Parse("lgc-fffi-27");
+        public const string FffimuGroupPrefixCs = "Filmový festival FI MU";
 
         // the old blueprint slots
         public const string FilmBlueprintSlot = "film";
@@ -138,28 +144,61 @@ namespace Kafe.Legacy.Corrections
 
             logger.LogInformation("{Count} projects found. Adding blueprints.", projectCount);
 
-            db.Store(GetWmaProjectBlueprint(objectFactory));
-            var festival = GetFestivalProjectBlueprint(objectFactory);
-            db.Store(festival);
-            var mate = GetMateProjectBlueprint(objectFactory);
-            db.Store(mate);
+            db.Store(GetWmaBlueprint(kof));
+            db.Store(GetFffimu23Blueprint(kof));
+            db.Store(GetFffimu24Blueprint(kof));
+            db.Store(GetFffimu25Blueprint(kof));
+            db.Store(GetFffimu26Blueprint(kof));
+            db.Store(GetFffimu27Blueprint(kof));
+            db.Store(GetMateBlueprint(kof));
 
+            var migratorGroupIds = (await db.Query<ProjectInfo>()
+                    .Where(p => p.CreationMethod == CreationMethod.Migrator)
+                    .Select(p => p.ProjectGroupId)
+                    .ToListAsync(ct))
+                .ToHashSet();
             var groups = await db.Query<ProjectGroupInfo>().ToListAsync(ct);
             foreach (var group in groups)
             {
-                if (group.BlueprintId is not null)
+                var groupName = ((LocalizedString)group.Name).ToString(Const.CzechCultureName);
+                Hrib blueprintId;
+                if (group.OrganizationId == "mate-fimuni")
+                {
+                    blueprintId = MateBlueprintId;
+                }
+                else if (group.CreationMethod == CreationMethod.Migrator || migratorGroupIds.Contains(group.Id))
+                {
+                    blueprintId = WmaBlueprintId;
+                }
+                else
+                {
+                    blueprintId = groupName switch
+                    {
+                        not null when groupName.StartsWith($"{FffimuGroupPrefixCs} #23") => FfffimuBlueprint23Id,
+                        not null when groupName.StartsWith($"{FffimuGroupPrefixCs} #24") => FfffimuBlueprint24Id,
+                        not null when groupName.StartsWith($"{FffimuGroupPrefixCs} #25") => FfffimuBlueprint25Id,
+                        not null when groupName.StartsWith($"{FffimuGroupPrefixCs} #26") => FfffimuBlueprint26Id,
+                        not null when groupName.StartsWith($"{FffimuGroupPrefixCs} #27") => FfffimuBlueprint27Id,
+                        _ => Hrib.Empty
+                    };
+                }
+
+                if (group.BlueprintId == blueprintId || blueprintId.IsEmpty)
                 {
                     continue;
                 }
 
-                db.Events.KafeAppend(group.Id, new ProjectGroupInfoChanged(
-                    ProjectGroupId: group.Id,
-                    BlueprintId: group.OrganizationId == "mate-fimuni" ? mate.Id : festival.Id
-                ));
+                db.Events.KafeAppend(
+                    group.Id,
+                    new ProjectGroupInfoChanged(
+                        ProjectGroupId: group.Id,
+                        BlueprintId: blueprintId.ToString()
+                    )
+                );
             }
         }
 
-        public static BlueprintInfo GetMateProjectBlueprint(KafeObjectFactory kof)
+        public static BlueprintInfo GetMateBlueprint(KafeObjectFactory kof)
         {
             return new BlueprintInfo(
                 Id: MateBlueprintId.ToString(),
@@ -177,14 +216,14 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Název projektu"),
                             (Const.SlovakCulture, "Názov projektu")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
-                            ),
-                            new StringLengthRequirement(1, 42),
-                            new LocalizedStringCultureRequirement(Const.InvariantCultureCode)
-                        )]
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new StringLengthRequirement(1, 42),
+                                new LocalizedStringCultureRequirement(Const.InvariantCultureCode)
+                            )
+                        ]
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
@@ -192,33 +231,33 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Popis projektu"),
                             (Const.SlovakCulture, "Popis projektu")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
-                            ),
-                            new StringLengthRequirement(0, 10000)
-                        )]
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new StringLengthRequirement(0, 10000)
+                            )
+                        ]
                     ),
-                    [BlendProp] = CreateMateShardProperty(
+                    [BlendProp] = CreateShardArrayProp(
                         kof,
                         ("3D Model", "3D model", "3D model"),
                         Mate.MateMod.Types.Shard.Blend,
                         minimumCount: 1
                     ),
-                    [RenderedImagesProp] = CreateMateShardProperty(
+                    [RenderedImagesProp] = CreateShardArrayProp(
                         kof,
                         ("Rendered images", "Vyrenderované obrázky", "Vyrenderované obrázky"),
                         MediaMod.Types.Shard.Image,
                         minimumCount: 1
                     ),
-                    [RenderedAnimationsProp] = CreateMateShardProperty(
+                    [RenderedAnimationsProp] = CreateShardArrayProp(
                         kof,
                         ("Rendered animations", "Vyrenderované animace", "Vyrenderované animácie"),
                         MediaMod.Types.Shard.Media,
                         minimumCount: 0
                     ),
-                    [TexturesProp] = CreateMateShardProperty(
+                    [TexturesProp] = CreateShardArrayProp(
                         kof,
                         ("Textures and other images", "Textury a ostatní obrázky", "Textúry a ostatné obrázky"),
                         MediaMod.Types.Shard.Image,
@@ -228,32 +267,7 @@ namespace Kafe.Legacy.Corrections
             );
         }
 
-        private static BlueprintProperty CreateMateShardProperty(
-            KafeObjectFactory kof,
-            (string Invariant, string Czech, string Slovak) names,
-            KafeType payloadType,
-            int minimumCount
-        )
-        {
-            return new BlueprintProperty(
-                name: LocalizedString.Create(
-                    (Const.InvariantCulture, names.Invariant),
-                    (Const.CzechCulture, names.Czech),
-                    (Const.SlovakCulture, names.Slovak)),
-                requirements: [..kof.WrapMany(
-                    new TypeRequirement(
-                        Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
-                        Exclude: []
-                    ),
-                    new ArrayLengthRequirement(minimumCount, null),
-                    new AllRequirement(
-                        Requirements: [..kof.WrapMany(new ShardPayloadTypeRequirement([payloadType]))]
-                    )
-                )]
-            );
-        }
-
-        public static BlueprintInfo GetWmaProjectBlueprint(KafeObjectFactory kof)
+        public static BlueprintInfo GetWmaBlueprint(KafeObjectFactory kof)
         {
             return new BlueprintInfo(
                 Id: WmaBlueprintId.ToString(),
@@ -267,101 +281,104 @@ namespace Kafe.Legacy.Corrections
                             (Const.InvariantCulture, "Project name"),
                             (Const.CzechCulture, "Název projektu")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
                             )
-                        )]
+                        ]
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Project description"),
                             (Const.CzechCulture, "Popis projektu")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
                             )
-                        )]
+                        ]
                     ),
                     [GenreProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Genre"),
                             (Const.CzechCulture, "Žánr")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
                             )
-                        )]
+                        ]
                     ),
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Release date"),
                             (Const.CzechCulture, "Datum vydání")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/date-time")],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([KafeType.Parse("common:scalar/date-time")])
                             )
-                        )]
+                        ]
                     ),
                     [CastProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cast"),
                             (Const.CzechCulture, "Herci")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
                             )
-                        )]
+                        ]
                     ),
                     [CrewProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Crew"),
                             (Const.CzechCulture, "Štáb")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
                             )
-                        )]
+                        ]
                     ),
                     [VideosProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Video files"),
                             (Const.CzechCulture, "Video soubory")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
-                                Exclude: []
-                            ),
-                            new AllRequirement(
-                                Requirements: [..kof.WrapMany(
-                                    new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
-                                )]
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
+                                new AllRequirement(
+                                    Requirements:
+                                    [
+                                        .. kof.WrapMany(
+                                            new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
+                                        )
+                                    ]
+                                )
                             )
-                        )]
+                        ]
                     )
                 }.ToImmutableDictionary()
             );
         }
 
-        public static BlueprintInfo GetFestivalProjectBlueprint(KafeObjectFactory kof)
+        public static BlueprintInfo GetFffimu23Blueprint(KafeObjectFactory kof)
         {
             return new BlueprintInfo(
-                Id: FestivalRegistrationBlueprintId.ToString(),
+                Id: FfffimuBlueprint23Id.ToString(),
                 Name: LocalizedString.Create(
-                    (Const.InvariantCulture, "Film Festival Registration (legacy)"),
-                    (Const.CzechCulture, "Přihláška na filmový festival (legacy)")
+                    (Const.InvariantCulture, "FFFI MU 2023 Submission (legacy)"),
+                    (Const.CzechCulture, "Přihláška na FFFIMU 2023 (legacy)")
                 ),
                 Description: null,
                 AllowAdditionalProperties: false,
@@ -372,326 +389,441 @@ namespace Kafe.Legacy.Corrections
                             (Const.InvariantCulture, "Film title"),
                             (Const.CzechCulture, "Název filmu")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
-                            ),
-                            new StringLengthRequirement(1, 42)
-                        )]
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new StringLengthRequirement(1, 42)
+                            )
+                        ]
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film description"),
                             (Const.CzechCulture, "Popis filmu")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
-                            ),
-                            new StringLengthRequirement(50, 200)
-                        )]
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new StringLengthRequirement(50, 200)
+                            )
+                        ]
                     ),
                     [GenreProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Genre"),
                             (Const.CzechCulture, "Žánr")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/localized-string")],
-                                Exclude: []
-                            ),
-                            new StringLengthRequirement(1, 32)
-                        )]
-                    ),
-                    [AiUsageDeclarationProp] = new(
-                        name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Generative AI usage declaration"),
-                            (Const.CzechCulture, "Prohlášení o použití generativní umělé inteligence"),
-                            (Const.SlovakCulture, "Vyhlásenie o použití generatívnej umelej inteligencie")
-                        ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/string")],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new StringLengthRequirement(1, 32)
                             )
-                        )]
-                    ),
-                    [HearAboutUsProp] = new(
-                        name: LocalizedString.Create(
-                            (Const.InvariantCulture, "How did you find out about us?"),
-                            (Const.CzechCulture, "Jak jste se o nás dozvědeli?"),
-                            (Const.SlovakCulture, "Ako ste sa o nás dozvedeli?")
-                        ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/string")],
-                                Exclude: []
-                            )
-                        )]
-                    ),
-                    [IsPublishedForUnlimitedTimeProp] = new(
-                        name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Publish for unlimited time"),
-                            (Const.CzechCulture, "Publikovat neomezeně")
-                        ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/boolean")],
-                                Exclude: []
-                            )
-                        )]
+                        ]
                     ),
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Release date"),
                             (Const.CzechCulture, "Datum vydání")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [KafeType.Parse("common:scalar/date-time")],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([KafeType.Parse("common:scalar/date-time")])
                             )
-                        )]
+                        ]
                     ),
                     [CastProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cast"),
                             (Const.CzechCulture, "Herci")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
                             )
-                        )]
+                        ]
                     ),
                     [CrewProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Crew"),
                             (Const.CzechCulture, "Štáb")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.AuthorRef with { IsArray = true }],
-                                Exclude: []
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
                             )
-                        )]
+                        ]
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film file"),
                             (Const.CzechCulture, "Soubor s filmem")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new ShardPayloadTypeRequirement(
-                                [MediaMod.Types.Shard.Media]
-                            ),
-                            new ShardMimeTypeRequirement(
-                                Include: ["video/mp4", "video/matroska", "video/x-matroska"],
-                                Exclude: []
-                            ),
-                            new ShardFileLengthRequirement(
-                                Min: null,
-                                Max: 2 << 30
-                            ),
-                            new VideoSubtitlesRequirement(
-                                Const.EnglishCulture.TwoLetterISOLanguageName
-                            ),
-                            new MediaStreamCodecRequirement(
-                                Include: ["subrip", "ass"],
-                                Exclude: [],
-                                Kind: MediaStreamKind.Subtitles
-                            ),
-                            new MediaStreamCodecRequirement(
-                                Include: ["aac", "mp3", "flac"],
-                                Exclude: [],
-                                Kind: MediaStreamKind.Audio
-                            ),
-                            new MediaStreamCodecRequirement(
-                                Include: ["h264", "mpeg4"],
-                                Exclude: [],
-                                Kind: MediaStreamKind.Video
-                            ),
-                            new MediaBitrateRequirement(
-                                Min: 10_000_000,
-                                Max: 20_000_000,
-                                Kind: MediaBitrateKind.Total
-                            ),
-                            new MediaBitrateRequirement(
-                                Min: 192_000,
-                                Max: null,
-                                Kind: MediaBitrateKind.Audio
-                            ),
-                            new VideoFramerateRequirement(
-                                Include: [24.0, 25.0],
-                                Exclude: []
-                            ),
-                            new MediaDurationRequirement(
-                                Min: null,
-                                Max: TimeSpan.FromMinutes(8)
-                            ),
+                        requirements: kof.WrapMany(
+                            new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
+                            new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
+                            new ShardFileLengthRequirement(Min: null, Max: 2L << 30), // 2GiB
+                            new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles),
+                            new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),
+                            new MediaStreamCodecRequirement(["h264", "mpeg4"], [], MediaStreamKind.Video),
+                            new MediaBitrateRequirement(Min: 192_000, Max: null, Kind: MediaBitrateKind.Audio),
+                            new MediaBitrateRequirement(Min: 10_000_000, Max: 20_000_000, Kind: MediaBitrateKind.Total),
+                            new VideoFramerateRequirement([24.0], []),
+                            new MediaDurationRequirement(Min: null, Max: TimeSpan.FromMinutes(8)),
                             new MediaShorterSideRequirement(1080),
                             new MediaStreamCountRequirement(1, 1, MediaStreamKind.Video),
                             new MediaStreamCountRequirement(1, 1, MediaStreamKind.Audio)
-                        )]
+                        )
                     ),
                     [VideoAnnotationProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Video-Annotation"),
                             (Const.CzechCulture, "Videoanotace")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new ShardPayloadTypeRequirement(
-                                [MediaMod.Types.Shard.Media]
-                            ),
-                            new ShardMimeTypeRequirement(
-                                Include: ["video/mp4", "video/matroska", "video/x-matroska"],
-                                Exclude: []
-                            ),
-                            new ShardFileLengthRequirement(
-                                Min: null,
-                                Max: 512 << 20
-                            ),
-                            new VideoSubtitlesRequirement(
-                                Const.EnglishCulture.TwoLetterISOLanguageName
-                            ),
-                            new MediaStreamCodecRequirement(
-                                Include: ["subrip", "ass"],
-                                Exclude: [],
-                                Kind: MediaStreamKind.Subtitles
-                            ),
-                            new MediaStreamCodecRequirement(
-                                Include: ["aac", "mp3", "flac"],
-                                Exclude: [],
-                                Kind: MediaStreamKind.Audio
-                            ),
-                            new MediaStreamCodecRequirement(
-                                Include: ["h264", "mpeg4"],
-                                Exclude: [],
-                                Kind: MediaStreamKind.Video
-                            ),
-                            new MediaBitrateRequirement(
-                                Min: 10_000_000,
-                                Max: 20_000_000,
-                                Kind: MediaBitrateKind.Total
-                            ),
-                            new VideoFramerateRequirement(
-                                Include: [24.0, 25.0],
-                                Exclude: []
-                            ),
-                            new MediaDurationRequirement(
-                                Min: null,
-                                Max: TimeSpan.FromSeconds(30)
-                            ),
+                        requirements: kof.WrapMany(
+                            new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
+                            new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
+                            new ShardFileLengthRequirement(Min: null, Max: 512L << 30), // 512 MiB
+                            new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles),
+                            new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),
+                            new MediaStreamCodecRequirement(["h264", "mpeg4"], [], MediaStreamKind.Video),
+                            new MediaBitrateRequirement(Min: 192_000, Max: null, Kind: MediaBitrateKind.Audio),
+                            new MediaBitrateRequirement(Min: 10_000_000, Max: 20_000_000, Kind: MediaBitrateKind.Total),
+                            new VideoFramerateRequirement([24.0], []),
+                            new MediaDurationRequirement(Min: null, Max: TimeSpan.FromSeconds(30)),
                             new MediaShorterSideRequirement(1080),
                             new MediaStreamCountRequirement(1, 1, MediaStreamKind.Video),
                             new MediaStreamCountRequirement(1, 1, MediaStreamKind.Audio)
-                        )]
+                        )
                     ),
                     [CoverPhotosProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cover photos"),
                             (Const.CzechCulture, "Titulní fotografie")
                         ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
-                                Exclude: []
-                            ),
-                            new ArrayLengthRequirement(
-                                Min: 1,
-                                Max: 5
-                            ),
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
+                            new ArrayLengthRequirement(Min: 1, Max: 5),
                             new AllRequirement(
-                                Requirements: [..kof.WrapMany(
-                                    new ShardPayloadTypeRequirement(
-                                        [MediaMod.Types.Shard.Image]
-                                    ),
-                                    new ShardMimeTypeRequirement(
-                                        Include: ["image/jpeg", "image/png"],
-                                        Exclude: []
-                                    ),
+                                Requirements: kof.WrapMany(
+                                    new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Image]),
+                                    new ShardMimeTypeRequirement(["image/jpeg", "image/png"]),
                                     new MediaShorterSideRequirement(1080),
                                     new MediaAspectRatioRequirement("4:3", "16:9")
-                                )]
+                                )
                             )
-                        )]
-                    ),
-                    [BtsPhotosProp] = new(
-                        name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Behind-the-scenes photos"),
-                            (Const.CzechCulture, "Fotografie ze zákusilí")
-                        ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
-                                Exclude: []
-                            ),
-                            new ArrayLengthRequirement(
-                                Min: 0,
-                                Max: 5
-                            ),
-                            new AllRequirement(
-                                Requirements: [..kof.WrapMany(
-                                    new ShardPayloadTypeRequirement(
-                                        [MediaMod.Types.Shard.Image]
-                                    ),
-                                    new ShardMimeTypeRequirement(
-                                        Include: ["image/jpeg", "image/png"],
-                                        Exclude: []
-                                    ),
-                                    new MediaShorterSideRequirement(1080),
-                                    new MediaAspectRatioRequirement("4:3", "16:9")
-                                )]
-                            )
-                        )]
-                    ),
-                    [LicensesProp] = new(
-                        name: LocalizedString.Create(
-                            (Const.InvariantCulture, "License files"),
-                            (Const.CzechCulture, "Licenční soubory"),
-                            (Const.SlovakCulture, "Licenčné súbory")
-                        ),
-                        description: LocalizedString.Create(
-                            (
-                                Const.InvariantCulture,
-                                "License files for your film. Each file may be at most 10 MiB. (Optional)"
-                            ),
-                            (
-                                Const.CzechCulture,
-                                "Licenční soubory k vašemu filmu. Maximální velikost jednoho souboru je 10 MiB. (Volitelné)"
-                            ),
-                            (
-                                Const.SlovakCulture,
-                                "Licenčné súbory k vášmu filmu. Maximálna veľkosť jedného súboru je 10 MiB. (Voliteľné)"
-                            )
-                        ),
-                        requirements: [..kof.WrapMany(
-                            new TypeRequirement(
-                                Include: [CommonMod.Types.Scalar.ShardRef with { IsArray = true }],
-                                Exclude: []
-                            ),
-                            new ArrayLengthRequirement(
-                                Min: 0,
-                                Max: 50
-                            ),
-                            new AllRequirement(
-                                Requirements: [..kof.WrapMany(
-                                    new ShardPayloadTypeRequirement(
-                                        [CommonMod.Types.Shard.Blob]
-                                    ),
-                                    new ShardFileLengthRequirement(
-                                        Min: null,
-                                        Max: 10 << 20
-                                    )
-                                )]
-                            )
-                        )]
+                        )
                     )
                 }.ToImmutableDictionary()
+            );
+        }
+
+        public static BlueprintInfo GetFffimu24Blueprint(KafeObjectFactory kof)
+        {
+            // Changes:
+            // - None
+
+            // TODO: Check git if there were no other changes. If not, just use the previous BP
+            //       and rename it accordingly.
+            return GetFffimu23Blueprint(kof) with
+            {
+                Id = FfffimuBlueprint24Id.ToString(),
+                Name = LocalizedString.Create(
+                    (Const.InvariantCulture, "FFFI MU 2024 Submission (legacy)"),
+                    (Const.CzechCulture, "Přihláška na FFFIMU 2024 (legacy)")
+                )
+            };
+        }
+
+        public static BlueprintInfo GetFffimu25Blueprint(KafeObjectFactory kof)
+        {
+            // Changes:
+            // - ASS subtitles no longer accepted
+            // - 25 FPS accepted
+
+            var prev = GetFffimu24Blueprint(kof);
+            return prev with
+            {
+                Id = FfffimuBlueprint25Id.ToString(),
+                Name = LocalizedString.Create(
+                    (Const.InvariantCulture, "FFFI MU 2025 Submission (legacy)"),
+                    (Const.CzechCulture, "Přihláška na FFFIMU 2025 (legacy)")
+                ),
+                Properties = prev.Properties.SetItems(
+                    [
+                        new KeyValuePair<string, BlueprintProperty>(
+                            FilmProp,
+                            prev.Properties[FilmProp] with
+                            {
+                                Requirements = prev.Properties[FilmProp].Requirements
+                                    .RemoveAll(r => r.Value is VideoFramerateRequirement
+                                        or MediaStreamCodecRequirement { Kind: MediaStreamKind.Subtitles }
+                                    )
+                                    .AddRange(
+                                        kof.WrapMany(
+                                            new VideoFramerateRequirement([24.0, 25.0], []),
+                                            new MediaStreamCodecRequirement(["subrip"], [], MediaStreamKind.Subtitles)
+                                        )
+                                    )
+                            }
+                        )
+                    ]
+                )
+            };
+        }
+
+        public static BlueprintInfo GetFffimu26Blueprint(KafeObjectFactory kof)
+        {
+            // Changes:
+            // - Added AiUsageDeclaration
+            // - Added HearAboutUs
+            // - Added BtsPhotos
+            // - Removed video annotations
+
+            var prev = GetFffimu25Blueprint(kof);
+            return prev with
+            {
+                Id = FfffimuBlueprint26Id.ToString(),
+                Name = LocalizedString.Create(
+                    (Const.InvariantCulture, "FFFIMU 2026 Registration (legacy)"),
+                    (Const.CzechCulture, "Přihláška na FFFIMU 2026 (legacy)")
+                ),
+                Properties = prev.Properties
+                    .Remove(VideoAnnotationProp)
+                    .Add(
+                        AiUsageDeclarationProp,
+                        new BlueprintProperty(
+                            name: LocalizedString.Create(
+                                (Const.InvariantCulture, "Generative AI usage declaration"),
+                                (Const.CzechCulture, "Prohlášení o použití generativní umělé inteligence"),
+                                (Const.SlovakCulture, "Vyhlásenie o použití generatívnej umelej inteligencie")
+                            ),
+                            requirements:
+                            [
+                                .. kof.WrapMany(
+                                    new TypeRequirement([KafeType.Parse("common:scalar/string")])
+                                )
+                            ]
+                        )
+                    )
+                    .Add(
+                        HearAboutUsProp,
+                        new BlueprintProperty(
+                            name: LocalizedString.Create(
+                                (Const.InvariantCulture, "How did you find out about us?"),
+                                (Const.CzechCulture, "Jak jste se o nás dozvědeli?"),
+                                (Const.SlovakCulture, "Ako ste sa o nás dozvedeli?")
+                            ),
+                            requirements:
+                            [
+                                .. kof.WrapMany(
+                                    new TypeRequirement([KafeType.Parse("common:scalar/string")])
+                                )
+                            ]
+                        )
+                    )
+                    .Add(
+                        BtsPhotosProp,
+                        new BlueprintProperty(
+                            name: LocalizedString.Create(
+                                (Const.InvariantCulture, "Behind-the-scenes photos"),
+                                (Const.CzechCulture, "Fotografie ze zákulisí"),
+                                (Const.SlovakCulture, "Fotografie zo zákulisia")
+                            ),
+                            requirements: kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
+                                new ArrayLengthRequirement(Min: 0, Max: 5),
+                                new AllRequirement(
+                                    kof.WrapMany(
+                                        new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Image]),
+                                        new ShardMimeTypeRequirement(["image/jpeg", "image/png"]),
+                                        new MediaShorterSideRequirement(1080),
+                                        new MediaAspectRatioRequirement("4:3", "16:9")
+                                    )
+                                )
+                            )
+                        )
+                    )
+            };
+        }
+
+        public static BlueprintInfo GetFffimu27Blueprint(KafeObjectFactory kof)
+        {
+            // Changes:
+            // - Added IsPublishedForUnlimitedTime
+            // - Added Licenses
+            // - Added support for films in MOV containers
+            // - Added support for films in the HEVC codec
+            // - Removed support for the MPEG-4 codec
+            // - Added support for audio in the WAV codec (pcm_s16le, pcm_s24le)
+            // - Maximum film file length increased to 8 GiB
+            // - Changed the bitrate req. to [20, 100] Mbps
+            // - Changed accepted FPS to 25 and 50
+            // - Removed requirement on audio bitrate
+
+            var prev = GetFffimu26Blueprint(kof);
+            var prevFilmReqs = prev.Properties[FilmProp].Requirements.Select(o => o.Value).ToImmutableArray();
+            return prev with
+            {
+                Id = FfffimuBlueprint27Id.ToString(),
+                Name = LocalizedString.Create(
+                    (Const.InvariantCulture, "FFFIMU 2026 Registration (legacy)"),
+                    (Const.CzechCulture, "Přihláška na FFFIMU 2026 (legacy)")
+                ),
+                Properties = prev.Properties
+                    .Add(
+                        IsPublishedForUnlimitedTimeProp,
+                        new BlueprintProperty(
+                            name: LocalizedString.Create(
+                                (Const.InvariantCulture, "Publish for unlimited time"),
+                                (Const.CzechCulture, "Publikovat neomezeně")
+                            ),
+                            requirements:
+                            [
+                                .. kof.WrapMany(
+                                    new TypeRequirement(
+                                        [KafeType.Parse("common:scalar/boolean")]
+                                    )
+                                )
+                            ]
+                        )
+                    )
+                    .Add(
+                        LicensesProp,
+                        new BlueprintProperty(
+                            name: LocalizedString.Create(
+                                (Const.InvariantCulture, "License files"),
+                                (Const.CzechCulture, "Licenční soubory"),
+                                (Const.SlovakCulture, "Licenčné súbory")
+                            ),
+                            description: LocalizedString.Create(
+                                (
+                                    Const.InvariantCulture,
+                                    "License files for your film. Each file may be at most 10 MiB. (Optional)"
+                                ),
+                                (
+                                    Const.CzechCulture,
+                                    "Licenční soubory k vašemu filmu. Maximální velikost jednoho souboru je 10 MiB. (Volitelné)"
+                                ),
+                                (
+                                    Const.SlovakCulture,
+                                    "Licenčné súbory k vášmu filmu. Maximálna veľkosť jedného súboru je 10 MiB. (Voliteľné)"
+                                )
+                            ),
+                            requirements: kof.WrapMany(
+                                new TypeRequirement(
+                                    [CommonMod.Types.Scalar.ShardRef with { IsArray = true }]
+                                ),
+                                new ArrayLengthRequirement(
+                                    Min: 0,
+                                    Max: 50
+                                ),
+                                new AllRequirement(
+                                    Requirements:
+                                    [
+                                        .. kof.WrapMany(
+                                            new ShardPayloadTypeRequirement(
+                                                [CommonMod.Types.Shard.Blob]
+                                            ),
+                                            new ShardFileLengthRequirement(
+                                                Min: null,
+                                                Max: 10 << 20
+                                            )
+                                        )
+                                    ]
+                                )
+                            )
+                        )
+                    )
+                    .SetItem(
+                        FilmProp,
+                        prev.Properties[FilmProp] with
+                        {
+                            Requirements = kof.WrapMany(
+                                prevFilmReqs
+                                    .RemoveAll(r => r is MediaStreamCodecRequirement { Kind: MediaStreamKind.Video })
+                                    .AddRange(
+                                        prevFilmReqs
+                                            .Where(r => r is MediaStreamCodecRequirement { Kind: MediaStreamKind.Video }
+                                            )
+                                            .OfType<MediaStreamCodecRequirement>()
+                                            .Select(r => r with
+                                                {
+                                                    Include = r.Include.Remove("mpeg4").Add("hevc")
+                                                }
+                                            )
+                                    )
+                                    .RemoveAll(r => r is ShardMimeTypeRequirement)
+                                    .AddRange(
+                                        prevFilmReqs
+                                            .Where(r => r is ShardMimeTypeRequirement)
+                                            .OfType<ShardMimeTypeRequirement>()
+                                            .Select(r => r with
+                                                {
+                                                    Include = r.Include.Add("video/quicktime")
+                                                }
+                                            )
+                                    )
+                                    .RemoveAll(r => r is MediaStreamCodecRequirement { Kind: MediaStreamKind.Audio })
+                                    .AddRange(prevFilmReqs
+                                        .Where(r => r is MediaStreamCodecRequirement)
+                                        .OfType<MediaStreamCodecRequirement>()
+                                        .Select(r => r with
+                                        {
+                                            Include = r.Include.AddRange("pcm_s16le", "pcm_s24le")
+                                        })
+                                    )
+                                    .RemoveAll(r => r is ShardFileLengthRequirement)
+                                    .AddRange(prevFilmReqs
+                                        .Where(r => r is ShardFileLengthRequirement)
+                                        .OfType<ShardFileLengthRequirement>()
+                                        .Select(r => r with
+                                        {
+                                            Max = 8L << 30 // 8 GiB
+                                        })
+                                    )
+                                    .RemoveAll(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Audio})
+                                    .RemoveAll(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Total})
+                                    .AddRange(prevFilmReqs
+                                        .Where(r => r is MediaBitrateRequirement { Kind:MediaBitrateKind.Total})
+                                        .OfType<MediaBitrateRequirement>()
+                                        .Select(r => r with
+                                        {
+                                            Min = 20_000_000,
+                                            Max = 100_000_000
+                                        })
+                                    )
+                                    .RemoveAll(r => r is VideoFramerateRequirement)
+                                    .Add(new VideoFramerateRequirement([25.0, 50.0]))
+                            )
+                        }
+                    )
+            };
+        }
+
+        private static BlueprintProperty CreateShardArrayProp(
+            KafeObjectFactory kof,
+            (string Invariant, string Czech, string Slovak) names,
+            KafeType payloadType,
+            int minimumCount
+        )
+        {
+            return new BlueprintProperty(
+                name: LocalizedString.Create(
+                    (Const.InvariantCulture, names.Invariant),
+                    (Const.CzechCulture, names.Czech),
+                    (Const.SlovakCulture, names.Slovak)
+                ),
+                requirements: kof.WrapMany(
+                    new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
+                    new ArrayLengthRequirement(minimumCount, null),
+                    new AllRequirement(kof.WrapMany(new ShardPayloadTypeRequirement([payloadType])))
+                )
             );
         }
     }
@@ -709,7 +841,8 @@ namespace Kafe.Data.Aggregates
 
         //  DEFAULT PROJECT BLUEPRINT
         [Obsolete("This temporary blueprint has been replaced by the blueprint system.")]
-        public static readonly ProjectBlueprint TemporaryProjectBlueprint = new ProjectBlueprint {
+        public static readonly ProjectBlueprint TemporaryProjectBlueprint = new ProjectBlueprint
+        {
             RequiredReviewers = [Const.TechReviewer, Const.VisualReviewer, Const.DramaturgyReviewer],
             ArtifactBlueprints = ImmutableDictionary<string, ProjectArtifactBlueprint>.Empty
                 // Film
@@ -852,18 +985,21 @@ namespace Kafe.Data.Aggregates
                                     ),
                                     Description = null,
                                     Arity = ArgumentArity.ExactlyOne
-                                })
+                                }
+                            )
                     }
                 )
         };
 
         // LEMMA PROJECT BLUEPRINT
         [Obsolete("This temporary blueprint has been replaced by the blueprint system.")]
-        public static readonly ProjectBlueprint TemporaryLemmaProjectBlueprint = new ProjectBlueprint {
+        public static readonly ProjectBlueprint TemporaryLemmaProjectBlueprint = new ProjectBlueprint
+        {
             RequiredReviewers = [Const.TechReviewer, Const.VisualReviewer, Const.DramaturgyReviewer],
             ArtifactBlueprints = ImmutableDictionary<string, ProjectArtifactBlueprint>.Empty
                 // Film
-                .Add(LegacyBlueprintsCorrection.FilmBlueprintSlot,
+                .Add(
+                    LegacyBlueprintsCorrection.FilmBlueprintSlot,
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
@@ -879,7 +1015,8 @@ namespace Kafe.Data.Aggregates
                         Arity = ArgumentArity.ExactlyOne,
 
                         ShardBlueprints = ImmutableDictionary<ShardKind, ProjectArtifactShardBlueprint>.Empty
-                            .Add(ShardKind.Video,
+                            .Add(
+                                ShardKind.Video,
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
@@ -890,7 +1027,8 @@ namespace Kafe.Data.Aggregates
                                     Description = LocalizedString.Create(
                                         (
                                             Const.InvariantCulture,
-                                            "The film must strictly follow our mandatory technical specifications that " +
+                                            "The film must strictly follow our mandatory technical specifications that "
+                                            +
                                             "can be found on the bottom of our registration page in the 'Film' section."
                                         ),
                                         (
@@ -905,8 +1043,10 @@ namespace Kafe.Data.Aggregates
                                         )
                                     ),
                                     Arity = ArgumentArity.ExactlyOne
-                                })
-                            .Add(ShardKind.Subtitles,
+                                }
+                            )
+                            .Add(
+                                ShardKind.Subtitles,
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
@@ -935,11 +1075,13 @@ namespace Kafe.Data.Aggregates
                                         )
                                     ),
                                     Arity = ArgumentArity.ExactlyOne
-                                })
+                                }
+                            )
                     }
                 )
                 // Annotation Photographs
-                .Add(LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+                .Add(
+                    LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
@@ -950,8 +1092,10 @@ namespace Kafe.Data.Aggregates
                         Description = LocalizedString.Create(
                             (
                                 Const.InvariantCulture,
-                                "Annotation photographs of your film. Choose photographs that will represent your film " +
-                                "in our digital and printed festival graphics. These can be either screenshots of the " +
+                                "Annotation photographs of your film. Choose photographs that will represent your film "
+                                +
+                                "in our digital and printed festival graphics. These can be either screenshots of the "
+                                +
                                 "film scenes or your own photographs. Please, only insert photographs without texts and frames!"
                             ),
                             (
@@ -965,13 +1109,15 @@ namespace Kafe.Data.Aggregates
                                 Const.SlovakCulture,
                                 "Anotačné fotografie vášho filmu. Vyberte si fotografie, ktoré budú váš film " +
                                 "reprezentovať v našich digitálnych a tlačených festivalových grafikách. Môžu " +
-                                "to byť buď snímky obrazovky filmových scén, alebo vaše vlastné fotografie. Vkladajte " +
+                                "to byť buď snímky obrazovky filmových scén, alebo vaše vlastné fotografie. Vkladajte "
+                                +
                                 "prosím iba fotografie bez textov a rámčekov!"
                             )
                         ),
                         Arity = new ArgumentArity(Const.LemmaCoverPhotoMinCount, Const.CoverPhotoMaxCount),
                         ShardBlueprints = ImmutableDictionary<ShardKind, ProjectArtifactShardBlueprint>.Empty
-                            .Add(ShardKind.Image,
+                            .Add(
+                                ShardKind.Image,
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
@@ -983,26 +1129,31 @@ namespace Kafe.Data.Aggregates
                                         (
                                             Const.InvariantCulture,
                                             "The annotation photographs must strictly follow our mandatory technical " +
-                                            "specifications that can be found on the bottom of our registration page in " +
+                                            "specifications that can be found on the bottom of our registration page in "
+                                            +
                                             "the 'Annotated photographs' section."
                                         ),
                                         (
                                             Const.CzechCulture,
-                                            "Anotační fotografie musí striktně splňovat naše povinné technické specifikace, " +
+                                            "Anotační fotografie musí striktně splňovat naše povinné technické specifikace, "
+                                            +
                                             "které naleznete ve spodní části naší registrační stránky v sekci 'Anotační fotografie'."
                                         ),
                                         (
                                             Const.SlovakCulture,
-                                            "Anotačné fotografie musia striktne spĺňať naše povinné technické špecifikácie, " +
+                                            "Anotačné fotografie musia striktne spĺňať naše povinné technické špecifikácie, "
+                                            +
                                             "ktoré nájdete v spodnej časti našej registračnej stránky v sekcii 'Anotační fotografie'."
                                         )
                                     ),
                                     Arity = ArgumentArity.ExactlyOne
-                                })
+                                }
+                            )
                     }
                 )
                 // BTS Photographs
-                .Add(LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
+                .Add(
+                    LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
@@ -1026,7 +1177,8 @@ namespace Kafe.Data.Aggregates
                         ),
                         Arity = new ArgumentArity(Const.BTSPhotoMinCount, Const.BTSPhotoMaxCount),
                         ShardBlueprints = ImmutableDictionary<ShardKind, ProjectArtifactShardBlueprint>.Empty
-                            .Add(ShardKind.Image,
+                            .Add(
+                                ShardKind.Image,
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
@@ -1036,11 +1188,13 @@ namespace Kafe.Data.Aggregates
                                     ),
                                     Description = null,
                                     Arity = ArgumentArity.ExactlyOne
-                                })
+                                }
+                            )
                     }
                 )
                 // License files
-                .Add(LegacyBlueprintsCorrection.LicenseFileBlueprintSlot,
+                .Add(
+                    LegacyBlueprintsCorrection.LicenseFileBlueprintSlot,
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
@@ -1064,7 +1218,8 @@ namespace Kafe.Data.Aggregates
                         ),
                         Arity = new ArgumentArity(Const.LicenseFileMinCount, Const.LicenseFileMaxCount),
                         ShardBlueprints = ImmutableDictionary<ShardKind, ProjectArtifactShardBlueprint>.Empty
-                            .Add(ShardKind.Blob,
+                            .Add(
+                                ShardKind.Blob,
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
@@ -1082,7 +1237,8 @@ namespace Kafe.Data.Aggregates
 
         //  MATE PROJECT BLUEPRINT
         [Obsolete("This temporary blueprint has been replaced by the blueprint system.")]
-        public static readonly ProjectBlueprint TemporaryMateProjectBlueprint = new ProjectBlueprint{
+        public static readonly ProjectBlueprint TemporaryMateProjectBlueprint = new ProjectBlueprint
+        {
             RequiredReviewers = ImmutableArray<string>.Empty,
             ArtifactBlueprints = ImmutableDictionary<string, ProjectArtifactBlueprint>.Empty
                 // 3D Model (.blend)

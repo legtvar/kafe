@@ -213,10 +213,10 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
 
     [Theory]
     [InlineData(2023, 10_000_000, 20_000_000, "24", false)]
-    [InlineData(2024, 9_000_000, 21_000_000, "24", false)]
-    [InlineData(2025, 9_000_000, 21_000_000, "24,25", false)]
-    [InlineData(2026, 9_000_000, 21_000_000, "24,25", false)]
-    [InlineData(2027, 19_000_000, 101_000_000, "25,50", true)]
+    [InlineData(2024, 10_000_000, 20_000_000, "24", false)]
+    [InlineData(2025, 10_000_000, 20_000_000, "24,25", false)]
+    [InlineData(2026, 10_000_000, 20_000_000, "24,25", false)]
+    [InlineData(2027, 20_000_000, 100_000_000, "25,50", true)]
     public void FestivalProjectBlueprint_YearlyRequirements_MatchHistoricalFestivalRules(
         int year,
         int expectedMinBitrate,

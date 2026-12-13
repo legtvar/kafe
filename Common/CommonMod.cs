@@ -9,16 +9,8 @@ public sealed partial class CommonMod : IMod
 
     public void Configure(ModContext c)
     {
-        // CLR builtins and diagnostic payloads owned by Kafe.Common cannot be assigned
-        // to a mod through assembly-local source generation.
-        c.AddScalar<LocalizedString>(new ScalarRegistrationOptions
-        {
-            Title = LocalizedString.Create(
-                (Const.InvariantCulture, "Localized string"),
-                (Const.CzechCulture, "Lokalizovaný řetězec")
-            ),
-            Converter = new LocalizedStringJsonConverter(),
-        });
+        // LocalizedString is registered statically along with its JSON converter.
+        // Other CLR builtins still need manual registration here.
         c.AddScalar(typeof(DateTimeOffset), new ScalarRegistrationOptions
         {
             Moniker = "date-time",

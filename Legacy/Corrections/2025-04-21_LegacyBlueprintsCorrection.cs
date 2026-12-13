@@ -219,6 +219,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
                                 new StringLengthRequirement(1, 42),
                                 new LocalizedStringCultureRequirement(Const.InvariantCultureCode)
@@ -284,6 +285,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
                             )
                         ]
@@ -296,6 +298,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
                             )
                         ]
@@ -308,6 +311,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
                             )
                         ]
@@ -392,6 +396,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
                                 new StringLengthRequirement(1, 42)
                             )
@@ -405,6 +410,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
                                 new StringLengthRequirement(50, 200)
                             )
@@ -418,6 +424,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
                                 new StringLengthRequirement(1, 32)
                             )
@@ -455,6 +462,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
+                                new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
                             )
                         ]
@@ -465,6 +473,7 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Soubor s filmem")
                         ),
                         requirements: kof.WrapMany(
+                            new RequiredRequirement(),
                             new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
                             new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
                             new ShardFileLengthRequirement(Min: null, Max: 2L << 30), // 2GiB
@@ -488,7 +497,7 @@ namespace Kafe.Legacy.Corrections
                         requirements: kof.WrapMany(
                             new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
                             new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
-                            new ShardFileLengthRequirement(Min: null, Max: 512L << 30), // 512 MiB
+                            new ShardFileLengthRequirement(Min: null, Max: 512L << 20), // 512 MiB
                             new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles),
                             new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),
                             new MediaStreamCodecRequirement(["h264", "mpeg4"], [], MediaStreamKind.Video),
@@ -507,6 +516,7 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Titulní fotografie")
                         ),
                         requirements: kof.WrapMany(
+                            new RequiredRequirement(),
                             new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
                             new ArrayLengthRequirement(Min: 1, Max: 5),
                             new AllRequirement(
@@ -530,7 +540,8 @@ namespace Kafe.Legacy.Corrections
 
             // TODO: Check git if there were no other changes. If not, just use the previous BP
             //       and rename it accordingly.
-            return GetFffimu23Blueprint(kof) with
+            var prev = GetFffimu23Blueprint(kof);
+            return prev with
             {
                 Id = FfffimuBlueprint24Id.ToString(),
                 Name = LocalizedString.Create(
@@ -606,6 +617,7 @@ namespace Kafe.Legacy.Corrections
                             requirements:
                             [
                                 .. kof.WrapMany(
+                                    new RequiredRequirement(),
                                     new TypeRequirement([KafeType.Parse("common:scalar/string")])
                                 )
                             ]
@@ -622,6 +634,7 @@ namespace Kafe.Legacy.Corrections
                             requirements:
                             [
                                 .. kof.WrapMany(
+                                    new RequiredRequirement(),
                                     new TypeRequirement([KafeType.Parse("common:scalar/string")])
                                 )
                             ]
@@ -672,8 +685,8 @@ namespace Kafe.Legacy.Corrections
             {
                 Id = FfffimuBlueprint27Id.ToString(),
                 Name = LocalizedString.Create(
-                    (Const.InvariantCulture, "FFFIMU 2026 Registration (legacy)"),
-                    (Const.CzechCulture, "Přihláška na FFFIMU 2026 (legacy)")
+                    (Const.InvariantCulture, "FFFIMU 2027 Registration (legacy)"),
+                    (Const.CzechCulture, "Přihláška na FFFIMU 2027 (legacy)")
                 ),
                 Properties = prev.Properties
                     .Add(
@@ -771,7 +784,7 @@ namespace Kafe.Legacy.Corrections
                                     )
                                     .RemoveAll(r => r is MediaStreamCodecRequirement { Kind: MediaStreamKind.Audio })
                                     .AddRange(prevFilmReqs
-                                        .Where(r => r is MediaStreamCodecRequirement)
+                                        .Where(r => r is MediaStreamCodecRequirement { Kind: MediaStreamKind.Audio })
                                         .OfType<MediaStreamCodecRequirement>()
                                         .Select(r => r with
                                         {
@@ -813,17 +826,23 @@ namespace Kafe.Legacy.Corrections
             int minimumCount
         )
         {
+            var requirements = kof.WrapMany(
+                new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
+                new ArrayLengthRequirement(minimumCount, null),
+                new AllRequirement(kof.WrapMany(new ShardPayloadTypeRequirement([payloadType])))
+            );
+            if (minimumCount > 0)
+            {
+                requirements = requirements.Insert(0, kof.Wrap(new RequiredRequirement()));
+            }
+
             return new BlueprintProperty(
                 name: LocalizedString.Create(
                     (Const.InvariantCulture, names.Invariant),
                     (Const.CzechCulture, names.Czech),
                     (Const.SlovakCulture, names.Slovak)
                 ),
-                requirements: kof.WrapMany(
-                    new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
-                    new ArrayLengthRequirement(minimumCount, null),
-                    new AllRequirement(kof.WrapMany(new ShardPayloadTypeRequirement([payloadType])))
-                )
+                requirements: requirements
             );
         }
     }

@@ -13,7 +13,7 @@ public sealed class BlueprintInfoSerializationTests
     public void BlueprintInfo_JsonRoundTrip_PreservesIdentityAndLocalizedName()
     {
         var expected = new BlueprintInfo(
-            Id: LegacyBlueprintsCorrection.FestivalRegistrationBlueprintId.ToString(),
+            Id: LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString(),
             Name: LocalizedString.Create(
                 (global::Kafe.Const.InvariantCulture, "Film Festival Registration"),
                 (global::Kafe.Const.CzechCulture, "Přihláška na filmový festival")),
@@ -42,7 +42,7 @@ public sealed class LegacyBlueprintSerializationTests(ApiFixture fixture, ITestO
     {
         var registry = Host.Server.Services.GetRequiredService<KafeTypeRegistry>();
         var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
-        var expected = LegacyBlueprintsCorrection.GetFestivalProjectBlueprint(factory);
+        var expected = LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory);
         var options = new JsonSerializerOptions();
         options.Converters.Add(new HribJsonConverter());
         options.Converters.Add(new LocalizedStringJsonConverter());

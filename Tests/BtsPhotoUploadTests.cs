@@ -8,6 +8,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Kafe.Api.Transfer;
+using Kafe.Data;
+using Kafe.Data.Events;
 using Kafe.Data.Services;
 using Kafe.Legacy.Corrections;
 using Alba;
@@ -115,6 +117,13 @@ public class BtsPhotoUploadTests(ApiFixture fixture, ITestOutputHelper testOutpu
         var ct = TestContext.Current.CancellationToken;
         await using (var db = Store.IdentitySession())
         {
+            db.Events.KafeAppend(
+                TestSeedData.Group1Hrib,
+                new ProjectGroupInfoChanged(
+                    TestSeedData.Group1Hrib,
+                    Name: LocalizedString.CreateInvariant("Filmový festival FI MU #27")));
+            await db.SaveChangesAsync(ct);
+
             var correction = new LegacyBlueprintsCorrection(
                 NullLogger<LegacyBlueprintsCorrection>.Instance,
                 Host.Server.Services.GetRequiredService<KafeObjectFactory>()

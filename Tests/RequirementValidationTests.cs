@@ -219,7 +219,7 @@ public sealed class RequirementValidationTests
         using var provider = CreateProvider(out _);
         var factory = provider.GetRequiredService<KafeObjectFactory>();
         var target = factory.Wrap(ImmutableArray<ShardReference>.Empty);
-        var requirements = LegacyBlueprintsCorrection.GetFestivalProjectBlueprint(factory)
+        var requirements = LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory)
             .Properties[LegacyBlueprintsCorrection.FilmProp]
             .Requirements;
         var diagnostics = new List<Diagnostic>();
@@ -339,7 +339,7 @@ public sealed class RequirementValidationTests
         using var provider = CreateProvider(out _);
         var registry = provider.GetRequiredService<KafeTypeRegistry>();
         var factory = provider.GetRequiredService<KafeObjectFactory>();
-        var requirements = LegacyBlueprintsCorrection.GetFestivalProjectBlueprint(factory)
+        var requirements = LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory)
             .Properties.Values.SelectMany(p => p.Requirements)
             .SelectMany(r => Flatten((IRequirement)r.Value))
             .ToArray();

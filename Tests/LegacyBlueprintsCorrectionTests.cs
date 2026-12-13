@@ -1,8 +1,13 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Legacy.Corrections;
+using Kafe.Media;
+using Kafe.Media.Requirements;
 using Kafe.Requirements;
 using Kafe.Legacy.Requirements;
 using Marten;
@@ -63,30 +68,34 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
 
         var blueprints = await db.Query<BlueprintInfo>().ToListAsync(ct);
         Assert.Contains(blueprints, b => b.Id == LegacyBlueprintsCorrection.WmaBlueprintId.ToString());
-        var festival = Assert.Single(blueprints, b => b.Id == LegacyBlueprintsCorrection.FestivalRegistrationBlueprintId.ToString());
+        var festival = Assert.Single(blueprints, b => b.Id == LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString());
         var group = await db.Events.AggregateStreamAsync<ProjectGroupInfo>(TestSeedData.Group1Hrib, token: ct);
-        Assert.Equal(festival.Id, group?.BlueprintId);
+        Assert.Null(group?.BlueprintId);
+        Assert.Equal(LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString(), festival.Id);
     }
 
     [Fact]
     public void LegacyBlueprintsCorrection_FestivalMetadataFields_UseSupportedScalarTypes()
     {
-        var blueprint = LegacyBlueprintsCorrection.GetFestivalProjectBlueprint(
+        var blueprint = LegacyBlueprintsCorrection.GetFffimu27Blueprint(
             Host.Server.Services.GetRequiredService<KafeObjectFactory>());
 
         var unlimited = Assert.IsType<TypeRequirement>(Assert.Single(
-            blueprint.Properties[LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp].Requirements).Value);
+            blueprint.Properties[LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp].Requirements,
+            r => r.Value is TypeRequirement).Value);
         Assert.Contains(KafeType.Parse("common:scalar/boolean"), unlimited.Include);
         Assert.IsType<TypeRequirement>(Assert.Single(
-            blueprint.Properties[LegacyBlueprintsCorrection.AiUsageDeclarationProp].Requirements).Value);
+            blueprint.Properties[LegacyBlueprintsCorrection.AiUsageDeclarationProp].Requirements,
+            r => r.Value is TypeRequirement).Value);
         Assert.IsType<TypeRequirement>(Assert.Single(
-            blueprint.Properties[LegacyBlueprintsCorrection.HearAboutUsProp].Requirements).Value);
+            blueprint.Properties[LegacyBlueprintsCorrection.HearAboutUsProp].Requirements,
+            r => r.Value is TypeRequirement).Value);
     }
 
     [Fact]
     public void GetMateProjectBlueprint_MatchMateSettingsAndTemporaryBlueprint_ReturnsExpectedRequirements()
     {
-        var blueprint = LegacyBlueprintsCorrection.GetMateProjectBlueprint(
+        var blueprint = LegacyBlueprintsCorrection.GetMateBlueprint(
             Host.Server.Services.GetRequiredService<KafeObjectFactory>());
 
         var nameRequirements = blueprint.Properties[LegacyBlueprintsCorrection.NameProp].Requirements;
@@ -132,6 +141,216 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             TestSeedData.Group1Hrib,
             token: ct);
         Assert.Equal(LegacyBlueprintsCorrection.MateBlueprintId.ToString(), group?.BlueprintId);
+    }
+
+    [Fact]
+    public async Task LegacyBlueprintsCorrection_MigratorOwnedProjectGroup_AssignsWmaBlueprint()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string projectId = "wmamigr0001";
+        await using (var setup = Store.IdentitySession())
+        {
+            setup.Events.StartStream<ProjectInfo>(
+                projectId,
+                new ProjectCreated(
+                    projectId,
+                    OwnerId: null,
+                    CreationMethod.Migrator,
+                    TestSeedData.Group1Hrib,
+                    ArtifactId: null));
+            await setup.SaveChangesAsync(ct);
+        }
+
+        await using var db = Store.IdentitySession();
+        await CreateCorrection().Apply(db, ct);
+        await db.SaveChangesAsync(ct);
+
+        var group = await db.Events.AggregateStreamAsync<ProjectGroupInfo>(
+            TestSeedData.Group1Hrib,
+            token: ct);
+        Assert.Equal(LegacyBlueprintsCorrection.WmaBlueprintId.ToString(), group?.BlueprintId);
+        Assert.Equal(7, await db.Query<BlueprintInfo>().CountAsync(ct));
+    }
+
+    [Theory]
+    [InlineData(2023)]
+    [InlineData(2024)]
+    [InlineData(2025)]
+    [InlineData(2026)]
+    [InlineData(2027)]
+    public async Task LegacyBlueprintsCorrection_FestivalDeadlineYear_AssignsMatchingBlueprint(int year)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string projectId = "festival001";
+        await using (var setup = Store.IdentitySession())
+        {
+            setup.Events.StartStream<ProjectInfo>(
+                projectId,
+                new ProjectCreated(
+                    projectId,
+                    OwnerId: null,
+                    CreationMethod.Manual,
+                    TestSeedData.Group1Hrib,
+                    ArtifactId: null));
+            setup.Events.KafeAppend(
+                TestSeedData.Group1Hrib,
+                new ProjectGroupInfoChanged(
+                    TestSeedData.Group1Hrib,
+                    Name: LocalizedString.CreateInvariant(
+                        $"{LegacyBlueprintsCorrection.FffimuGroupPrefixCs} #{year % 100:00}")));
+            await setup.SaveChangesAsync(ct);
+        }
+
+        await using var db = Store.IdentitySession();
+        await CreateCorrection().Apply(db, ct);
+        await db.SaveChangesAsync(ct);
+
+        var group = await db.Events.AggregateStreamAsync<ProjectGroupInfo>(
+            TestSeedData.Group1Hrib,
+            token: ct);
+        Assert.Equal(GetFestivalBlueprint(year).Id, group?.BlueprintId);
+    }
+
+    [Theory]
+    [InlineData(2023, 10_000_000, 20_000_000, "24", false)]
+    [InlineData(2024, 9_000_000, 21_000_000, "24", false)]
+    [InlineData(2025, 9_000_000, 21_000_000, "24,25", false)]
+    [InlineData(2026, 9_000_000, 21_000_000, "24,25", false)]
+    [InlineData(2027, 19_000_000, 101_000_000, "25,50", true)]
+    public void FestivalProjectBlueprint_YearlyRequirements_MatchHistoricalFestivalRules(
+        int year,
+        int expectedMinBitrate,
+        int expectedMaxBitrate,
+        string expectedFramerates,
+        bool has2027Changes)
+    {
+        var blueprint = GetFestivalBlueprint(year);
+        Assert.Equal(year < 2026, blueprint.Properties.ContainsKey(LegacyBlueprintsCorrection.VideoAnnotationProp));
+        var requirements = blueprint.Properties[LegacyBlueprintsCorrection.FilmProp].Requirements;
+
+        var bitrate = Assert.IsType<MediaBitrateRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is MediaBitrateRequirement { Kind: MediaBitrateKind.Total }).Value);
+        Assert.Equal(expectedMinBitrate, bitrate.Min);
+        Assert.Equal(expectedMaxBitrate, bitrate.Max);
+        var framerate = Assert.IsType<VideoFramerateRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is VideoFramerateRequirement).Value);
+        Assert.Equal(expectedFramerates, string.Join(",", framerate.Include));
+        var fileLength = Assert.IsType<ShardFileLengthRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is ShardFileLengthRequirement).Value);
+        Assert.Equal(has2027Changes ? 8L << 30 : 2L << 30, fileLength.Max);
+        var videoCodecs = Assert.IsType<MediaStreamCodecRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is MediaStreamCodecRequirement { Kind: MediaStreamKind.Video }).Value);
+        if (has2027Changes)
+        {
+            Assert.Equal(["h264", "hevc"], videoCodecs.Include);
+        }
+        else
+        {
+            Assert.Equal(["h264", "mpeg4"], videoCodecs.Include);
+        }
+        Assert.Equal(!has2027Changes, requirements.Any(r => r.Value is MediaBitrateRequirement
+        {
+            Kind: MediaBitrateKind.Audio
+        }));
+        var mimeTypes = Assert.IsType<ShardMimeTypeRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is ShardMimeTypeRequirement).Value);
+        Assert.Equal(has2027Changes, mimeTypes.Include.Contains("video/quicktime"));
+        var audioCodecs = Assert.IsType<MediaStreamCodecRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is MediaStreamCodecRequirement { Kind: MediaStreamKind.Audio }).Value);
+        Assert.Equal(has2027Changes, audioCodecs.Include.Contains("pcm_s16le"));
+        Assert.Equal(has2027Changes, audioCodecs.Include.Contains("pcm_s24le"));
+    }
+
+    [Fact]
+    public void LegacyBlueprints_RequiredProperties_MatchLegacyValidation()
+    {
+        var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
+        string[] requiredFestivalProperties =
+        [
+            LegacyBlueprintsCorrection.NameProp,
+            LegacyBlueprintsCorrection.DescriptionProp,
+            LegacyBlueprintsCorrection.GenreProp,
+            LegacyBlueprintsCorrection.CrewProp,
+            LegacyBlueprintsCorrection.FilmProp,
+            LegacyBlueprintsCorrection.CoverPhotosProp,
+            LegacyBlueprintsCorrection.AiUsageDeclarationProp,
+            LegacyBlueprintsCorrection.HearAboutUsProp
+        ];
+        string[] optionalProperties =
+        [
+            LegacyBlueprintsCorrection.ReleasedOnProp,
+            LegacyBlueprintsCorrection.CastProp,
+            LegacyBlueprintsCorrection.VideoAnnotationProp,
+            LegacyBlueprintsCorrection.BtsPhotosProp,
+            LegacyBlueprintsCorrection.LicensesProp,
+            LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp
+        ];
+
+        var wma = LegacyBlueprintsCorrection.GetWmaBlueprint(factory);
+        AssertRequired(
+            wma,
+            [
+                LegacyBlueprintsCorrection.NameProp,
+                LegacyBlueprintsCorrection.DescriptionProp,
+                LegacyBlueprintsCorrection.GenreProp
+            ]);
+        var mate = LegacyBlueprintsCorrection.GetMateBlueprint(factory);
+        AssertRequired(
+            mate,
+            [
+                LegacyBlueprintsCorrection.NameProp,
+                LegacyBlueprintsCorrection.BlendProp,
+                LegacyBlueprintsCorrection.RenderedImagesProp
+            ]);
+
+        foreach (var year in new[] { 2023, 2024, 2025, 2026, 2027 })
+        {
+            var blueprint = GetFestivalBlueprint(year);
+            AssertRequired(blueprint, requiredFestivalProperties);
+            foreach (var optionalProperty in optionalProperties)
+            {
+                if (!blueprint.Properties.TryGetValue(optionalProperty, out var property))
+                {
+                    continue;
+                }
+
+                Assert.DoesNotContain(property.Requirements, r => r.Value is RequiredRequirement);
+            }
+        }
+
+        static void AssertRequired(BlueprintInfo blueprint, string[] properties)
+        {
+            foreach (var propertyName in properties)
+            {
+                if (!blueprint.Properties.ContainsKey(propertyName))
+                {
+                    continue;
+                }
+
+                Assert.Contains(
+                    blueprint.Properties[propertyName].Requirements,
+                    r => r.Value is RequiredRequirement);
+            }
+        }
+    }
+
+    private BlueprintInfo GetFestivalBlueprint(int year)
+    {
+        var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
+        return year switch
+        {
+            2023 => LegacyBlueprintsCorrection.GetFffimu23Blueprint(factory),
+            2024 => LegacyBlueprintsCorrection.GetFffimu24Blueprint(factory),
+            2025 => LegacyBlueprintsCorrection.GetFffimu25Blueprint(factory),
+            2026 => LegacyBlueprintsCorrection.GetFffimu26Blueprint(factory),
+            _ => LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory)
+        };
     }
 
     private LegacyBlueprintsCorrection CreateCorrection()

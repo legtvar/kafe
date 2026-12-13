@@ -234,7 +234,7 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
-    public async Task RequirementValidator_MissingZeroMinimumShardArray_ReportsMissingProperty()
+    public async Task RequirementValidator_MissingOptionalProperty_DoesNotReportMissingProperty()
     {
         using var provider = CreateProvider(out _);
         var target = ArtifactInfo.Create();
@@ -255,8 +255,43 @@ public sealed class RequirementValidationTests
         var report = await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
             .ValidateArtifact(target, blueprint, TestContext.Current.CancellationToken);
 
+        Assert.Empty(report.Diagnostics);
+    }
+
+    [Fact]
+    public async Task RequirementValidator_MissingRequiredProperty_ReportsMissingProperty()
+    {
+        using var provider = CreateProvider(out _);
+        var target = ArtifactInfo.Create();
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var blueprint = new BlueprintInfo(
+            Id: Hrib.Create().ToString(),
+            Name: LocalizedString.CreateInvariant("Required shard array"),
+            Description: null,
+            AllowAdditionalProperties: false,
+            Properties: new Dictionary<string, BlueprintProperty>
+            {
+                ["Textures"] = new(
+                    name: LocalizedString.CreateInvariant("Textures"),
+                    requirements: [factory.Wrap(new RequiredRequirement())])
+            }.ToImmutableDictionary());
+
+        using var scope = provider.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
+            .ValidateArtifact(target, blueprint, TestContext.Current.CancellationToken);
+
         var diagnostic = Assert.IsType<ParameterDiagnostic>(Assert.Single(report.Diagnostics).Payload);
         Assert.IsType<MissingArtifactPropertyDiagnostic>(diagnostic.Inner.Payload);
+    }
+
+    [Fact]
+    public async Task RequiredRequirement_InvalidKafeObject_ReportsRequiredValue()
+    {
+        using var provider = CreateProvider(out _);
+
+        var diagnostics = await Validate(provider, new RequiredRequirement(), KafeObject.Invalid);
+
+        Assert.IsType<RequiredDiagnostic>(Assert.Single(diagnostics).Payload);
     }
 
     [Fact]

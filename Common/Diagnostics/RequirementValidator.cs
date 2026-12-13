@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kafe.Requirements;
 
 namespace Kafe.Diagnostics;
 
@@ -29,17 +30,21 @@ public class RequirementValidator(
             {
                 propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
             }
+
             foreach (var requirementType in scalarMetadata.DefaultRequirementTypes)
             {
                 var requirement = (IRequirement)ActivatorUtilities.CreateInstance(
                     serviceProvider,
-                    requirementType);
+                    requirementType
+                );
                 propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
             }
 
             if (propertyDiagnostics.Count > 0)
             {
-                diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(propertyName));
+                diagnosticsBuilder.Add(
+                    Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(propertyName)
+                );
             }
         }
 
@@ -49,15 +54,18 @@ public class RequirementValidator(
             var propertyDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
             if (!artifact.Properties.TryGetValue(property.Key, out var target))
             {
-                propertyDiagnostics.Add(
-                    Diagnostic.Fail(
-                        new MissingArtifactPropertyDiagnostic(
-                            PropertyKey: property.Key,
-                            ArtifactId: artifact.Id,
-                            BlueprintId: blueprint.Id
+                if (property.Value.Requirements.Any(r => r.Value is RequiredRequirement))
+                {
+                    propertyDiagnostics.Add(
+                        Diagnostic.Fail(
+                            new MissingArtifactPropertyDiagnostic(
+                                PropertyKey: property.Key,
+                                ArtifactId: artifact.Id,
+                                BlueprintId: blueprint.Id
+                            )
                         )
-                    )
-                );
+                    );
+                }
             }
             else
             {
@@ -71,7 +79,9 @@ public class RequirementValidator(
 
             if (propertyDiagnostics.Count > 0)
             {
-                diagnosticsBuilder.Add(Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(property.Key));
+                diagnosticsBuilder.Add(
+                    Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(property.Key)
+                );
             }
         }
 

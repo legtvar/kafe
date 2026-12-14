@@ -83,7 +83,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         var unlimited = Assert.IsType<TypeRequirement>(Assert.Single(
             blueprint.Properties[LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp].Requirements,
             r => r.Value is TypeRequirement).Value);
-        Assert.Contains(KafeType.Parse("common:scalar/boolean"), unlimited.Include);
+        Assert.Contains(CommonMod.Types.Scalar.Boolean, unlimited.Include);
         Assert.IsType<TypeRequirement>(Assert.Single(
             blueprint.Properties[LegacyBlueprintsCorrection.AiUsageDeclarationProp].Requirements,
             r => r.Value is TypeRequirement).Value);

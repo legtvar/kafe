@@ -324,7 +324,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
-                                new TypeRequirement([KafeType.Parse("common:scalar/date-time")])
+                                new TypeRequirement([CommonMod.Types.Scalar.DateTime])
                             )
                         ]
                     ),
@@ -438,7 +438,7 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
-                                new TypeRequirement([KafeType.Parse("common:scalar/date-time")])
+                                new TypeRequirement([CommonMod.Types.Scalar.DateTime])
                             )
                         ]
                     ),
@@ -618,7 +618,7 @@ namespace Kafe.Legacy.Corrections
                             [
                                 .. kof.WrapMany(
                                     new RequiredRequirement(),
-                                    new TypeRequirement([KafeType.Parse("common:scalar/string")])
+                                    new TypeRequirement([CommonMod.Types.Scalar.String])
                                 )
                             ]
                         )
@@ -635,7 +635,7 @@ namespace Kafe.Legacy.Corrections
                             [
                                 .. kof.WrapMany(
                                     new RequiredRequirement(),
-                                    new TypeRequirement([KafeType.Parse("common:scalar/string")])
+                                    new TypeRequirement([CommonMod.Types.Scalar.String])
                                 )
                             ]
                         )
@@ -700,7 +700,7 @@ namespace Kafe.Legacy.Corrections
                             [
                                 .. kof.WrapMany(
                                     new TypeRequirement(
-                                        [KafeType.Parse("common:scalar/boolean")]
+                                        [CommonMod.Types.Scalar.Boolean]
                                     )
                                 )
                             ]

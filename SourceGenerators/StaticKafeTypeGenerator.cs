@@ -39,6 +39,14 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor MissingRegisteredType = new(
+        "KAFE004",
+        "Missing registered type for static KAFE type interface",
+        "Static KAFE type interface '{0}' must specify the registered CLR type in its attribute",
+        "Modding",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var payloadTypes = context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -97,8 +105,19 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
                     payload.ToDisplayString()));
                 continue;
             }
+
+            var registeredType = GetRegisteredType(payload);
+            if (registeredType is null)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    MissingRegisteredType,
+                    payload.Locations.FirstOrDefault(),
+                    payload.ToDisplayString()));
+                continue;
+            }
+
             payloadDefinitions.Add(new PayloadDefinition(
-                payload,
+                registeredType,
                 category.Value,
                 GetMoniker(payload)));
         }
@@ -143,6 +162,19 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
         sb.AppendLine("    }");
         sb.AppendLine("}");
         return sb.ToString();
+    }
+
+    private static ITypeSymbol? GetRegisteredType(INamedTypeSymbol metadataType)
+    {
+        var attribute = metadataType.GetAttributes().FirstOrDefault(a =>
+            a.AttributeClass?.ToDisplayString() == AttributeName);
+        var registeredType = attribute?.ConstructorArguments.FirstOrDefault().Value as ITypeSymbol;
+        if (registeredType is not null)
+        {
+            return registeredType;
+        }
+
+        return metadataType.TypeKind == TypeKind.Interface ? null : metadataType;
     }
 
     private static PayloadCategory? GetCategory(INamedTypeSymbol type)
@@ -239,7 +271,7 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
     }
 
     private sealed record PayloadDefinition(
-        INamedTypeSymbol Type,
+        ITypeSymbol Type,
         PayloadCategory Category,
         string Moniker);
 }

@@ -35,6 +35,22 @@ public class StaticTypeRegistrationTests
     }
 
     [Fact]
+    public void StaticTypes_InterfaceMetadataHosts_RegisterExternalScalarTypes()
+    {
+        var registry = CreateRegistry(new CommonMod());
+
+        Assert.Equal("common:scalar/date-time", CommonMod.Types.Scalar.DateTime.ToString());
+        Assert.Equal(typeof(DateTimeOffset), CommonMod.Types.Scalar.DateTime.DotnetType);
+        Assert.Equal(CommonMod.Types.Scalar.DateTime, registry.RequireType<DateTimeOffset>());
+        Assert.Equal(CommonMod.Types.Scalar.String, registry.RequireType<string>());
+        Assert.Equal(CommonMod.Types.Scalar.Number, registry.RequireType<decimal>());
+        Assert.Equal(CommonMod.Types.Scalar.Boolean, registry.RequireType<bool>());
+        Assert.Equal(
+            "Date-time",
+            registry.RequireMetadata(CommonMod.Types.Scalar.DateTime).Title?.Invariant);
+    }
+
+    [Fact]
     public void InternalErrorDiagnostics_ExceptionFactory_UsesStructuredPayload()
     {
         var registry = CreateRegistry(new CommonMod());

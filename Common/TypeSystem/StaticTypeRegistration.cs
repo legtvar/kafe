@@ -22,13 +22,21 @@ public static class StaticTypeRegistration
                 .Where(p => p.PropertyType == typeof(KafeType))
                 .Select(p => (categoryClass.Name, KafeType: (KafeType)p.GetValue(null)!)))
             .ToArray();
+        var metadataHosts = modType.Assembly.GetTypes()
+            .Select(t => (MetadataType: t, Attribute: t.GetCustomAttribute<StaticKafeTypeAttribute>()))
+            .Where(t => t.Attribute?.Type is not null)
+            .ToDictionary(t => t.Attribute!.Type!, t => t.MetadataType);
         foreach (var (categoryName, kafeType) in types)
         {
-            context.Register(kafeType, categoryName);
+            context.Register(kafeType, categoryName, metadataHosts);
         }
     }
 
-    private static void Register(this ModContext context, KafeType kafeType, string categoryName)
+    private static void Register(
+        this ModContext context,
+        KafeType kafeType,
+        string categoryName,
+        IReadOnlyDictionary<Type, Type> metadataHosts)
     {
         var payloadType = kafeType.DotnetType
             ?? throw new InvalidOperationException($"Static KAFE type '{kafeType}' has no runtime payload type.");
@@ -38,90 +46,105 @@ public static class StaticTypeRegistration
                 $"Static KAFE type '{kafeType}' belongs to mod '{kafeType.Mod}', not '{context.Name}'."
             );
         }
-        if (!payloadType.IsDefined(typeof(StaticKafeTypeAttribute), inherit: false))
+        Type metadataType;
+        if (payloadType.IsDefined(typeof(StaticKafeTypeAttribute), inherit: false))
+        {
+            metadataType = payloadType;
+        }
+        else if (!metadataHosts.TryGetValue(payloadType, out metadataType!))
         {
             throw new InvalidOperationException($"'{payloadType}' is not marked as a static KAFE type.");
         }
 
-        var converter = payloadType.GetCustomAttribute<JsonConverterAttribute>() is { ConverterType: { } converterType }
+        var converter = metadataType.GetCustomAttribute<JsonConverterAttribute>() is { ConverterType: { } converterType }
             ? (System.Text.Json.Serialization.JsonConverter)Activator.CreateInstance(converterType)!
             : null;
         switch (categoryName)
         {
             case "Scalar":
-                if (!payloadType.IsAssignableTo(typeof(IScalar)))
+                if (!metadataType.IsAssignableTo(typeof(IScalar)))
                 {
-                    throw new InvalidOperationException($"'{payloadType}' does not implement IScalar.");
+                    throw new InvalidOperationException($"'{metadataType}' does not implement IScalar.");
                 }
-                context.AddScalar(payloadType, new ScalarRegistrationOptions
-                {
-                    Moniker = kafeType.Moniker,
-                    Converter = converter,
-                    DefaultRequirementTypes = payloadType.GetCustomAttributes<DefaultRequirementAttribute>()
-                        .Select(a => a.RequirementType).ToArray()
-                });
+                var scalarOptions = CreateRegistrationOptions<ScalarRegistrationOptions>(
+                    metadataType,
+                    kafeType,
+                    converter);
+                scalarOptions.DefaultRequirementTypes = metadataType
+                    .GetCustomAttributes<DefaultRequirementAttribute>()
+                    .Select(a => a.RequirementType).ToArray();
+                context.AddScalar(payloadType, scalarOptions);
                 break;
             case "Shard":
-                if (!payloadType.IsAssignableTo(typeof(IShardPayload)))
+                if (!metadataType.IsAssignableTo(typeof(IShardPayload)))
                 {
-                    throw new InvalidOperationException($"'{payloadType}' does not implement IShardPayload.");
+                    throw new InvalidOperationException($"'{metadataType}' does not implement IShardPayload.");
                 }
-                context.AddShardPayload(payloadType, new ShardPayloadRegistrationOptions
-                {
-                    Moniker = kafeType.Moniker,
-                    Converter = converter,
-                    AnalyzerTypes = payloadType.GetCustomAttributes<ShardAnalyzerAttribute>()
-                        .Select(a => a.AnalyzerType).ToArray()
-                });
+                var shardOptions = CreateRegistrationOptions<ShardPayloadRegistrationOptions>(
+                    metadataType,
+                    kafeType,
+                    converter);
+                shardOptions.AnalyzerTypes = metadataType.GetCustomAttributes<ShardAnalyzerAttribute>()
+                    .Select(a => a.AnalyzerType).ToArray();
+                context.AddShardPayload(payloadType, shardOptions);
                 break;
             case "ShardLink":
-                if (!payloadType.IsAssignableTo(typeof(IShardLinkPayload)))
+                if (!metadataType.IsAssignableTo(typeof(IShardLinkPayload)))
                 {
-                    throw new InvalidOperationException($"'{payloadType}' does not implement IShardLinkPayload.");
+                    throw new InvalidOperationException($"'{metadataType}' does not implement IShardLinkPayload.");
                 }
-                context.AddShardLinkPayload(payloadType, new ShardLinkRegistrationOptions
-                {
-                    Moniker = kafeType.Moniker,
-                    Converter = converter
-                });
+                context.AddShardLinkPayload(
+                    payloadType,
+                    CreateRegistrationOptions<ShardLinkRegistrationOptions>(metadataType, kafeType, converter));
                 break;
             case "Requirement":
-                if (!payloadType.IsAssignableTo(typeof(IRequirement)))
+                if (!metadataType.IsAssignableTo(typeof(IRequirement)))
                 {
-                    throw new InvalidOperationException($"'{payloadType}' does not implement IRequirement.");
+                    throw new InvalidOperationException($"'{metadataType}' does not implement IRequirement.");
                 }
-                context.AddRequirement(payloadType, new RequirementRegistrationOptions
-                {
-                    Moniker = kafeType.Moniker,
-                    Converter = converter,
-                    HandlerTypes = payloadType.GetCustomAttributes<RequirementHandlerAttribute>()
-                        .Select(a => a.HandlerType).ToArray()
-                });
+                var requirementOptions = CreateRegistrationOptions<RequirementRegistrationOptions>(
+                    metadataType,
+                    kafeType,
+                    converter);
+                requirementOptions.HandlerTypes = metadataType.GetCustomAttributes<RequirementHandlerAttribute>()
+                    .Select(a => a.HandlerType).ToArray();
+                context.AddRequirement(payloadType, requirementOptions);
                 break;
             case "Diagnostic":
-                if (!payloadType.IsAssignableTo(typeof(IDiagnosticPayload)))
+                if (!metadataType.IsAssignableTo(typeof(IDiagnosticPayload)))
                 {
-                    throw new InvalidOperationException($"'{payloadType}' does not implement IDiagnosticPayload.");
+                    throw new InvalidOperationException($"'{metadataType}' does not implement IDiagnosticPayload.");
                 }
-                context.AddDiagnosticPayload(payloadType, new DiagnosticPayloadRegistrationOptions
-                {
-                    Moniker = kafeType.Moniker,
-                    Converter = converter
-                });
+                context.AddDiagnosticPayload(
+                    payloadType,
+                    CreateRegistrationOptions<DiagnosticPayloadRegistrationOptions>(metadataType, kafeType, converter));
                 break;
             case "Entity":
-                if (!payloadType.IsAssignableTo(typeof(IEntity)))
+                if (!metadataType.IsAssignableTo(typeof(IEntity)))
                 {
-                    throw new InvalidOperationException($"'{payloadType}' does not implement IEntity.");
+                    throw new InvalidOperationException($"'{metadataType}' does not implement IEntity.");
                 }
-                context.AddEntity(payloadType, new EntityRegistrationOptions
-                {
-                    Moniker = kafeType.Moniker,
-                    Converter = converter
-                });
+                context.AddEntity(
+                    payloadType,
+                    CreateRegistrationOptions<EntityRegistrationOptions>(metadataType, kafeType, converter));
                 break;
             default:
                 throw new InvalidOperationException($"Unknown static KAFE type category '{categoryName}'.");
         }
+    }
+
+    private static TOptions CreateRegistrationOptions<TOptions>(
+        Type metadataType,
+        KafeType kafeType,
+        System.Text.Json.Serialization.JsonConverter? converter)
+        where TOptions : KafeTypeRegistrationOptions, new()
+    {
+        var options = new TOptions
+        {
+            Moniker = kafeType.Moniker,
+            Converter = converter
+        };
+        ModContextExtensions.PopulateRegistrationOptions(metadataType, options);
+        return options;
     }
 }

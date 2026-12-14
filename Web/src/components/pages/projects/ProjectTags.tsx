@@ -14,7 +14,7 @@ export function ProjectTags({ project }: IProjectTagsProps) {
 
     return (
         <HStack spacing={2} mb={6}>
-            {project.getGenre().length > 0 && <Text pr={8}>{project.getGenre()}</Text>}
+            {(project.getGenre()?.length ?? 0) > 0 && <Text pr={8}>{project.getGenre()}</Text>}
             <Link to={useAuthLink(`/groups/${project.projectGroupId}`)}>
                 <Tag bg={bgDarker}>{project.getGroupName()}</Tag>
             </Link>

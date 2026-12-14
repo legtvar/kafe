@@ -89,8 +89,9 @@ export function Home(props: IHomeProps) {
                                                             <ChakraMarkdown>
                                                                 {group
                                                                     .getDescription()
-                                                                    .substring(0, DESCRIPTION_LENGTH) +
-                                                                    (group.getDescription().length > DESCRIPTION_LENGTH
+                                                                    ?.substring(0, DESCRIPTION_LENGTH) +
+                                                                    ((group.getDescription()?.length ?? 0) >
+                                                                    DESCRIPTION_LENGTH
                                                                         ? '...'
                                                                         : '')}
                                                             </ChakraMarkdown>

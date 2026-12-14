@@ -22,15 +22,18 @@ export function preferedLanguage() {
     }
 }
 
-export function getPrefered(strings: localizedString, lang?: string) {
+export function getPrefered(strings: localizedString, lang?: string): string | null {
     lang = lang || preferedLanguage();
 
-    if (!strings) return '';
+    if (!strings) {
+        return "";
+    }
 
     if (Object.keys(strings).includes(lang)) {
         return strings[lang];
     }
-    return strings['iv'];
+
+    return strings['iv'] ?? null;
 }
 
 export function setPreferedLanguage(lang: string) {

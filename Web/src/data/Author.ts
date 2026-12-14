@@ -13,7 +13,7 @@ export class Author extends AbstractType {
     public phone!: string;
     public uco!: string;
 
-    public getBio(): string {
+    public getBio(): string | null {
         return getPrefered(this.bio);
     }
 

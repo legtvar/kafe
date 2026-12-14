@@ -75,7 +75,7 @@ export function ProjectListComponent({ projects }: IProjectListComponentProps) {
                                     <Text>
                                         {
                                             <Highlight styles={highlightStyle} query={filter}>
-                                                {project.getName()}
+                                                {project.getName() ?? ""}
                                             </Highlight>
                                         }
                                     </Text>
@@ -98,7 +98,7 @@ export function ProjectListComponent({ projects }: IProjectListComponentProps) {
                                         maxWidth={{ base: '100%', md: '600px' }}
                                     >
                                         <Highlight styles={highlightStyle} query={filter}>
-                                            {project.getDescription()}
+                                            {project.getDescription() ?? ""}
                                         </Highlight>
                                     </Text>
                                 </Flex>

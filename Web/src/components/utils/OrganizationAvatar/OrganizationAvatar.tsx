@@ -25,7 +25,7 @@ export function OrganizationAvatar({ organization, noHighlight, ...props }: IOrg
     return (
         <Tooltip hasArrow label={organization.getName()} placement="right">
             <Avatar
-                name={organization.getName()}
+                name={organization.getName() ?? ""}
                 src={source}
                 shadow={currentOrganization?.id === organization.id && !noHighlight ? 'outline' : undefined}
                 {...props}

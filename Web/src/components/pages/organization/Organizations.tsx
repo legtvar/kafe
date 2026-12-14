@@ -70,7 +70,7 @@ export function Organizations(props: IOrganizationsProps) {
                                     <Flex direction="column" flex="1">
                                         <Text>
                                             <Highlight styles={highlightStyle} query={filter}>
-                                                {organization.getName()}
+                                                {organization.getName() ?? ""}
                                             </Highlight>
                                         </Text>
                                     </Flex>

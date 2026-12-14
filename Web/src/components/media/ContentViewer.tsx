@@ -85,7 +85,7 @@ export function ContentViewer({
                 return (
                     <img
                         src={api.shards.defaultStreamUrl(image.id)}
-                        alt={artifact.getName()}
+                        alt={artifact.getName() ?? undefined}
                         style={{
                             width: width || '100%',
                             height: height || '60vmin',

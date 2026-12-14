@@ -276,7 +276,7 @@ function AuthorNewModal({ author, onChange, isExisting, canEdit, onSaved, onClos
                         </Box>
                         <Box>
                             <FormLabel fontWeight="bold">{t('authorSelect.bio').toString()}</FormLabel>
-                            {author.getBio().trim() ? (
+                            {author.getBio()?.trim() ? (
                                 <Text whiteSpace="pre-wrap">{author.getBio()}</Text>
                             ) : (
                                 <Text fontStyle="italic">{t('authorSelect.missingBio').toString()}</Text>

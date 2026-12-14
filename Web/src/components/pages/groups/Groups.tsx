@@ -86,7 +86,7 @@ export function Groups(props: IGroupsProps) {
                                             <Flex direction="column" flex="1">
                                                 <Text>
                                                     <Highlight styles={highlightStyle} query={filter}>
-                                                        {project.getName()}
+                                                        {project.getName() ?? ""}
                                                     </Highlight>
                                                 </Text>
                                                 <Box fontSize="smaller" color="gray.500" mb={-2}>

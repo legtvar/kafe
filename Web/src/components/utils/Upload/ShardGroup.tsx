@@ -85,7 +85,7 @@ export function ShardGroupUpload(props: IShardGroupUploadProps) {
                             </AccordionButton>
                             <AccordionPanel pb={4}>
                                 <Upload
-                                    title={getPrefered(toLocalizedString(name)).toLowerCase()}
+                                    title={getPrefered(toLocalizedString(name))?.toLowerCase() ?? ""}
                                     projectId={project.id}
                                     shardKind={kind as any}
                                     artifactId={artifact.id}

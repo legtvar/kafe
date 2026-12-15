@@ -1,4 +1,6 @@
-﻿namespace Kafe.Common.Tests;
+﻿using System.Linq.Expressions;
+
+namespace Kafe.Common.Tests;
 
 public class ErrTests
 {
@@ -43,6 +45,34 @@ public class ErrTests
         Assert.Equal(err.Value, names);
         Assert.IsType<GenericErrorDiagnostic>(err.Diagnostic.Payload);
     }
+
+    [Fact]
+    public void Err_ForParameter_AttachesValidatedPathWithoutWrappingDiagnostic()
+    {
+        Err<TestEntity> err = Err.Fail<TestEntity>(new GenericErrorDiagnostic());
+        var originalDiagnostic = err.Diagnostic;
+        Expression<Func<TestEntity, object?>> path = entity => entity.Id;
+
+        var result = err.ForParameter(path);
+
+        Assert.True(result.HasError);
+        Assert.False(result.HasValue);
+        Assert.Equal(originalDiagnostic.Payload, result.Diagnostic.Payload);
+        Assert.Equal(originalDiagnostic.StackTrace, result.Diagnostic.StackTrace);
+        Assert.NotNull(result.Diagnostic.ParameterPath);
+        Assert.Same(path, result.Diagnostic.ParameterPath.Expression);
+        Assert.Equal(typeof(TestEntity), result.Diagnostic.ParameterPath.RootType);
+    }
+
+    [Fact]
+    public void Err_ForParameterWithoutDiagnostic_ThrowsInvalidOperationException()
+    {
+        Err<TestEntity> err = new(new TestEntity("test"));
+
+        Assert.Throws<InvalidOperationException>(() => err.ForParameter(entity => entity.Id));
+    }
+
+    private sealed record TestEntity(string Id);
 }
 
 

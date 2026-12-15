@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Linq.Expressions;
 
 namespace Kafe;
 
@@ -9,16 +10,19 @@ public static class ErrExtensions
 {
     extension<T>(Err<T> err)
     {
-        public Err<T> ForParameter(string parameterName, int skipFrames = 1)
+        public Err<T> ForParameter(Expression<Func<T, object?>> parameterPath)
         {
             if (!err.Diagnostic.IsValid)
             {
                 throw new InvalidOperationException(
-                    "Cannot wrap an invalid diagnostic into a parameter-bound diagnostic."
+                    "Cannot attach a parameter path to an invalid diagnostic."
                 );
             }
 
-            return err.Diagnostic.ForParameter(parameterName, skipFrames + 1);
+            return new Err<T>(
+                err.Value,
+                err.Diagnostic with { ParameterPath = new DiagnosticParameterPath(parameterPath) }
+            );
         }
 
         public Err<T> Combine(params IEnumerable<Diagnostic> diagnostics)

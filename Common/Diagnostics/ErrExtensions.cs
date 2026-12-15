@@ -36,16 +36,33 @@ public static class ErrExtensions
             return err.Diagnostic switch
             {
                 { IsValid: false } or { Payload: GenericErrorDiagnostic }
-                    => new Err<T>(err.Value, Diagnostic.Aggregate(validDiagnostics)),
+                    => new Err<T>(
+                        err.Value,
+                        Diagnostic.Aggregate(validDiagnostics) with
+                        {
+                            ParameterPath = err.Diagnostic.ParameterPath
+                        }
+                    ),
                 { Payload: AggregateDiagnostic agg }
-                    => new Err<T>(err.Value, Diagnostic.Aggregate(agg.Inner.AddRange(validDiagnostics))),
+                    => new Err<T>(
+                        err.Value,
+                        Diagnostic.Aggregate(agg.Inner.AddRange(validDiagnostics)) with
+                        {
+                            ParameterPath = err.Diagnostic.ParameterPath
+                        }
+                    ),
                 _ => new Err<T>(err.Value, Diagnostic.Aggregate([err.Diagnostic, ..validDiagnostics]))
             };
         }
 
-        public Err<TInner> Select<TInner>(Func<T,TInner> selector)
+        public Err<TInner> Select<TInner>(Func<T, TInner> selector)
         {
-            return err.HasError ? err.Diagnostic : Err.Succeed(selector(err.Value));
+            var diagnostic = typeof(T) == typeof(TInner)
+                ? err.Diagnostic
+                : err.Diagnostic with { ParameterPath = null };
+            return err.HasError
+                ? diagnostic
+                : new Err<TInner>(selector(err.Value), diagnostic);
         }
     }
 }

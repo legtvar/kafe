@@ -114,7 +114,8 @@ public class AccountService(
             case AccountKind.External:
                 if (string.IsNullOrEmpty(@new.IdentityProvider))
                 {
-                    return Err.Fail(new RequiredDiagnostic()).ForParameter(nameof(@new.IdentityProvider));
+                    return Err.Fail<AccountInfo>(new RequiredDiagnostic())
+                        .ForParameter(account => account.IdentityProvider);
                 }
 
                 var associated = new ExternalAccountAssociated(
@@ -437,7 +438,8 @@ public class AccountService(
         var emailClaim = principal.FindFirst(ClaimTypes.Email);
         if (emailClaim is null || string.IsNullOrEmpty(emailClaim.Value))
         {
-            return Err.Fail(new RequiredDiagnostic()).ForParameter(ClaimTypes.Email);
+            return Err.Fail<AccountInfo>(new RequiredDiagnostic())
+                .ForParameter(account => account.EmailAddress);
         }
 
         var name = principal.FindFirst(ClaimTypes.Name)?.Value ?? principal.FindFirst(NameClaim)?.Value;
@@ -497,7 +499,8 @@ public class AccountService(
 
         if (string.IsNullOrEmpty(emailAddress) || !IsValidEmailAddress(emailAddress))
         {
-            return Err.Fail(new BadEmailAddressDiagnostic(emailAddress)).ForParameter(nameof(emailAddress));
+            return Err.Fail<LoginTicketInfo>(new BadEmailAddressDiagnostic(emailAddress))
+                .ForParameter(ticket => ticket.EmailAddress);
         }
 
         var existingErr = await FindByEmail(emailAddress, ct);
@@ -582,7 +585,7 @@ public class AccountService(
         var accountIdErr = Hrib.TryParse(account.Id);
         if (accountIdErr.HasError)
         {
-            return accountIdErr.Diagnostic.ForParameter(nameof(account.Id));
+            return new Err<AccountInfo>(accountIdErr.Diagnostic).ForParameter(a => a.Id);
         }
 
         var accountId = accountIdErr.Value;

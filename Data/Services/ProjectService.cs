@@ -37,7 +37,7 @@ public class ProjectService(
         var idErr = Hrib.TryParseValid(project.Id, shouldReplaceEmpty: true);
         if (idErr.HasError)
         {
-            return idErr.Diagnostic.ForParameter(nameof(project.Id));
+            return new Err<ProjectInfo>(idErr.Diagnostic).ForParameter(p => p.Id);
         }
 
         var id = idErr.Value;
@@ -66,7 +66,7 @@ public class ProjectService(
             : Hrib.TryParseValid(project.ArtifactId);
         if (artifactIdErr.HasError)
         {
-            return artifactIdErr.Diagnostic.ForParameter(nameof(project.ArtifactId));
+            return new Err<ProjectInfo>(artifactIdErr.Diagnostic).ForParameter(p => p.ArtifactId);
         }
 
         var artifactId = artifactIdErr.Value;
@@ -83,7 +83,7 @@ public class ProjectService(
 
         if (artifactErr.HasError)
         {
-            return artifactErr.Diagnostic.ForParameter(nameof(project.ArtifactId));
+            return new Err<ProjectInfo>(artifactErr.Diagnostic).ForParameter(p => p.ArtifactId);
         }
 
         artifactId = artifactErr.Value.Id;

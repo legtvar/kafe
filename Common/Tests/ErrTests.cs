@@ -72,6 +72,65 @@ public class ErrTests
         Assert.Throws<InvalidOperationException>(() => err.ForParameter(entity => entity.Id));
     }
 
+    [Fact]
+    public void Err_SelectWithSameType_PreservesParameterPathAndDiagnostic()
+    {
+        Err<TestEntity> err = Err.Wrap(
+            new TestEntity("before"),
+            new GenericErrorDiagnostic(),
+            DiagnosticSeverity.Warning
+        ).ForParameter(entity => entity.Id);
+
+        var result = err.Select(entity => entity with { Id = "after" });
+
+        Assert.False(result.HasError);
+        Assert.Equal("after", result.Value.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, result.Diagnostic.Severity);
+        Assert.NotNull(result.Diagnostic.ParameterPath);
+    }
+
+    [Fact]
+    public void Err_SelectWithDifferentType_DropsParameterPathFromFailure()
+    {
+        Err<TestEntity> err = Err.Fail<TestEntity>(new GenericErrorDiagnostic())
+            .ForParameter(entity => entity.Id);
+
+        Err<string> result = err.Select(entity => entity.Id);
+
+        Assert.True(result.HasError);
+        Assert.Null(result.Diagnostic.ParameterPath);
+    }
+
+    [Fact]
+    public void Err_SelectWithDifferentType_DropsParameterPathFromWarning()
+    {
+        Err<TestEntity> err = Err.Wrap(
+            new TestEntity("test"),
+            new GenericErrorDiagnostic(),
+            DiagnosticSeverity.Warning
+        ).ForParameter(entity => entity.Id);
+
+        Err<string> result = err.Select(entity => entity.Id);
+
+        Assert.False(result.HasError);
+        Assert.Equal("test", result.Value);
+        Assert.Equal(DiagnosticSeverity.Warning, result.Diagnostic.Severity);
+        Assert.Null(result.Diagnostic.ParameterPath);
+    }
+
+    [Fact]
+    public void Err_Combine_PreservesParameterPath()
+    {
+        Err<TestEntity> err = Err.Fail<TestEntity>(new GenericErrorDiagnostic())
+            .ForParameter(entity => entity.Id);
+
+        var result = err
+            .Combine(new Diagnostic(new GenericErrorDiagnostic()))
+            .Combine(new Diagnostic(new GenericErrorDiagnostic()));
+
+        Assert.NotNull(result.Diagnostic.ParameterPath);
+    }
+
     private sealed record TestEntity(string Id);
 }
 

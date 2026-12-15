@@ -54,13 +54,13 @@ public class VideoConversionService(
         var idErr = Hrib.TryParseValid(conversion.Id, shouldReplaceEmpty: true);
         if (idErr.HasError)
         {
-            return idErr.Diagnostic.ForParameter(nameof(conversion.Id));
+            return new Err<VideoConversionInfo>(idErr.Diagnostic).ForParameter(c => c.Id);
         }
 
         var videoIdErr = Hrib.TryParseValid(conversion.VideoId);
         if (videoIdErr.HasError)
         {
-            return idErr.Diagnostic.ForParameter(nameof(conversion.VideoId));
+            return new Err<VideoConversionInfo>(videoIdErr.Diagnostic).ForParameter(c => c.VideoId);
         }
 
         var id = idErr.Value;
@@ -283,7 +283,7 @@ public class VideoConversionService(
         var shardErr = await shardService.Load(conversion.VideoId, ct);
         if (shardErr.HasError)
         {
-            return shardErr.Diagnostic.ForParameter(nameof(conversion.VideoId));
+            return new Err<VideoConversionInfo>(shardErr.Diagnostic).ForParameter(c => c.VideoId);
         }
 
         var mediaInfo = MediaInfo.Invalid;

@@ -50,6 +50,9 @@ public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
 
     public DiagnosticSeverity Severity { get; init; }
 
+    [JsonIgnore]
+    public DiagnosticParameterPath? ParameterPath { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string StackTrace { get; init; }
 

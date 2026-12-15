@@ -210,7 +210,7 @@ public class PlaylistService(
                 || !organizationId.IsValidNonEmpty)
             {
                 return Err.Fail<PlaylistInfo>(new BadHribDiagnostic(@new.OrganizationId))
-                    .ForParameter(nameof(PlaylistInfo.OrganizationId));
+                    .ForParameter(p => p.OrganizationId);
             }
 
             eventStream.AppendOne(new PlaylistMovedToOrganization(

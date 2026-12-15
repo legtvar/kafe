@@ -18,7 +18,7 @@ public class DiagnosticMessageJsonConverter(KafeTypeRegistry typeRegistry) : Jso
 
     public override void Write(Utf8JsonWriter writer, Diagnostic value, JsonSerializerOptions options)
     {
-        var message = value.ToDiagnosticMessage(typeRegistry, CultureInfo.CurrentCulture);
+        var message = value.ToDiagnosticMessage(typeRegistry, CultureInfo.CurrentCulture, options);
         JsonSerializer.Serialize(writer, message, options);
     }
 }

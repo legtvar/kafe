@@ -1,4 +1,6 @@
 using System.Linq.Expressions;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Kafe.Common.Tests;
 
@@ -36,6 +38,63 @@ public class DiagnosticParameterPathTests
     }
 
     [Fact]
+    public void DiagnosticParameterPath_MemberAccessWithoutNamingPolicy_UsesDeclaredNames()
+    {
+        Expression<Func<TestRoot, object?>> expression = root => root.Child.Name;
+        var path = new DiagnosticParameterPath(expression);
+
+        Assert.Equal("/Child/Name", path.ToJsonPointer());
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_MemberAccessWithCamelCase_UsesJsonNames()
+    {
+        Expression<Func<TestRoot, object?>> expression = root => root.Child.Name;
+        var path = new DiagnosticParameterPath(expression);
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        Assert.Equal("/child/name", path.ToJsonPointer(options));
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_ArrayIndex_AppendsIndexSegment()
+    {
+        Expression<Func<TestRoot, object?>> expression = root => root.Items[0].Name;
+        var path = new DiagnosticParameterPath(expression);
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        Assert.Equal("/items/0/name", path.ToJsonPointer(options));
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_StringIndex_AppendsEscapedKeySegment()
+    {
+        Expression<Func<TestRoot, object?>> expression = root => root.NamedItems["first~/item"].Name;
+        var path = new DiagnosticParameterPath(expression);
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        Assert.Equal("/namedItems/first~0~1item/name", path.ToJsonPointer(options));
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_JsonPropertyName_OverridesMemberName()
+    {
+        Expression<Func<TestAttributedRoot, object?>> expression = root => root.Child.Name;
+        var path = new DiagnosticParameterPath(expression);
+
+        Assert.Equal("/renamed~0~1child/Name", path.ToJsonPointer());
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_RootParameter_ReturnsEmptyPointer()
+    {
+        Expression<Func<TestRoot, object?>> expression = root => root;
+        var path = new DiagnosticParameterPath(expression);
+
+        Assert.Equal(string.Empty, path.ToJsonPointer());
+    }
+
+    [Fact]
     public void DiagnosticParameterPath_MultipleParameters_ThrowsArgumentException()
     {
         Expression<Func<TestRoot, int, object?>> expression = (root, _) => root.Child.Name;
@@ -64,6 +123,10 @@ public class DiagnosticParameterPathTests
         TestChild Child,
         TestChild[] Items,
         IReadOnlyDictionary<string, TestChild> NamedItems
+    );
+
+    private sealed record TestAttributedRoot(
+        [property: JsonPropertyName("renamed~/child")] TestChild Child
     );
 
     private sealed record TestChild(string Name);

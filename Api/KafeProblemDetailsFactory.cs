@@ -16,13 +16,18 @@ public class KafeProblemDetailsFactory(
     KafeTypeRegistry typeRegistry,
     IOptions<ApiBehaviorOptions> apiBehaviorOptions,
     IOptions<ApiOptions> apiOptions,
+    IOptions<JsonOptions> jsonOptions,
     IHttpContextAccessor httpContextAccessor
 ) : ProblemDetailsFactory
 {
     public KafeProblemDetails CreateProblemDetails(Diagnostic diagnostic)
     {
         // TODO: handle localization using Content-Language, Accept-Language, and the user's preferred language
-        var diagnosticMessage = diagnostic.ToDiagnosticMessage(typeRegistry, Const.InvariantCulture);
+        var diagnosticMessage = diagnostic.ToDiagnosticMessage(
+            typeRegistry,
+            Const.InvariantCulture,
+            jsonOptions.Value.JsonSerializerOptions
+        );
         var metadataUrl = $"/api/v1/metadata/diagnostic?type={WebUtility.UrlEncode(diagnosticMessage.Type.ToString())}";
         return new KafeProblemDetails
         {

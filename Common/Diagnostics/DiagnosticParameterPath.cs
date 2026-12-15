@@ -1,5 +1,11 @@
 using System;
+using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq.Expressions;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Kafe;
 
@@ -8,6 +14,8 @@ namespace Kafe;
 /// </summary>
 public sealed record DiagnosticParameterPath
 {
+    private readonly ImmutableArray<Expression> segments;
+
     public DiagnosticParameterPath(LambdaExpression expression)
     {
         if (expression.Parameters.Count != 1)
@@ -15,7 +23,7 @@ public sealed record DiagnosticParameterPath
             throw new ArgumentException("A parameter path must have exactly one root parameter.", nameof(expression));
         }
 
-        Validate(expression);
+        segments = Validate(expression);
         Expression = expression;
     }
 
@@ -23,8 +31,35 @@ public sealed record DiagnosticParameterPath
 
     public Type RootType => Expression.Parameters[0].Type;
 
-    private static void Validate(LambdaExpression expression)
+    public string ToJsonPointer(JsonSerializerOptions? options = null)
     {
+        options ??= JsonSerializerOptions.Default;
+        var pointer = new StringBuilder();
+        foreach (var segment in segments)
+        {
+            var value = segment switch
+            {
+                MemberExpression member => GetJsonMemberName(member, options),
+                ConstantExpression { Value: int index } => index.ToString(CultureInfo.InvariantCulture),
+                ConstantExpression { Value: string key } => key,
+                _ => throw new InvalidOperationException("The validated parameter path contains an unknown segment.")
+            };
+            pointer.Append('/').Append(value.Replace("~", "~0").Replace("/", "~1"));
+        }
+
+        return pointer.ToString();
+    }
+
+    private static string GetJsonMemberName(MemberExpression member, JsonSerializerOptions options)
+    {
+        return member.Member.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name
+            ?? options.PropertyNamingPolicy?.ConvertName(member.Member.Name)
+            ?? member.Member.Name;
+    }
+
+    private static ImmutableArray<Expression> Validate(LambdaExpression expression)
+    {
+        var segments = ImmutableArray.CreateBuilder<Expression>();
         var current = expression.Body;
         while (true)
         {
@@ -34,10 +69,11 @@ public sealed record DiagnosticParameterPath
                     current = conversion.Operand;
                     continue;
                 case MemberExpression { Expression: not null } member:
+                    segments.Insert(0, member);
                     current = member.Expression;
                     continue;
                 case BinaryExpression { NodeType: ExpressionType.ArrayIndex } arrayIndex:
-                    ValidateIndex(arrayIndex.Right);
+                    segments.Insert(0, ValidateIndex(arrayIndex.Right));
                     current = arrayIndex.Left;
                     continue;
                 case IndexExpression indexer:
@@ -49,7 +85,7 @@ public sealed record DiagnosticParameterPath
                         );
                     }
 
-                    ValidateIndex(indexer.Arguments[0]);
+                    segments.Insert(0, ValidateIndex(indexer.Arguments[0]));
                     current = indexer.Object;
                     continue;
                 case MethodCallExpression
@@ -65,11 +101,11 @@ public sealed record DiagnosticParameterPath
                         );
                     }
 
-                    ValidateIndex(indexer.Arguments[0]);
+                    segments.Insert(0, ValidateIndex(indexer.Arguments[0]));
                     current = indexer.Object;
                     continue;
                 case ParameterExpression parameter when parameter == expression.Parameters[0]:
-                    return;
+                    return segments.ToImmutable();
                 default:
                     throw new ArgumentException(
                         "A parameter path must consist only of the root parameter, member accesses, "
@@ -80,11 +116,11 @@ public sealed record DiagnosticParameterPath
         }
     }
 
-    private static void ValidateIndex(Expression index)
+    private static ConstantExpression ValidateIndex(Expression index)
     {
-        if (index is ConstantExpression { Value: int and >= 0 or string })
+        if (index is ConstantExpression { Value: int and >= 0 or string } constant)
         {
-            return;
+            return constant;
         }
 
         throw new ArgumentException(

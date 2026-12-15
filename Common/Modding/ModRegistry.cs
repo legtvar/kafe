@@ -65,11 +65,7 @@ public class ModRegistry : IFreezable
 
         var registerMethod = modType.GetNestedType("Types", BindingFlags.Public | BindingFlags.NonPublic)
             ?.GetMethod("Register", BindingFlags.Public | BindingFlags.Static, [typeof(ModContext)]);
-        if (registerMethod is not null)
-        {
-            var register = (Action<ModContext>)registerMethod.CreateDelegate(typeof(Action<ModContext>));
-            register(modContext);
-        }
+        registerMethod?.Invoke(null, [modContext]);
         mod.Configure(modContext);
         var metadata = new ModMetadata(
             Instance: mod,

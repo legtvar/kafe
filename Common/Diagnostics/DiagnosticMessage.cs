@@ -33,6 +33,9 @@ public readonly record struct DiagnosticMessage : IInvalidable<DiagnosticMessage
         = ImmutableDictionary<string, object?>.Empty;
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Parameter { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StackTrace { get; init; }
 
     public override string ToString()

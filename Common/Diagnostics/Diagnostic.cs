@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Kafe;
@@ -62,11 +63,16 @@ public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
         return message;
     }
 
-    public DiagnosticMessage ToDiagnosticMessage(KafeTypeRegistry typeRegistry, CultureInfo? culture = null)
+    public DiagnosticMessage ToDiagnosticMessage(
+        KafeTypeRegistry typeRegistry,
+        CultureInfo? culture = null,
+        JsonSerializerOptions? serializerOptions = null
+    )
     {
         return Descriptor.GetMessage(typeRegistry, Payload, culture) with
         {
             Severity = Severity,
+            Parameter = ParameterPath?.ToJsonPointer(serializerOptions),
             StackTrace = StackTrace
         };
     }

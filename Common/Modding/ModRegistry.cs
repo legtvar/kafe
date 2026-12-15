@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -62,7 +63,13 @@ public class ModRegistry : IFreezable
             services: services
         );
 
-        StaticTypeRegistration.Register(modType, modContext);
+        var registerMethod = modType.GetNestedType("Types", BindingFlags.Public | BindingFlags.NonPublic)
+            ?.GetMethod("Register", BindingFlags.Public | BindingFlags.Static, [typeof(ModContext)]);
+        if (registerMethod is not null)
+        {
+            var register = (Action<ModContext>)registerMethod.CreateDelegate(typeof(Action<ModContext>));
+            register(modContext);
+        }
         mod.Configure(modContext);
         var metadata = new ModMetadata(
             Instance: mod,

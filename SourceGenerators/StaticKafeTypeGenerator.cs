@@ -117,6 +117,7 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
             }
 
             payloadDefinitions.Add(new PayloadDefinition(
+                payload,
                 registeredType,
                 category.Value,
                 GetMoniker(payload)));
@@ -153,15 +154,91 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
                 sb.AppendLine($"                Mod: {mod.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.Moniker,");
                 sb.AppendLine($"                Category: \"{GetCategoryName(categoryGroup.Key)}\",");
                 sb.AppendLine($"                Moniker: {SymbolDisplay.FormatLiteral(payload.Moniker, true)},");
-                sb.AppendLine($"                DotnetType: typeof({payload.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}));");
+                sb.AppendLine($"                DotnetType: typeof({payload.RegisteredType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}));");
                 sb.AppendLine();
             }
             sb.AppendLine("        }");
             sb.AppendLine();
         }
+        sb.AppendLine("        public static void Register(global::Kafe.ModContext context)");
+        sb.AppendLine("        {");
+        foreach (var payload in payloads)
+        {
+            EmitRegistration(sb, payload);
+        }
+        sb.AppendLine("        }");
         sb.AppendLine("    }");
         sb.AppendLine("}");
         return sb.ToString();
+    }
+
+    private static void EmitRegistration(StringBuilder sb, PayloadDefinition payload)
+    {
+        var registrationMethod = payload.Category switch
+        {
+            PayloadCategory.Scalar => "AddScalar",
+            PayloadCategory.Shard => "AddShardPayload",
+            PayloadCategory.ShardLink => "AddShardLinkPayload",
+            PayloadCategory.Requirement => "AddRequirement",
+            PayloadCategory.Diagnostic => "AddDiagnosticPayload",
+            _ => "AddEntity"
+        };
+        var optionsType = payload.Category switch
+        {
+            PayloadCategory.Scalar => "ScalarRegistrationOptions",
+            PayloadCategory.Shard => "ShardPayloadRegistrationOptions",
+            PayloadCategory.ShardLink => "ShardLinkRegistrationOptions",
+            PayloadCategory.Requirement => "RequirementRegistrationOptions",
+            PayloadCategory.Diagnostic => "DiagnosticPayloadRegistrationOptions",
+            _ => "EntityRegistrationOptions"
+        };
+        var metadataType = payload.MetadataType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var registeredType = payload.RegisteredType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        sb.AppendLine($"            context.{registrationMethod}(");
+        sb.AppendLine($"                typeof({registeredType}),");
+        sb.AppendLine($"                new global::Kafe.{optionsType}");
+        sb.AppendLine("                {");
+        sb.AppendLine($"                    Moniker = {SymbolDisplay.FormatLiteral(payload.Moniker, true)},");
+        sb.AppendLine($"                    Title = global::Kafe.IKafeTypeMetadata.GetTitle<{metadataType}>(),");
+
+        var converterTypes = GetAttributeTypes(
+            payload.MetadataType,
+            "System.Text.Json.Serialization.JsonConverterAttribute");
+        if (converterTypes.Length > 0)
+        {
+            var converterType = converterTypes[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            sb.AppendLine($"                    Converter = new {converterType}(),");
+        }
+
+        var (attributeName, optionsProperty) = payload.Category switch
+        {
+            PayloadCategory.Scalar => ("Kafe.DefaultRequirementAttribute", "DefaultRequirementTypes"),
+            PayloadCategory.Shard => ("Kafe.ShardAnalyzerAttribute", "AnalyzerTypes"),
+            PayloadCategory.Requirement => ("Kafe.RequirementHandlerAttribute", "HandlerTypes"),
+            _ => (null, null)
+        };
+        if (attributeName is not null)
+        {
+            var attributeTypes = GetAttributeTypes(payload.MetadataType, attributeName);
+            if (attributeTypes.Length > 0)
+            {
+                var types = string.Join(", ", attributeTypes.Select(t =>
+                    $"typeof({t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})"));
+                sb.AppendLine($"                    {optionsProperty} = [{types}],");
+            }
+        }
+
+        sb.AppendLine("                });");
+        sb.AppendLine();
+    }
+
+    private static ITypeSymbol[] GetAttributeTypes(INamedTypeSymbol type, string attributeName)
+    {
+        return type.GetAttributes()
+            .Where(a => a.AttributeClass?.ToDisplayString() == attributeName)
+            .Select(a => a.ConstructorArguments.FirstOrDefault().Value)
+            .OfType<ITypeSymbol>()
+            .ToArray();
     }
 
     private static ITypeSymbol? GetRegisteredType(INamedTypeSymbol metadataType)
@@ -271,7 +348,8 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
     }
 
     private sealed record PayloadDefinition(
-        ITypeSymbol Type,
+        INamedTypeSymbol MetadataType,
+        ITypeSymbol RegisteredType,
         PayloadCategory Category,
         string Moniker);
 }

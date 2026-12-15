@@ -212,7 +212,7 @@ public static class ModContextExtensions
         }
     }
 
-    internal static void PopulateRegistrationOptions(Type type, KafeTypeRegistrationOptions options)
+    private static void PopulateRegistrationOptions(Type type, KafeTypeRegistrationOptions options)
     {
         if (!type.IsAssignableTo(typeof(IKafeTypeMetadata)))
         {

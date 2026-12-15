@@ -110,7 +110,7 @@ public class ShardService(
         var idErr = Hrib.TryParseValid(shard.Id, shouldReplaceEmpty: true);
         if (idErr.HasError)
         {
-            return idErr.Diagnostic.ForParameter(nameof(shard.Id));
+            return new Err<ShardInfo>(idErr.Diagnostic).ForParameter(s => s.Id);
         }
 
         var id = idErr.Value;
@@ -182,7 +182,7 @@ public class ShardService(
             var destinationShardErr = await Load(addedLink.DestinationId, ct);
             if (destinationShardErr.HasError)
             {
-                linksErr.Combine(destinationShardErr.Diagnostic);
+                linksErr = linksErr.Combine(destinationShardErr.Diagnostic);
                 continue;
             }
 
@@ -195,15 +195,16 @@ public class ShardService(
             );
         }
 
-        if (linksErr.HasError)
-        {
-            linksErr = linksErr.Diagnostic.ForParameter(nameof(shard.Links));
-        }
-
         await db.SaveChangesAsync(ct);
 
         shardErr = await db.Events.KafeAggregateStream<ShardInfo>(id, token: ct);
-        return shardErr.Combine(linksErr.Diagnostic);
+        if (!linksErr.HasError)
+        {
+            return shardErr;
+        }
+
+        var outerLinksErr = new Err<ShardInfo>(linksErr.Diagnostic).ForParameter(s => s.Links);
+        return shardErr.Combine(outerLinksErr.Diagnostic);
     }
 
     public async Task<Err<bool>> AddShardLink(
@@ -216,7 +217,7 @@ public class ShardService(
         var dstShardErr = await Load(destinationShardId, ct);
         if (dstShardErr.HasError)
         {
-            return dstShardErr.Diagnostic.ForParameter(nameof(dstShardErr));
+            return dstShardErr.Diagnostic;
         }
 
         var srcShardEventStream = await db.Events.KafeFetchForExclusiveWriting<ShardInfo>(sourceShardId, ct);

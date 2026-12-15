@@ -233,7 +233,8 @@ public class ProjectGroupService(
             var organizationIdErr = Hrib.TryParseValid(@new.OrganizationId);
             if (organizationIdErr.HasError)
             {
-                return organizationIdErr.Diagnostic.ForParameter(nameof(@new.OrganizationId));
+                return new Err<ProjectGroupInfo>(organizationIdErr.Diagnostic)
+                    .ForParameter(group => group.OrganizationId);
             }
 
             eventStream.AppendOne(new ProjectGroupMovedToOrganization(

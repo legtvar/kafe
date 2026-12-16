@@ -35,5 +35,19 @@ public class DiagnosticTests
         Assert.Equal("/id", message.Parameter);
     }
 
+    [Fact]
+    public void Diagnostic_ForParameter_AttachesValidatedPathWithoutWrappingPayload()
+    {
+        var original = new Diagnostic(new GenericErrorDiagnostic());
+
+        var diagnostic = original.ForParameter((TestEntity entity) => entity.Id);
+
+        Assert.IsType<GenericErrorDiagnostic>(diagnostic.Payload);
+        Assert.Equal(original.StackTrace, diagnostic.StackTrace);
+        Assert.NotNull(diagnostic.ParameterPath);
+        Assert.Equal(typeof(TestEntity), diagnostic.ParameterPath.RootType);
+        Assert.Equal("/Id", diagnostic.ParameterPath.ToJsonPointer());
+    }
+
     private sealed record TestEntity(string Id);
 }

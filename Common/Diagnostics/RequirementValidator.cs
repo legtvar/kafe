@@ -43,7 +43,8 @@ public class RequirementValidator(
             if (propertyDiagnostics.Count > 0)
             {
                 diagnosticsBuilder.Add(
-                    Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(propertyName)
+                    Diagnostic.Aggregate(propertyDiagnostics.ToImmutable())
+                        .ForParameter<IArtifact>(a => a.Properties[propertyName])
                 );
             }
         }
@@ -80,7 +81,8 @@ public class RequirementValidator(
             if (propertyDiagnostics.Count > 0)
             {
                 diagnosticsBuilder.Add(
-                    Diagnostic.Aggregate(propertyDiagnostics.ToImmutable()).ForParameter(property.Key)
+                    Diagnostic.Aggregate(propertyDiagnostics.ToImmutable())
+                        .ForParameter<IArtifact>(a => a.Properties[property.Key])
                 );
             }
         }

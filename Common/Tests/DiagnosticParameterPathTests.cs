@@ -95,6 +95,40 @@ public class DiagnosticParameterPathTests
     }
 
     [Fact]
+    public void DiagnosticParameterPath_CreateWithDictionaryRoot_CreatesEscapedSingleSegmentPath()
+    {
+        var path = DiagnosticParameterPath.Create(
+            typeof(IReadOnlyDictionary<string, object?>),
+            "first~/item"
+        );
+
+        Assert.Equal("/first~0~1item", path.ToJsonPointer());
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_CreateWithSegments_ResolvesMembersAndArrayIndex()
+    {
+        var path = DiagnosticParameterPath.Create(typeof(TestRoot), "Items", "0", "Name");
+
+        Assert.Equal(typeof(TestRoot), path.RootType);
+        Assert.Equal("/Items/0/Name", path.ToJsonPointer());
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_CreateWithSegments_ResolvesDictionaryIndex()
+    {
+        var path = DiagnosticParameterPath.Create(typeof(TestRoot), "NamedItems", "first", "Name");
+
+        Assert.Equal("/NamedItems/first/Name", path.ToJsonPointer());
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_CreateWithUnknownMember_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => DiagnosticParameterPath.Create(typeof(TestRoot), "Missing"));
+    }
+
+    [Fact]
     public void DiagnosticParameterPath_MultipleParameters_ThrowsArgumentException()
     {
         Expression<Func<TestRoot, int, object?>> expression = (root, _) => root.Child.Name;
@@ -111,12 +145,25 @@ public class DiagnosticParameterPathTests
     }
 
     [Fact]
-    public void DiagnosticParameterPath_CapturedIndex_ThrowsArgumentException()
+    public void DiagnosticParameterPath_CapturedIndex_EvaluatesIndex()
     {
         var index = 0;
         Expression<Func<TestRoot, object?>> expression = root => root.Items[index].Name;
 
-        Assert.Throws<ArgumentException>(() => new DiagnosticParameterPath(expression));
+        var path = new DiagnosticParameterPath(expression);
+
+        Assert.Equal("/Items/0/Name", path.ToJsonPointer());
+    }
+
+    [Fact]
+    public void DiagnosticParameterPath_CapturedStringIndex_EvaluatesIndex()
+    {
+        var key = "first";
+        Expression<Func<TestRoot, object?>> expression = root => root.NamedItems[key].Name;
+
+        var path = new DiagnosticParameterPath(expression);
+
+        Assert.Equal("/NamedItems/first/Name", path.ToJsonPointer());
     }
 
     private sealed record TestRoot(

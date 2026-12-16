@@ -19,10 +19,7 @@ public static class ErrExtensions
                 );
             }
 
-            return new Err<T>(
-                err.Value,
-                err.Diagnostic with { ParameterPath = new DiagnosticParameterPath(parameterPath) }
-            );
+            return new Err<T>(err.Value, err.Diagnostic.ForParameter(parameterPath));
         }
 
         public Err<T> Combine(params IEnumerable<Diagnostic> diagnostics)

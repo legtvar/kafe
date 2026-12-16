@@ -280,8 +280,10 @@ public sealed class RequirementValidationTests
         var report = await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
             .ValidateArtifact(target, blueprint, TestContext.Current.CancellationToken);
 
-        var diagnostic = Assert.IsType<ParameterDiagnostic>(Assert.Single(report.Diagnostics).Payload);
-        Assert.IsType<MissingArtifactPropertyDiagnostic>(diagnostic.Inner.Payload);
+        var diagnostic = Assert.Single(report.Diagnostics);
+        Assert.IsType<MissingArtifactPropertyDiagnostic>(diagnostic.Payload);
+        Assert.NotNull(diagnostic.ParameterPath);
+        Assert.Equal("/Properties/Textures", diagnostic.ParameterPath.ToJsonPointer());
     }
 
     [Fact]

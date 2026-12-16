@@ -21,9 +21,13 @@ public class KafeErrorException : Exception
     private static string FormatDiagnostic(Diagnostic diagnostic)
     {
         var message = diagnostic.ToString(CultureInfo.InvariantCulture);
+        if (diagnostic.ParameterPath is not null)
+        {
+            message = $"{message} (Parameter: {diagnostic.ParameterPath.ToJsonPointer()})";
+        }
+
         return diagnostic.Payload switch
         {
-            ParameterDiagnostic parameter => $"{message} {FormatDiagnostic(parameter.Inner)}",
             AggregateDiagnostic aggregate =>
                 $"{message} {string.Join(" | ", aggregate.Inner.Select(FormatDiagnostic))}",
             _ => message

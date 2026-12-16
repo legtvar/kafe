@@ -18,7 +18,7 @@ public class ConfigureApiBehaviorOptions : IConfigureOptions<ApiBehaviorOptions>
             );
             if (result.HasError)
             {
-                return factory.CreateProblemDetails(result.Diagnostic).ToActionResult();
+                return factory.CreateProblemDetails(result.Diagnostic.Value).ToActionResult();
             }
 
             throw new InvalidOperationException(

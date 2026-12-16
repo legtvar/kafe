@@ -65,22 +65,25 @@ public class BlendService(
 
     private static Err<bool> ValidatePigeons(BlendInfo blend)
     {
-        var err = new Err<bool>();
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         if (blend.Error is not null)
         {
-            err = err.Combine(Err.Fail(new PigeonsFailedToRunDiagnostic(blend.Error)));
+            diagnostics.Add(Err.Fail(new PigeonsFailedToRunDiagnostic(blend.Error)));
         }
 
-        var testDiagnostics = (blend.Tests ?? []).Select(t => Err.Fail(
-                new PigeonsTestDiagnostic(
-                    Label: t.Label,
-                    Datablock: t.Datablock,
-                    InnerMessage: t.Message,
-                    Traceback: t.Traceback
-                )
+        diagnostics.AddRange((blend.Tests ?? []).Select(t => Err.Fail(
+            new PigeonsTestDiagnostic(
+                Label: t.Label,
+                Datablock: t.Datablock,
+                InnerMessage: t.Message,
+                Traceback: t.Traceback
             )
-        );
-        err = err.Combine(testDiagnostics);
-        return err;
+        )));
+        if (diagnostics.Count > 0)
+        {
+            return Diagnostic.Aggregate(diagnostics.ToImmutable());
+        }
+
+        return true;
     }
 }

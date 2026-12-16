@@ -45,7 +45,9 @@ public sealed class MediaShardAnalyzerTests
             TestContext.Current.CancellationToken);
 
         Assert.True(analysis.HasError);
-        var diagnostic = Assert.IsType<MediaAnalysisFailedDiagnostic>(analysis.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<MediaAnalysisFailedDiagnostic>(
+            Assert.IsType<Diagnostic>(analysis.Diagnostic).Payload
+        );
         Assert.Equal(originalError, diagnostic.ErrorMessage);
         Assert.Equal(fixture.ExpectedPath, mediaService.RequestedPath);
     }

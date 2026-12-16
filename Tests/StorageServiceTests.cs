@@ -60,7 +60,7 @@ public class StorageServiceTests
         var duplicate = await service.StoreTemporaryShard(shardId, secondStream, ".mp4", TestContext.Current.CancellationToken);
 
         Assert.True(duplicate.HasError);
-        Assert.IsType<ShardFileAlreadyExists>(duplicate.Diagnostic.Payload);
+        Assert.IsType<ShardFileAlreadyExists>(Assert.IsType<Diagnostic>(duplicate.Diagnostic).Payload);
     }
 
     private sealed class StorageFixture : IDisposable

@@ -175,14 +175,14 @@ public class ShardService(
             );
         }
 
-        var linksErr = new Err<bool>();
+        var linkDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
         foreach (var addedLink in shard.Links.Except(existing.Links))
         {
             var destinationShardErr = await Load(addedLink.DestinationId, ct);
             if (destinationShardErr.HasError)
             {
-                linksErr = linksErr.Combine(destinationShardErr.Diagnostic);
+                linkDiagnostics.Add(destinationShardErr.Diagnostic.Value);
                 continue;
             }
 
@@ -198,13 +198,14 @@ public class ShardService(
         await db.SaveChangesAsync(ct);
 
         shardErr = await db.Events.KafeAggregateStream<ShardInfo>(id, token: ct);
-        if (!linksErr.HasError)
+        if (linkDiagnostics.Count == 0)
         {
             return shardErr;
         }
 
-        var outerLinksErr = new Err<ShardInfo>(linksErr.Diagnostic).ForParameter(s => s.Links);
-        return shardErr.Combine(outerLinksErr.Diagnostic);
+        var linksDiagnostic = Diagnostic.Aggregate(linkDiagnostics.ToImmutable())
+            .ForParameter<ShardInfo>(s => s.Links);
+        return shardErr.Combine(linksDiagnostic);
     }
 
     public async Task<Err<bool>> AddShardLink(

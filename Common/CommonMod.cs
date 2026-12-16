@@ -10,6 +10,7 @@ public sealed partial class CommonMod : IMod
     {
         c.AddDiagnosticPayload<AggregateDiagnostic>();
         c.AddDiagnosticPayload<GenericErrorDiagnostic>();
+        c.AddDiagnosticPayload<UninitializedErrDiagnostic>();
         c.AddDiagnosticPayload<BadHribDiagnostic>();
         c.AddDiagnosticPayload<AdditionalPropertiesNotAllowedDiagnostic>();
         c.AddDiagnosticPayload<MissingArtifactPropertyDiagnostic>();

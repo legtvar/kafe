@@ -17,7 +17,7 @@ namespace Kafe;
 /// If there's no error diagnostic (!HasError), there MUST be a valid <see cref="Value"/> (HasValue).
 /// </item>
 /// <item>
-/// If there's no valid value (!HasValue), there MUST be an error diagnostic (!HasError).
+/// If there's no valid value (!HasValue), there MUST be an error diagnostic (HasError).
 /// </item>
 /// <item>
 /// If there IS a valid value (HasValue), there MAY still be an error diagnostic (HasError).
@@ -25,29 +25,24 @@ namespace Kafe;
 /// </list>
 ///
 /// In other words, <see cref="Value"/> may be null, but when it is, there must be an error <see cref="Diagnostic"/>
-/// explaining why.
+/// explaining why. A default-initialized <see cref="Err{T}"/> without a valid value receives an
+/// <see cref="UninitializedErrDiagnostic"/> to preserve this guarantee.
 /// </remarks>
 public readonly record struct Err<T>
 {
     private readonly T? value = default;
 
-    private readonly Diagnostic diagnostic = Diagnostic.Invalid;
+    private readonly Diagnostic? diagnostic = null;
 
-    public Err()
+    public Err(T? value, Diagnostic? diagnostic)
     {
-        value = default!;
-        diagnostic = default;
-    }
-
-    public Err(T? value, Diagnostic diagnostic)
-    {
-        if (value is null && !diagnostic.IsValid)
+        if (diagnostic is { IsValid: false })
         {
             throw new ArgumentException("Cannot create an Err<T> using an invalid diagnostic.", nameof(diagnostic));
         }
 
         if ((value is null || value is IInvalidable { IsValid: false })
-            && (diagnostic.Severity != DiagnosticSeverity.Error))
+            && diagnostic is not { Severity: DiagnosticSeverity.Error })
         {
             throw new ArgumentException(
                 "Value cannot be null or invalid if there is no error diagnostic.",
@@ -59,25 +54,30 @@ public readonly record struct Err<T>
         this.diagnostic = diagnostic;
     }
 
-    public Err(T value) : this(value, Diagnostic.Invalid)
+    public Err(T value) : this(value, null)
     {
     }
 
-    public Err(Diagnostic diagnostic) : this(default!, diagnostic)
+    public Err(Diagnostic? diagnostic) : this(default!, diagnostic)
     {
     }
 
     public T? Value => value;
 
-    public Diagnostic Diagnostic => !HasValue && diagnostic is not { IsValid: true, Severity: DiagnosticSeverity.Error }
-        ? new Diagnostic(new GenericErrorDiagnostic(), skipFrames: 2)
+    /// <summary>
+    /// The diagnostic associated with this result, or <see langword="null"/> for a successful <see cref="Value"/>
+    /// without any diagnostic messages.
+    /// </summary>
+    public Diagnostic? Diagnostic => !HasValue && diagnostic is not { Severity: DiagnosticSeverity.Error }
+        ? new Diagnostic(new UninitializedErrDiagnostic(), skipFrames: 2)
         : diagnostic;
 
     /// <summary>
     /// Is there an error diagnostic? If yes, <see cref="Value"/> is undefined.
     /// </summary>
+    [MemberNotNullWhen(true, nameof(Diagnostic))]
     [MemberNotNullWhen(false, nameof(Value))]
-    public bool HasError => Diagnostic is { IsValid: true, Severity: DiagnosticSeverity.Error };
+    public bool HasError => Diagnostic is { Severity: DiagnosticSeverity.Error };
 
     [MemberNotNullWhen(true, nameof(Value))]
     public bool HasValue => value is not null
@@ -106,7 +106,7 @@ public readonly record struct Err<T>
 
     public static implicit operator Err<T>((T value, Diagnostic? diagnostic) pair)
     {
-        return new Err<T>(pair.value, pair.diagnostic ?? Diagnostic.Invalid);
+        return new Err<T>(pair.value, pair.diagnostic);
     }
 
     public static implicit operator Err<T>((T value, Diagnostic error) pair)
@@ -127,14 +127,14 @@ public readonly record struct Err<T>
             throw new InvalidOperationException("This Err<T> has no error diagnostic to convert into an exception.");
         }
 
-        return new KafeErrorException(Diagnostic);
+        return new KafeErrorException(Diagnostic.Value);
     }
 
     public static T Unwrap(Err<T> err)
     {
         if (err.HasError)
         {
-            throw new KafeErrorException(err.Diagnostic);
+            throw new KafeErrorException(err.Diagnostic.Value);
         }
 
         return err.Value;

@@ -1,3 +1,4 @@
+using System;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -11,11 +12,18 @@ public class ConfigureApiBehaviorOptions : IConfigureOptions<ApiBehaviorOptions>
         o.InvalidModelStateResponseFactory = ctx =>
         {
             var factory = ctx.HttpContext.RequestServices.GetRequiredService<KafeProblemDetailsFactory>();
-            var diagnostic = factory.CreateDiagnostic(
-                ctx.ModelState,
+            var result = factory.CreateDiagnostic(
+                ctx,
                 skipFrames: 2 // skip the Create method and this lambda
             );
-            return factory.CreateProblemDetails(diagnostic).ToActionResult();
+            if (result.HasError)
+            {
+                return factory.CreateProblemDetails(result.Diagnostic).ToActionResult();
+            }
+
+            throw new InvalidOperationException(
+                "The invalid model state response factory was invoked with a valid model state."
+            );
         };
     }
 }

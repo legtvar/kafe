@@ -5,10 +5,6 @@ namespace Kafe.Api.Diagnostics;
 /// <summary>
 /// A <see cref="Diagnostic"/>-land equivalent of a HTTP 400 (i.e., the client messed up the request).
 /// </summary>
-/// <param name="Inner">
-/// The reasons for the failure.
-/// Typically, diagnostics with payloads of type <see cref="ParameterDiagnostic"/>.
-/// </param>
 [StaticKafeType]
 public record BadRequestDiagnostic(
     ImmutableArray<Diagnostic> Inner

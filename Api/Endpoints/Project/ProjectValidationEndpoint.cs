@@ -53,16 +53,15 @@ public class ProjectValidationEndpoint(
         ));
     }
 
-    private static IEnumerable<ProjectDiagnosticDto> ToCompatDiagnostics(Diagnostic diagnostic, string? propertyKey = null)
+    private static IEnumerable<ProjectDiagnosticDto> ToCompatDiagnostics(
+        Diagnostic diagnostic,
+        DiagnosticParameterPath? parameterPath = null
+    )
     {
-        if (diagnostic.Payload is ParameterDiagnostic parameter)
-        {
-            return ToCompatDiagnostics(parameter.Inner, parameter.ParameterName);
-        }
-
+        parameterPath = diagnostic.ParameterPath ?? parameterPath;
         if (diagnostic.Payload is AggregateDiagnostic aggregate)
         {
-            return aggregate.Inner.SelectMany(d => ToCompatDiagnostics(d, propertyKey));
+            return aggregate.Inner.SelectMany(d => ToCompatDiagnostics(d, parameterPath));
         }
 
         var message = diagnostic.ToLocalizedString();
@@ -76,20 +75,26 @@ public class ProjectValidationEndpoint(
             );
         }
 
-        var stage = propertyKey switch
+        var parameterPointer = parameterPath?.ToJsonPointer();
+        if (parameterPointer is not null && parameterPointer.StartsWith("/Properties/"))
         {
-            LegacyBlueprintsCorrection.NameProp
-                or LegacyBlueprintsCorrection.DescriptionProp
-                or LegacyBlueprintsCorrection.GenreProp
-                or LegacyBlueprintsCorrection.ReleasedOnProp
-                or LegacyBlueprintsCorrection.CastProp
-                or LegacyBlueprintsCorrection.CrewProp
-                or LegacyBlueprintsCorrection.AiUsageDeclarationProp
-                or LegacyBlueprintsCorrection.HearAboutUsProp => "info",
-            LegacyBlueprintsCorrection.FilmProp
-                or LegacyBlueprintsCorrection.VideoAnnotationProp
-                or LegacyBlueprintsCorrection.CoverPhotosProp
-                or LegacyBlueprintsCorrection.BtsPhotosProp => "file",
+            parameterPointer = $"/{parameterPointer["/Properties/".Length..]}";
+        }
+
+        var stage = parameterPointer switch
+        {
+            $"/{LegacyBlueprintsCorrection.NameProp}"
+                or $"/{LegacyBlueprintsCorrection.DescriptionProp}"
+                or $"/{LegacyBlueprintsCorrection.GenreProp}"
+                or $"/{LegacyBlueprintsCorrection.ReleasedOnProp}"
+                or $"/{LegacyBlueprintsCorrection.CastProp}"
+                or $"/{LegacyBlueprintsCorrection.CrewProp}"
+                or $"/{LegacyBlueprintsCorrection.AiUsageDeclarationProp}"
+                or $"/{LegacyBlueprintsCorrection.HearAboutUsProp}" => "info",
+            $"/{LegacyBlueprintsCorrection.FilmProp}"
+                or $"/{LegacyBlueprintsCorrection.VideoAnnotationProp}"
+                or $"/{LegacyBlueprintsCorrection.CoverPhotosProp}"
+                or $"/{LegacyBlueprintsCorrection.BtsPhotosProp}" => "file",
             _ => null
         };
         return [new ProjectDiagnosticDto(diagnostic.Severity, message, stage)];

@@ -14,6 +14,9 @@ public class KafeProblemDetailsClientErrorFactory(
             return pdFactory.CreateProblemDetails(pdFactory.CreateDiagnostic(statusCode)).ToActionResult();
         }
 
-        return pdFactory.CreateProblemDetails(pdFactory.CreateDiagnostic(actionContext.ModelState)).ToActionResult();
+        var result = pdFactory.CreateDiagnostic(actionContext);
+        return result.HasError
+            ? pdFactory.CreateProblemDetails(result.Diagnostic).ToActionResult()
+            : null;
     }
 }

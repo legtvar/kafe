@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Linq;
 using System.Net;
+using System.Threading;
 using Kafe.Api.Diagnostics;
 using Kafe.Api.Options;
 using Microsoft.AspNetCore.Http;
@@ -68,22 +71,22 @@ public class KafeProblemDetailsFactory(
     {
         throw new NotSupportedException(
             $"{nameof(KafeProblemDetailsFactory)} does not support {nameof(ValidationProblemDetails)}. "
-            + $"Use {nameof(ParameterDiagnostic)} instead."
+            + "Use parameter-bound diagnostics instead."
         );
     }
 
-    public Diagnostic CreateDiagnostic(
-        ModelStateDictionary modelState,
+    public Err<ModelStateDictionary> CreateDiagnostic(
+        ActionContext actionContext,
         int skipFrames = 1
     )
     {
+        var modelState = actionContext.ModelState;
         if (modelState.IsValid)
         {
-            throw new NotSupportedException("A diagnostic cannot be created from a valid model state.");
+            return modelState;
         }
 
         var errors = ImmutableArray.CreateBuilder<Diagnostic>();
-        // TODO: Handle nested errors with JSON pointers.
         foreach (var (parameter, entry) in modelState)
         {
             var entryErrors = ImmutableArray.CreateBuilder<Diagnostic>();
@@ -100,11 +103,143 @@ public class KafeProblemDetailsFactory(
 
             if (entryErrors.Count > 0)
             {
-                errors.Add(Diagnostic.Aggregate(entryErrors.ToImmutable()).ForParameter(parameter));
+                var diagnostic = Diagnostic.Aggregate(entryErrors.ToImmutable());
+                if (TryCreateParameterPath(actionContext, parameter, out var parameterPath))
+                {
+                    diagnostic = diagnostic with { ParameterPath = parameterPath };
+                }
+
+                errors.Add(diagnostic);
             }
         }
 
         return new Diagnostic(new BadRequestDiagnostic(errors.ToImmutable()), skipFrames: skipFrames + 1);
+    }
+
+    private static bool TryCreateParameterPath(
+        ActionContext actionContext,
+        string parameter,
+        out DiagnosticParameterPath? parameterPath
+    )
+    {
+        parameterPath = null;
+        var segments = ParseParameter(parameter);
+        if (segments is null)
+        {
+            return false;
+        }
+
+        foreach (var actionParameter in actionContext.ActionDescriptor.Parameters)
+        {
+            if (actionParameter.ParameterType == typeof(CancellationToken))
+            {
+                continue;
+            }
+
+            if (string.Equals(parameter, actionParameter.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                parameterPath = DiagnosticParameterPath.Create(actionParameter.ParameterType);
+                return true;
+            }
+
+            if (TryCreateParameterPath(actionParameter.ParameterType, segments, out parameterPath))
+            {
+                return true;
+            }
+
+            if (segments.Count > 0
+                && string.Equals(segments[0], actionParameter.Name, StringComparison.OrdinalIgnoreCase)
+                && TryCreateParameterPath(actionParameter.ParameterType, segments.Skip(1), out parameterPath))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryCreateParameterPath(
+        Type rootType,
+        IEnumerable<string> segments,
+        out DiagnosticParameterPath? parameterPath
+    )
+    {
+        try
+        {
+            parameterPath = DiagnosticParameterPath.Create(rootType, segments);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            parameterPath = null;
+            return false;
+        }
+    }
+
+    private static List<string>? ParseParameter(string parameter)
+    {
+        if (parameter.Length == 0)
+        {
+            return [];
+        }
+
+        var segments = new List<string>();
+        var start = 0;
+        for (var i = 0; i < parameter.Length; i++)
+        {
+            if (parameter[i] == '.')
+            {
+                if (i == start)
+                {
+                    return null;
+                }
+
+                segments.Add(parameter[start..i]);
+                start = i + 1;
+                continue;
+            }
+
+            if (parameter[i] != '[')
+            {
+                continue;
+            }
+
+            if (i > start)
+            {
+                segments.Add(parameter[start..i]);
+            }
+
+            var end = parameter.IndexOf(']', i + 1);
+            if (end < 0 || end == i + 1)
+            {
+                return null;
+            }
+
+            segments.Add(parameter[(i + 1)..end]);
+            start = end + 1;
+            if (start < parameter.Length)
+            {
+                if (parameter[start] != '.' || start + 1 == parameter.Length)
+                {
+                    return null;
+                }
+
+                start++;
+            }
+
+            i = start - 1;
+        }
+
+        if (start < parameter.Length)
+        {
+            segments.Add(parameter[start..]);
+        }
+        else if (parameter[^1] == '.')
+        {
+            return null;
+        }
+
+        return segments;
     }
 
     public Diagnostic CreateDiagnostic(

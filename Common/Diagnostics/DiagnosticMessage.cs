@@ -7,10 +7,8 @@ namespace Kafe;
 /// <summary>
 /// A culture-specific <see cref="Diagnostic"/> structure meant to be serialized and sent.
 /// </summary>
-public readonly record struct DiagnosticMessage : IInvalidable<DiagnosticMessage>
+public readonly record struct DiagnosticMessage : IInvalidable
 {
-    public static DiagnosticMessage Invalid => new DiagnosticMessage();
-
     public DiagnosticMessage()
     {
     }

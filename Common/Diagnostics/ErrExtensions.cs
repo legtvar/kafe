@@ -12,53 +12,61 @@ public static class ErrExtensions
     {
         public Err<T> ForParameter(Expression<Func<T, object?>> parameterPath)
         {
-            if (!err.Diagnostic.IsValid)
+            if (err.Diagnostic is not { } diagnostic)
             {
                 throw new InvalidOperationException(
-                    "Cannot attach a parameter path to an invalid diagnostic."
+                    "Cannot attach a parameter path without a diagnostic."
                 );
             }
 
-            return new Err<T>(err.Value, err.Diagnostic.ForParameter(parameterPath));
+            return new Err<T>(err.Value, diagnostic.ForParameter(parameterPath));
         }
 
         public Err<T> Combine(params IEnumerable<Diagnostic> diagnostics)
         {
-            var validDiagnostics = diagnostics.Where(d => d.IsValid).ToImmutableArray();
-            if (!validDiagnostics.Any())
+            var newDiagnostics = diagnostics.ToImmutableArray();
+            if (newDiagnostics.IsEmpty)
             {
                 return err;
             }
 
-            return err.Diagnostic switch
+            var diagnostic = err.Diagnostic;
+            return diagnostic switch
             {
-                { IsValid: false } or { Payload: GenericErrorDiagnostic }
+                null => new Err<T>(err.Value, Diagnostic.Aggregate(newDiagnostics)),
+                { Payload: UninitializedErrDiagnostic }
                     => new Err<T>(
                         err.Value,
-                        Diagnostic.Aggregate(validDiagnostics) with
+                        Diagnostic.Aggregate(newDiagnostics) with
                         {
-                            ParameterPath = err.Diagnostic.ParameterPath
+                            ParameterPath = diagnostic.Value.ParameterPath
                         }
                     ),
                 { Payload: AggregateDiagnostic agg }
                     => new Err<T>(
                         err.Value,
-                        Diagnostic.Aggregate(agg.Inner.AddRange(validDiagnostics)) with
+                        Diagnostic.Aggregate(agg.Inner.AddRange(newDiagnostics)) with
                         {
-                            ParameterPath = err.Diagnostic.ParameterPath
+                            ParameterPath = diagnostic.Value.ParameterPath
                         }
                     ),
-                _ => new Err<T>(err.Value, Diagnostic.Aggregate([err.Diagnostic, ..validDiagnostics]))
+                _ => new Err<T>(
+                    err.Value,
+                    Diagnostic.Aggregate([diagnostic.Value, ..newDiagnostics]) with
+                    {
+                        ParameterPath = diagnostic.Value.ParameterPath
+                    }
+                )
             };
         }
 
         public Err<TInner> Select<TInner>(Func<T, TInner> selector)
         {
-            var diagnostic = typeof(T) == typeof(TInner)
+            var diagnostic = typeof(T) == typeof(TInner) || err.Diagnostic is not { } current
                 ? err.Diagnostic
-                : err.Diagnostic with { ParameterPath = null };
+                : current with { ParameterPath = null };
             return err.HasError
-                ? diagnostic
+                ? diagnostic ?? err.Diagnostic
                 : new Err<TInner>(selector(err.Value), diagnostic);
         }
     }

@@ -52,13 +52,13 @@ public class ShardAnalysisFactory(
             if (analysis.HasError)
             {
                 diagnostics.Add(new Diagnostic(
-                    new ShardAnalysisFailedDiagnostic(shardType, analyzerType, analysis.Diagnostic),
+                    new ShardAnalysisFailedDiagnostic(shardType, analyzerType, analysis.Diagnostic.Value),
                     severityOverride: DiagnosticSeverity.Error));
                 continue;
             }
 
             var result = analysis.Value;
-            if (!analysis.Diagnostic.IsValid && result.Payload is null)
+            if (analysis.Diagnostic is null && result.Payload is null)
             {
                 diagnostics.Add(new Diagnostic(
                     new NoAnalysisAvailableDiagnostic(shardType, analyzerType),

@@ -111,7 +111,7 @@ public class PigeonsService(
         {
             return new PigeonsTestResponse(
                 Tests: [],
-                Error: shardPathErr.Diagnostic.ToString(Kafe.Const.InvariantCulture)
+                Error: shardPathErr.Diagnostic.Value.ToString(Kafe.Const.InvariantCulture)
             );
         }
 

@@ -70,7 +70,8 @@ public class KafeProblemDetailsFactoryTests
     private static Diagnostic GetSingleDiagnostic(Err<ModelStateDictionary> result)
     {
         Assert.True(result.HasError);
-        var badRequest = Assert.IsType<BadRequestDiagnostic>(result.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        var badRequest = Assert.IsType<BadRequestDiagnostic>(diagnostic.Payload);
         return Assert.Single(badRequest.Inner);
     }
 

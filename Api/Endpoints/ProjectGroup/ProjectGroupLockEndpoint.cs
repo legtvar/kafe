@@ -2,6 +2,7 @@ using Ardalis.ApiEndpoints;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 using Swashbuckle.AspNetCore.Annotations;
@@ -35,7 +36,7 @@ public class ProjectGroupLockEndpoint(
             new ProjectService.ProjectFilter(ProjectGroupId: requestData.Id),
             token: ct
         );
-        var err = new Err<bool>();
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         foreach (var project in projects)
         {
             if (!project.IsLocked)
@@ -43,14 +44,14 @@ public class ProjectGroupLockEndpoint(
                 var result = await projectService.Lock(project.Id, ct);
                 if (result.HasError)
                 {
-                    err = err.Combine(result.Diagnostic);
+                    diagnostics.Add(result.Diagnostic.Value);
                 }
             }
         }
 
-        if (err.HasError)
+        if (diagnostics.Count > 0)
         {
-            return this.KafeErrorResult(err.Diagnostic);
+            return this.KafeErrorResult(Diagnostic.Aggregate(diagnostics.ToImmutable()));
         }
 
         return Ok();

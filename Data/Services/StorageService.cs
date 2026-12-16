@@ -197,7 +197,7 @@ public class StorageService(
                 return Err.Fail(new ShardFileAlreadyExists(id));
             }
 
-            if (existingPath.Diagnostic.Payload is not ShardFileNotFoundDiagnostic)
+            if (existingPath.Diagnostic is not { Payload: ShardFileNotFoundDiagnostic })
             {
                 return existingPath;
             }

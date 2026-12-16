@@ -12,18 +12,9 @@ namespace Kafe;
 /// Compared to exception messages, these must be localized as they are sent and may be displayed to the user through
 /// the client.
 /// </summary>
-public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
+public partial record struct Diagnostic : IFormattable, IInvalidable
 {
     private LocalizedString? message = null;
-
-    public static readonly Diagnostic Invalid = new Diagnostic()
-    {
-        Descriptor = DiagnosticDescriptor.Invalid,
-        Severity = default,
-        StackTrace = string.Empty,
-    };
-
-    static Diagnostic IInvalidable<Diagnostic>.Invalid => Invalid;
 
     public Diagnostic(
         IDiagnosticPayload payload,
@@ -43,6 +34,11 @@ public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
         StackTrace = stackTrace ?? new StackTrace(skipFrames: skipFrames, fNeedFileInfo: true).ToString();
     }
 
+    /// <summary>
+    /// Whether this diagnostic was properly initialized. This is a defensive check for default struct values;
+    /// absence of a diagnostic on a successful <see cref="Err{T}"/> is represented by a null
+    /// <see cref="Err{T}.Diagnostic"/>.
+    /// </summary>
     public readonly bool IsValid => IInvalidable.GetIsValid(Payload);
 
     public DiagnosticDescriptor Descriptor { get; init; }
@@ -55,10 +51,11 @@ public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
     public DiagnosticParameterPath? ParameterPath { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string StackTrace { get; init; }
+    public string? StackTrace { get; init; }
 
     public LocalizedString ToLocalizedString()
     {
+        ThrowIfInvalid();
         message ??= Descriptor.GetLocalizedString(Payload);
         return message;
     }
@@ -69,6 +66,7 @@ public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
         JsonSerializerOptions? serializerOptions = null
     )
     {
+        ThrowIfInvalid();
         return Descriptor.GetMessage(typeRegistry, Payload, culture) with
         {
             Severity = Severity,
@@ -101,5 +99,13 @@ public partial record struct Diagnostic : IFormattable, IInvalidable<Diagnostic>
         }
 
         return ToString(culture);
+    }
+
+    private readonly void ThrowIfInvalid()
+    {
+        if (!IsValid)
+        {
+            throw new InvalidOperationException("A default or invalid diagnostic cannot be formatted or serialized.");
+        }
     }
 }

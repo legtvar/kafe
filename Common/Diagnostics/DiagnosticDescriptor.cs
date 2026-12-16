@@ -5,12 +5,8 @@ using SmartFormat;
 
 namespace Kafe;
 
-public readonly record struct DiagnosticDescriptor : IInvalidable<DiagnosticDescriptor>
+public readonly record struct DiagnosticDescriptor : IInvalidable
 {
-    public static readonly DiagnosticDescriptor Invalid = new DiagnosticDescriptor();
-
-    static DiagnosticDescriptor IInvalidable<DiagnosticDescriptor>.Invalid => Invalid;
-
     public static readonly LocalizedString FallbackMessageFormat = LocalizedString.Create(
         (Const.InvariantCulture, "A diagnostic of type '{0}' has been reported."),
         (Const.CzechCulture, "Zpráva typu '{0}' byla nahlášena.")
@@ -25,7 +21,7 @@ public readonly record struct DiagnosticDescriptor : IInvalidable<DiagnosticDesc
     {
     }
 
-    public bool IsValid => Moniker != Const.InvalidId;
+    public bool IsValid => !string.IsNullOrEmpty(Moniker) && Moniker != Const.InvalidId;
 
     /// <summary>
     /// A short name/ID that is unique within the mod.

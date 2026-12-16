@@ -9,9 +9,9 @@ public static class LoggerExtensions
     {
         public void LogErr<T>(Err<T> err, string? message, params object?[] args)
         {
-            if (err.Diagnostic.IsValid)
+            if (err.Diagnostic is { } diagnostic)
             {
-                self.LogDiagnostic(err.Diagnostic, message, args);
+                self.LogDiagnostic(diagnostic, message, args);
             }
         }
 

@@ -16,6 +16,43 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void Diagnostic_Default_ThrowsOnFormatting()
+    {
+        Diagnostic diagnostic = default;
+
+        Assert.False(diagnostic.IsValid);
+        Assert.False(IInvalidable.GetIsValid(diagnostic));
+        Assert.Throws<InvalidOperationException>(() => diagnostic.ToString());
+    }
+
+    [Fact]
+    public void DiagnosticDescriptor_Default_IsInvalid()
+    {
+        DiagnosticDescriptor descriptor = default;
+
+        Assert.False(descriptor.IsValid);
+        Assert.False(IInvalidable.GetIsValid(descriptor));
+    }
+
+    [Fact]
+    public void DiagnosticMessage_Default_IsInvalid()
+    {
+        DiagnosticMessage message = default;
+
+        Assert.False(message.IsValid);
+        Assert.False(IInvalidable.GetIsValid(message));
+    }
+
+    [Fact]
+    public void Diagnostic_AggregateWithDefault_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => Diagnostic.Aggregate(
+            new Diagnostic(new GenericErrorDiagnostic()),
+            default
+        ));
+    }
+
+    [Fact]
     public void Diagnostic_ParameterPath_AddsJsonPointerToMessage()
     {
         var registry = new KafeTypeRegistry();
@@ -30,7 +67,8 @@ public class DiagnosticTests
         err = err.ForParameter(entity => entity.Id);
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-        var message = err.Diagnostic.ToDiagnosticMessage(registry, serializerOptions: options);
+        var message = Assert.IsType<Diagnostic>(err.Diagnostic)
+            .ToDiagnosticMessage(registry, serializerOptions: options);
 
         Assert.Equal("/id", message.Parameter);
     }

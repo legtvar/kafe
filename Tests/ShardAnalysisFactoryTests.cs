@@ -28,7 +28,8 @@ public sealed class ShardAnalysisFactoryTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.HasError);
-        var aggregate = Assert.IsType<AggregateDiagnostic>(result.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        var aggregate = Assert.IsType<AggregateDiagnostic>(diagnostic.Payload);
         Assert.Equal(2, aggregate.Inner.Length);
         AssertFailure(aggregate.Inner[0], typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
         AssertFailure(aggregate.Inner[1], typeof(SecondFailingAnalyzer), SecondFailingAnalyzer.ErrorMessage);
@@ -51,8 +52,9 @@ public sealed class ShardAnalysisFactoryTests
         Assert.IsType<MediaInfo>(result.Value.Payload);
         Assert.Equal(".ogg", result.Value.FileExtension);
         Assert.Equal(typeof(SuccessfulAnalyzer).FullName, result.Value.ShardAnalyzerName);
-        Assert.Equal(DiagnosticSeverity.Warning, result.Diagnostic.Severity);
-        AssertFailure(result.Diagnostic, typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        AssertFailure(diagnostic, typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
     }
 
     [Fact]
@@ -68,7 +70,9 @@ public sealed class ShardAnalysisFactoryTests
             "sample.ogg",
             TestContext.Current.CancellationToken);
 
-        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(result.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(
+            Assert.IsType<Diagnostic>(result.Diagnostic).Payload
+        );
         Assert.Equal(typeof(MediaInfo), diagnostic.ShardType);
         Assert.Null(diagnostic.AnalyzerType);
     }
@@ -86,7 +90,9 @@ public sealed class ShardAnalysisFactoryTests
             "sample.ogg",
             TestContext.Current.CancellationToken);
 
-        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(result.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(
+            Assert.IsType<Diagnostic>(result.Diagnostic).Payload
+        );
         Assert.Equal(typeof(MediaInfo), diagnostic.ShardType);
         Assert.Equal(typeof(EmptyAnalyzer), diagnostic.AnalyzerType);
     }
@@ -163,7 +169,7 @@ public sealed class ShardAnalysisFactoryTests
             ShardAnalyzerContext context,
             CancellationToken token = default)
         {
-            return ValueTask.FromResult(new Err<ShardAnalysis>());
+            return ValueTask.FromResult(Err.Succeed(new ShardAnalysis()));
         }
     }
 

@@ -92,7 +92,7 @@ public class EntityPermissionsEditEndpoint(
 
         var unrecoverableErrors = accounts
             .Where(a => a.entity is { HasError: true, Diagnostic.Payload: not NotFoundDiagnostic })
-            .Select(a => a.entity.Diagnostic)
+            .Select(a => a.entity.Diagnostic!.Value)
             .ToImmutableArray();
         if (unrecoverableErrors.Length > 0)
         {

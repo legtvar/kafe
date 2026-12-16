@@ -600,7 +600,7 @@ public class VideoConversionService(
 
         logger.LogInformation("Retrying {AnalysisCount} media analysis of original variants.", videos.Length);
 
-        var result = new Err<bool>();
+        var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
 
         foreach (var video in videos)
         {
@@ -616,9 +616,9 @@ public class VideoConversionService(
                     "Cound not find original variant of video shard {VideoShardId} because of the following error.",
                     video.Id
                 );
-                result = result.Combine(
-                    Err.Fail(new MissingShardVariantDiagnostic(video.FileName, video.Id, Const.OriginalShardVariant))
-                );
+                diagnostics.Add(Err.Fail(
+                    new MissingShardVariantDiagnostic(video.FileName, video.Id, Const.OriginalShardVariant)
+                ));
                 continue;
             }
 
@@ -626,11 +626,7 @@ public class VideoConversionService(
             var mediaInfo = await mediaService.GetInfo(shardFilePath, ct);
             if (mediaInfo.IsCorrupted)
             {
-                result = result.Combine(
-                    Err.Fail(
-                        new MediaAnalysisFailedDiagnostic(mediaInfo.Error)
-                    )
-                );
+                diagnostics.Add(Err.Fail(new MediaAnalysisFailedDiagnostic(mediaInfo.Error)));
                 logger.LogError(
                     "Retry of media analysis of video shard {VideoShardId} failed:\n{Error}",
                     video.Id,
@@ -642,11 +638,16 @@ public class VideoConversionService(
             var setErr = await shardService.SetShardPayload(video.Id, mediaInfo, ct);
             if (setErr.HasError)
             {
-                result.Combine(setErr.Diagnostic);
+                diagnostics.Add(setErr.Diagnostic.Value);
             }
         }
 
-        return result;
+        if (diagnostics.Count > 0)
+        {
+            return Diagnostic.Aggregate(diagnostics.ToImmutable());
+        }
+
+        return true;
     }
 
     private async Task<ShardInfo?> FindVideoInRange(

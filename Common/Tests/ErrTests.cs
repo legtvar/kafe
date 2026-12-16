@@ -5,34 +5,58 @@ namespace Kafe.Common.Tests;
 public class ErrTests
 {
     [Fact]
-    public void ErrOfInt_Default_ReturnDefault()
+    public void ErrOfInt_Default_ReturnsDefaultWithoutDiagnostic()
     {
         Err<int> err = default;
         Assert.True(err.HasValue);
         Assert.False(err.HasError);
         Assert.Equal(0, err.Value);
+        Assert.Null(err.Diagnostic);
     }
 
     [Fact]
-    public void ErrOfObject_Default_ReturnGenericError()
+    public void ErrOfObject_Default_ReturnsUninitializedError()
     {
         Err<object> err = default;
         Assert.False(err.HasValue);
         Assert.True(err.HasError);
-        Assert.True(err.Diagnostic.IsValid);
-        Assert.Equal(DiagnosticSeverity.Error, err.Diagnostic.Severity);
-        Assert.IsType<GenericErrorDiagnostic>(err.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<Diagnostic>(err.Diagnostic);
+        Assert.True(diagnostic.IsValid);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.IsType<UninitializedErrDiagnostic>(diagnostic.Payload);
+        var exception = Assert.Throws<KafeErrorException>(() => err.Unwrap());
+        Assert.IsType<UninitializedErrDiagnostic>(exception.Diagnostic.Payload);
     }
 
     [Fact]
-    public void ErrOfInvalidHrib_Default_ReturnGenericError()
+    public void ErrOfInvalidHrib_Default_ReturnsUninitializedError()
     {
         Err<Hrib> err = default;
         Assert.False(err.HasValue);
         Assert.True(err.HasError);
-        Assert.True(err.Diagnostic.IsValid);
-        Assert.Equal(DiagnosticSeverity.Error, err.Diagnostic.Severity);
-        Assert.IsType<GenericErrorDiagnostic>(err.Diagnostic.Payload);
+        var diagnostic = Assert.IsType<Diagnostic>(err.Diagnostic);
+        Assert.True(diagnostic.IsValid);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.IsType<UninitializedErrDiagnostic>(diagnostic.Payload);
+        var exception = Assert.Throws<KafeErrorException>(() => err.Unwrap());
+        Assert.IsType<UninitializedErrDiagnostic>(exception.Diagnostic.Payload);
+    }
+
+    [Fact]
+    public void ErrOfDiagnostic_Default_ReturnsUninitializedError()
+    {
+        Err<Diagnostic> err = default;
+
+        Assert.False(err.HasValue);
+        Assert.True(err.HasError);
+        var diagnostic = Assert.IsType<Diagnostic>(err.Diagnostic);
+        Assert.IsType<UninitializedErrDiagnostic>(diagnostic.Payload);
+    }
+
+    [Fact]
+    public void Err_DefaultDiagnostic_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => new Err<object>(null, default(Diagnostic)));
     }
 
     [Fact]
@@ -43,25 +67,26 @@ public class ErrTests
         Assert.True(err.HasError);
         Assert.True(err.HasValue);
         Assert.Equal(err.Value, names);
-        Assert.IsType<GenericErrorDiagnostic>(err.Diagnostic.Payload);
+        Assert.IsType<GenericErrorDiagnostic>(err.Diagnostic.Value.Payload);
     }
 
     [Fact]
     public void Err_ForParameter_AttachesValidatedPathWithoutWrappingDiagnostic()
     {
         Err<TestEntity> err = Err.Fail<TestEntity>(new GenericErrorDiagnostic());
-        var originalDiagnostic = err.Diagnostic;
+        var originalDiagnostic = Assert.IsType<Diagnostic>(err.Diagnostic);
         Expression<Func<TestEntity, object?>> path = entity => entity.Id;
 
         var result = err.ForParameter(path);
 
         Assert.True(result.HasError);
         Assert.False(result.HasValue);
-        Assert.Equal(originalDiagnostic.Payload, result.Diagnostic.Payload);
-        Assert.Equal(originalDiagnostic.StackTrace, result.Diagnostic.StackTrace);
-        Assert.NotNull(result.Diagnostic.ParameterPath);
-        Assert.Same(path, result.Diagnostic.ParameterPath.Expression);
-        Assert.Equal(typeof(TestEntity), result.Diagnostic.ParameterPath.RootType);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        Assert.Equal(originalDiagnostic.Payload, diagnostic.Payload);
+        Assert.Equal(originalDiagnostic.StackTrace, diagnostic.StackTrace);
+        Assert.NotNull(diagnostic.ParameterPath);
+        Assert.Same(path, diagnostic.ParameterPath.Expression);
+        Assert.Equal(typeof(TestEntity), diagnostic.ParameterPath.RootType);
     }
 
     [Fact]
@@ -85,8 +110,9 @@ public class ErrTests
 
         Assert.False(result.HasError);
         Assert.Equal("after", result.Value.Id);
-        Assert.Equal(DiagnosticSeverity.Warning, result.Diagnostic.Severity);
-        Assert.NotNull(result.Diagnostic.ParameterPath);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.NotNull(diagnostic.ParameterPath);
     }
 
     [Fact]
@@ -98,7 +124,7 @@ public class ErrTests
         Err<string> result = err.Select(entity => entity.Id);
 
         Assert.True(result.HasError);
-        Assert.Null(result.Diagnostic.ParameterPath);
+        Assert.Null(result.Diagnostic.Value.ParameterPath);
     }
 
     [Fact]
@@ -114,8 +140,25 @@ public class ErrTests
 
         Assert.False(result.HasError);
         Assert.Equal("test", result.Value);
-        Assert.Equal(DiagnosticSeverity.Warning, result.Diagnostic.Severity);
-        Assert.Null(result.Diagnostic.ParameterPath);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Null(diagnostic.ParameterPath);
+    }
+
+    [Fact]
+    public void Err_CombineDefault_ReplacesUninitializedError()
+    {
+        Err<object> err = default;
+
+        var result = err.Combine(
+            new Diagnostic(new GenericErrorDiagnostic()),
+            new Diagnostic(new GenericErrorDiagnostic())
+        );
+
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        var aggregate = Assert.IsType<AggregateDiagnostic>(diagnostic.Payload);
+        Assert.Equal(2, aggregate.Inner.Length);
+        Assert.All(aggregate.Inner, d => Assert.IsType<GenericErrorDiagnostic>(d.Payload));
     }
 
     [Fact]
@@ -128,7 +171,7 @@ public class ErrTests
             .Combine(new Diagnostic(new GenericErrorDiagnostic()))
             .Combine(new Diagnostic(new GenericErrorDiagnostic()));
 
-        Assert.NotNull(result.Diagnostic.ParameterPath);
+        Assert.NotNull(Assert.IsType<Diagnostic>(result.Diagnostic).ParameterPath);
     }
 
     private sealed record TestEntity(string Id);

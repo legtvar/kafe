@@ -21,6 +21,12 @@ public partial record struct Diagnostic
                 nameof(diagnostics)
             );
         }
+
+        if (diagnostics.Any(d => !d.IsValid))
+        {
+            throw new ArgumentException("Cannot aggregate an invalid diagnostic.", nameof(diagnostics));
+        }
+
         if (diagnostics.Length == 1)
         {
             return diagnostics[0];

@@ -3,20 +3,30 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Kafe;
 
+// Inspired in part by: https://stackoverflow.com/questions/3151702/discriminated-union-in-c-sharp
+// And: https://ziglang.org/documentation/master/#while-with-Error-Unions
+
 /// <summary>
 /// An error type. Can contain a <see cref="Diagnostic "/>, a value of <typeparamref name="T"/> or both.
 /// </summary>
+///
 /// <remarks>
-/// Guarantees that if <see cref="HasError"/> is false then <see cref="Value"/> is not null nor
-/// <see cref="IInvalidable{T}.Invalid"/>.
-/// Also, if <see cref="HasValue"/> is false then <see cref="HasError"/> must be true.
-/// However, if <see cref="HasValue"/> is true, then <see cref="HasError"/> MAY still be true and there MAY
-/// be an error <see cref="Diagnostic"/>.
+/// Guarantees that:
+/// <list type="bullet">
+/// <item>
+/// If there's no error diagnostic (!HasError), there MUST be a valid <see cref="Value"/> (HasValue).
+/// </item>
+/// <item>
+/// If there's no valid value (!HasValue), there MUST be an error diagnostic (!HasError).
+/// </item>
+/// <item>
+/// If there IS a valid value (HasValue), there MAY still be an error diagnostic (HasError).
+/// </item>
+/// </list>
+///
 /// In other words, <see cref="Value"/> may be null, but when it is, there must be an error <see cref="Diagnostic"/>
 /// explaining why.
 /// </remarks>
-// Inspired in part by: https://stackoverflow.com/questions/3151702/discriminated-union-in-c-sharp
-// And: https://ziglang.org/documentation/master/#while-with-Error-Unions
 public readonly record struct Err<T>
 {
     private readonly T? value = default;

@@ -616,7 +616,7 @@ public class VideoConversionService(
                     "Cound not find original variant of video shard {VideoShardId} because of the following error.",
                     video.Id
                 );
-                diagnostics.Add(Err.Fail(
+                diagnostics.Add(Diagnostic.Fail(
                     new MissingShardVariantDiagnostic(video.FileName, video.Id, Const.OriginalShardVariant)
                 ));
                 continue;
@@ -626,7 +626,7 @@ public class VideoConversionService(
             var mediaInfo = await mediaService.GetInfo(shardFilePath, ct);
             if (mediaInfo.IsCorrupted)
             {
-                diagnostics.Add(Err.Fail(new MediaAnalysisFailedDiagnostic(mediaInfo.Error)));
+                diagnostics.Add(Diagnostic.Fail(new MediaAnalysisFailedDiagnostic(mediaInfo.Error)));
                 logger.LogError(
                     "Retry of media analysis of video shard {VideoShardId} failed:\n{Error}",
                     video.Id,

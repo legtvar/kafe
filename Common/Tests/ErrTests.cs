@@ -100,10 +100,9 @@ public class ErrTests
     [Fact]
     public void Err_SelectWithSameType_PreservesParameterPathAndDiagnostic()
     {
-        Err<TestEntity> err = Err.Wrap(
+        Err<TestEntity> err = Err.Warn(
             new TestEntity("before"),
-            new GenericErrorDiagnostic(),
-            DiagnosticSeverity.Warning
+            new GenericErrorDiagnostic()
         ).ForParameter(entity => entity.Id);
 
         var result = err.Select(entity => entity with { Id = "after" });
@@ -130,10 +129,9 @@ public class ErrTests
     [Fact]
     public void Err_SelectWithDifferentType_DropsParameterPathFromWarning()
     {
-        Err<TestEntity> err = Err.Wrap(
+        Err<TestEntity> err = Err.Warn(
             new TestEntity("test"),
-            new GenericErrorDiagnostic(),
-            DiagnosticSeverity.Warning
+            new GenericErrorDiagnostic()
         ).ForParameter(entity => entity.Id);
 
         Err<string> result = err.Select(entity => entity.Id);

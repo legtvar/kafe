@@ -52,8 +52,9 @@ public class ShardAnalysisFactory(
             if (analysis.HasError)
             {
                 diagnostics.Add(new Diagnostic(
-                    new ShardAnalysisFailedDiagnostic(shardType, analyzerType, analysis.Diagnostic.Value),
-                    severityOverride: DiagnosticSeverity.Error));
+                    new ShardAnalysisFailedDiagnostic(shardType, analyzerType),
+                    severityOverride: DiagnosticSeverity.Error,
+                    children: [analysis.Diagnostic.Value]));
                 continue;
             }
 

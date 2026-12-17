@@ -55,14 +55,7 @@ public class DiagnosticTests
     [Fact]
     public void Diagnostic_ParameterPath_AddsJsonPointerToMessage()
     {
-        var registry = new KafeTypeRegistry();
-        registry.Register(new KafeTypeMetadata(
-            new KafeType("test", "diagnostic", "generic-error"),
-            typeof(GenericErrorDiagnostic),
-            ImmutableHashSet<Type>.Empty,
-            GenericErrorDiagnostic.Title,
-            null,
-            null));
+        var registry = CreateRegistry();
         Err<TestEntity> err = Err.Fail<TestEntity>(new GenericErrorDiagnostic());
         err = err.ForParameter(entity => entity.Id);
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -71,6 +64,41 @@ public class DiagnosticTests
             .ToDiagnosticMessage(registry, serializerOptions: options);
 
         Assert.Equal("/id", message.Parameter);
+    }
+
+    [Fact]
+    public void Diagnostic_Children_AreRecursivelyConvertedToMessages()
+    {
+        var grandchild = new Diagnostic(new GenericErrorDiagnostic());
+        var child = new Diagnostic(new GenericErrorDiagnostic(), children: [grandchild]);
+        var diagnostic = new Diagnostic(new GenericErrorDiagnostic(), children: [child]);
+
+        var message = diagnostic.ToDiagnosticMessage(CreateRegistry());
+
+        var childMessage = Assert.Single(message.Children);
+        Assert.Single(childMessage.Children);
+    }
+
+    [Fact]
+    public void Diagnostic_InvalidChild_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => new Diagnostic(
+            new GenericErrorDiagnostic(),
+            children: [default(Diagnostic)]
+        ));
+    }
+
+    [Fact]
+    public void KafeErrorException_ComposedDiagnostic_IncludesChildren()
+    {
+        var diagnostic = new Diagnostic(
+            new GenericErrorDiagnostic(),
+            children: [new Diagnostic(new BadHribDiagnostic("child-value"))]
+        );
+
+        var exception = new KafeErrorException(diagnostic);
+
+        Assert.Contains("child-value", exception.Message);
     }
 
     [Fact]
@@ -85,6 +113,19 @@ public class DiagnosticTests
         Assert.NotNull(diagnostic.ParameterPath);
         Assert.Equal(typeof(TestEntity), diagnostic.ParameterPath.RootType);
         Assert.Equal("/Id", diagnostic.ParameterPath.ToJsonPointer());
+    }
+
+    private static KafeTypeRegistry CreateRegistry()
+    {
+        var registry = new KafeTypeRegistry();
+        registry.Register(new KafeTypeMetadata(
+            new KafeType("test", "diagnostic", "generic-error"),
+            typeof(GenericErrorDiagnostic),
+            ImmutableHashSet<Type>.Empty,
+            GenericErrorDiagnostic.Title,
+            null,
+            null));
+        return registry;
     }
 
     private sealed record TestEntity(string Id);

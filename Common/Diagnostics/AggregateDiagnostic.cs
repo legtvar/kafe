@@ -1,9 +1,7 @@
-using System.Collections.Immutable;
-
 namespace Kafe;
 
 public record AggregateDiagnostic(
-    ImmutableArray<Diagnostic> Inner
+    int Count
 ) : IDiagnosticPayload
 {
     public static string Moniker => "aggregate";

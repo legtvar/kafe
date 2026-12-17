@@ -33,7 +33,12 @@ public partial record struct Diagnostic
         }
 
         var severity = diagnostics.Max(i => i.Severity);
-        return new Diagnostic(new AggregateDiagnostic(diagnostics), severityOverride: severity, skipFrames: 2);
+        return new Diagnostic(
+            new AggregateDiagnostic(diagnostics.Length),
+            severityOverride: severity,
+            children: diagnostics,
+            skipFrames: 2
+        );
     }
 
     public static Diagnostic Aggregate(params IEnumerable<IDiagnosticPayload> diagnosticPayloads)

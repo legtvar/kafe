@@ -59,9 +59,9 @@ public class ProjectValidationEndpoint(
     )
     {
         parameterPath = diagnostic.ParameterPath ?? parameterPath;
-        if (diagnostic.Payload is AggregateDiagnostic aggregate)
+        if (!diagnostic.Children.IsDefaultOrEmpty)
         {
-            return aggregate.Inner.SelectMany(d => ToCompatDiagnostics(d, parameterPath));
+            return diagnostic.Children.SelectMany(d => ToCompatDiagnostics(d, parameterPath));
         }
 
         var message = diagnostic.ToLocalizedString();

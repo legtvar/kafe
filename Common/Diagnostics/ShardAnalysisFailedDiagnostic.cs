@@ -5,8 +5,7 @@ namespace Kafe.Diagnostics;
 [StaticKafeType]
 public record ShardAnalysisFailedDiagnostic(
     Type ShardType,
-    Type? AnalyzerType,
-    Diagnostic Inner
+    Type? AnalyzerType
 ) : IDiagnosticPayload
 {
     public static string Moniker => "shard-analysis-failed";

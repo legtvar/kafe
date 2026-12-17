@@ -26,11 +26,8 @@ public class KafeErrorException : Exception
             message = $"{message} (Parameter: {diagnostic.ParameterPath.ToJsonPointer()})";
         }
 
-        return diagnostic.Payload switch
-        {
-            AggregateDiagnostic aggregate =>
-                $"{message} {string.Join(" | ", aggregate.Inner.Select(FormatDiagnostic))}",
-            _ => message
-        };
+        return diagnostic.Children.IsDefaultOrEmpty
+            ? message
+            : $"{message} {string.Join(" | ", diagnostic.Children.Select(FormatDiagnostic))}";
     }
 }

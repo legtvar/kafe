@@ -42,6 +42,16 @@ public static class KafeTypeRegistryExtensions
             return registry.RequireType(typeof(T));
         }
 
+        public DiagnosticDescriptor RequireDiagnosticDescriptor(Type payloadType)
+        {
+            return registry.RequireDiagnosticDescriptor(registry.RequireType(payloadType));
+        }
+
+        public DiagnosticDescriptor RequireDiagnosticDescriptor(KafeType kafeType)
+        {
+            return registry.RequireMetadata(kafeType).RequireExtension<DiagnosticDescriptor>();
+        }
+
         public KafeTypeMetadata RequireMetadata(KafeType type)
         {
             if (type.IsArray)

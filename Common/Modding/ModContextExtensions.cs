@@ -82,7 +82,7 @@ public static class ModContextExtensions
                 type: typeof(T),
                 category: IDiagnosticPayload.TypeCategory,
                 options: options,
-                extension: options.OverrideDescriptor ?? DiagnosticDescriptor.FromPayloadType<T>()
+                extension: ApplyDiagnosticRegistrationOptions(DiagnosticDescriptor.FromPayloadType<T>(), options)
             );
         }
 
@@ -94,7 +94,7 @@ public static class ModContextExtensions
                 type: type,
                 category: IDiagnosticPayload.TypeCategory,
                 options: options,
-                extension: options.OverrideDescriptor ?? DiagnosticDescriptor.FromPayloadType(type)
+                extension: ApplyDiagnosticRegistrationOptions(DiagnosticDescriptor.FromPayloadType(type), options)
             );
         }
 
@@ -210,6 +210,20 @@ public static class ModContextExtensions
             );
             return kafeType;
         }
+    }
+
+    private static DiagnosticDescriptor ApplyDiagnosticRegistrationOptions(
+        DiagnosticDescriptor descriptor,
+        DiagnosticPayloadRegistrationOptions options
+    )
+    {
+        return descriptor with
+        {
+            Moniker = options.Moniker ?? descriptor.Moniker,
+            Title = options.Title ?? descriptor.Title,
+            Description = options.Description ?? descriptor.Description,
+            MessageFormat = options.MessageFormat ?? descriptor.MessageFormat
+        };
     }
 
     private static void PopulateRegistrationOptions(Type type, KafeTypeRegistrationOptions options)

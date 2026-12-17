@@ -102,7 +102,7 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
         return messageBuilder.ToImmutable();
     }
 
-    public DiagnosticMessage GetMessage(KafeTypeRegistry typeRegistry, IDiagnosticPayload payload, CultureInfo? culture = null)
+    public DiagnosticMessage GetMessage(KafeType kafeType, IDiagnosticPayload payload, CultureInfo? culture = null)
     {
         culture ??= Const.InvariantCulture;
 
@@ -110,8 +110,6 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
         {
             throw new ArgumentException($"Payload must be of type '{PayloadType}'.", nameof(payload));
         }
-
-        var kafeType = typeRegistry.RequireType(PayloadType);
 
         var message = Smart.Format(MessageFormat[culture], payload);
         return new DiagnosticMessage

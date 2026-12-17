@@ -6,7 +6,6 @@ public static class Err
         T value,
         IDiagnosticPayload diagnosticPayload,
         DiagnosticSeverity? severityOverride = null,
-        DiagnosticDescriptor? descriptorOverride = null,
         int skipFrames = 1
     )
     {
@@ -15,26 +14,23 @@ public static class Err
             new Diagnostic(
                 diagnosticPayload,
                 skipFrames: skipFrames + 1,
-                descriptorOverride: descriptorOverride,
                 severityOverride: severityOverride
             )
         );
     }
 
     public static Err<T> Fail<T>(
-        IDiagnosticPayload diagnosticPayload,
-        DiagnosticDescriptor? descriptorOverride = null
+        IDiagnosticPayload diagnosticPayload
     )
     {
-        return Wrap<T>(default!, diagnosticPayload, DiagnosticSeverity.Error, descriptorOverride, skipFrames: 2);
+        return Wrap<T>(default!, diagnosticPayload, DiagnosticSeverity.Error, skipFrames: 2);
     }
 
     public static Diagnostic Fail(
-        IDiagnosticPayload diagnosticPayload,
-        DiagnosticDescriptor? descriptorOverride = null
+        IDiagnosticPayload diagnosticPayload
     )
     {
-        return Diagnostic.Fail(diagnosticPayload, descriptorOverride, skipFrames: 2);
+        return Diagnostic.Fail(diagnosticPayload, skipFrames: 2);
     }
 
     public static Err<T> Succeed<T>(T value)
@@ -44,10 +40,9 @@ public static class Err
 
     public static Err<T> Warn<T>(
         T value,
-        IDiagnosticPayload diagnosticPayload,
-        DiagnosticDescriptor? descriptorOverride = null
+        IDiagnosticPayload diagnosticPayload
     )
     {
-        return Wrap<T>(value, diagnosticPayload, DiagnosticSeverity.Warning, descriptorOverride, skipFrames: 2);
+        return Wrap<T>(value, diagnosticPayload, DiagnosticSeverity.Warning, skipFrames: 2);
     }
 }

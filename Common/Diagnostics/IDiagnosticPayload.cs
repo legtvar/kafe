@@ -20,7 +20,9 @@ public interface IDiagnosticPayload : IKafeTypeMetadata
     public static virtual LocalizedString? MessageFormat { get; }
 
     /// <summary>
-    /// The default severity of this diagnostic type. Can be override during registration in a mod.
+    /// The default severity used when constructing a diagnostic of this type.
+    /// The severity of a constructed <see cref="Diagnostic"/> is instance state and cannot be changed through
+    /// registration metadata.
     /// </summary>
     public static virtual DiagnosticSeverity Severity { get; }
 }

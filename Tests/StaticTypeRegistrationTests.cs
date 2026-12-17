@@ -68,6 +68,36 @@ public class StaticTypeRegistrationTests
     }
 
     [Fact]
+    public void DiagnosticRegistration_PresentationOptions_OverrideRegisteredDescriptor()
+    {
+        var registry = new KafeTypeRegistry();
+        var context = new ModContext(
+            "test",
+            registry,
+            new ConfigurationBuilder().AddInMemoryCollection().Build(),
+            new TestHostEnvironment(),
+            new ServiceCollection());
+
+        context.AddDiagnosticPayload<GenericErrorDiagnostic>(new DiagnosticPayloadRegistrationOptions
+        {
+            Moniker = "custom-generic",
+            Title = LocalizedString.CreateInvariant("Custom title"),
+            Description = LocalizedString.CreateInvariant("Custom description"),
+            MessageFormat = LocalizedString.CreateInvariant("Custom message")
+        });
+
+        var kafeType = registry.RequireType<GenericErrorDiagnostic>();
+        var descriptor = registry.RequireDiagnosticDescriptor(kafeType);
+        Assert.Equal("test:diagnostic/custom-generic", kafeType.ToString());
+        Assert.Equal("custom-generic", descriptor.Moniker);
+        Assert.Equal("Custom title", descriptor.Title.Invariant);
+        Assert.Equal("Custom description", descriptor.Description?.Invariant);
+        Assert.Equal("Custom message", descriptor.MessageFormat.Invariant);
+        Assert.Equal(typeof(GenericErrorDiagnostic), descriptor.PayloadType);
+        Assert.Equal(GenericErrorDiagnostic.Severity, descriptor.Severity);
+    }
+
+    [Fact]
     public void StaticTypes_DuplicateRegistration_Throws()
     {
         var registry = CreateRegistry(new MediaMod());

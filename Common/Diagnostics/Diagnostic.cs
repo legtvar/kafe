@@ -15,24 +15,17 @@ namespace Kafe;
 /// </summary>
 public partial record struct Diagnostic : IFormattable, IInvalidable
 {
-    private LocalizedString? message = null;
-
     public Diagnostic(
         IDiagnosticPayload payload,
-        DiagnosticDescriptor? descriptorOverride = null,
         DiagnosticSeverity? severityOverride = null,
         ImmutableArray<Diagnostic> children = default,
         string? stackTrace = null,
         int skipFrames = 1
     )
     {
-        var descriptor = descriptorOverride;
-        descriptor ??= DiagnosticDescriptor.FromPayloadType(payload.GetType());
-        Debug.Assert(payload.GetType() == descriptor.Value.PayloadType);
-
-        Descriptor = descriptor.Value;
         Payload = payload;
-        Severity = severityOverride ?? descriptor.Value.Severity;
+        Severity = severityOverride
+            ?? DiagnosticDescriptor.FromPayloadType(payload.GetType()).Severity;
         Children = children.IsDefault ? [] : children;
         foreach (var child in Children)
         {
@@ -52,8 +45,6 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
     /// </summary>
     public readonly bool IsValid => IInvalidable.GetIsValid(Payload);
 
-    public DiagnosticDescriptor Descriptor { get; init; }
-
     public IDiagnosticPayload Payload { get; init; }
 
     public DiagnosticSeverity Severity { get; init; }
@@ -70,11 +61,22 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StackTrace { get; init; }
 
+    /// <summary>
+    /// Formats the diagnostic using the built-in metadata declared by its payload type.
+    /// </summary>
     public LocalizedString ToLocalizedString()
     {
         ThrowIfInvalid();
-        message ??= Descriptor.GetLocalizedString(Payload);
-        return message;
+        return DiagnosticDescriptor.FromPayloadType(Payload.GetType()).GetLocalizedString(Payload);
+    }
+
+    /// <summary>
+    /// Formats the diagnostic using the effective descriptor registered for its payload type.
+    /// </summary>
+    public LocalizedString ToLocalizedString(KafeTypeRegistry typeRegistry)
+    {
+        ThrowIfInvalid();
+        return typeRegistry.RequireDiagnosticDescriptor(Payload.GetType()).GetLocalizedString(Payload);
     }
 
     public DiagnosticMessage ToDiagnosticMessage(
@@ -84,7 +86,9 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
     )
     {
         ThrowIfInvalid();
-        return Descriptor.GetMessage(typeRegistry, Payload, culture) with
+        var kafeType = typeRegistry.RequireType(Payload.GetType());
+        var descriptor = typeRegistry.RequireDiagnosticDescriptor(kafeType);
+        return descriptor.GetMessage(kafeType, Payload, culture) with
         {
             Severity = Severity,
             Parameter = ParameterPath?.ToJsonPointer(serializerOptions),

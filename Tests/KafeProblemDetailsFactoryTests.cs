@@ -42,6 +42,27 @@ public class KafeProblemDetailsFactoryTests
     }
 
     [Fact]
+    public void KafeProblemDetailsFactory_MultipleErrorsForOneProperty_FlattensErrorsIntoBadRequest()
+    {
+        var context = CreateContext();
+        context.ModelState.AddModelError("Items[0].Name", "Required");
+        context.ModelState.AddModelError("Items[0].Name", "Too short");
+
+        var result = CreateFactory().CreateDiagnostic(context);
+
+        Assert.True(result.HasError);
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        Assert.IsType<BadRequestDiagnostic>(diagnostic.Payload);
+        Assert.Equal(2, diagnostic.Children.Length);
+        Assert.All(diagnostic.Children, child =>
+        {
+            Assert.IsType<MvcModelDiagnostic>(child.Payload);
+            Assert.NotNull(child.ParameterPath);
+            Assert.Equal("/Items/0/Name", child.ParameterPath.ToJsonPointer());
+        });
+    }
+
+    [Fact]
     public void KafeProblemDetailsFactory_ScalarActionParameter_ReturnsRootPointer()
     {
         var context = CreateContext();

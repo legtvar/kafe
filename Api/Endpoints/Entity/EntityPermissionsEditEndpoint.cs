@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ardalis.ApiEndpoints;
 using Asp.Versioning;
+using Kafe.Api.Diagnostics;
 using Kafe.Api.Options;
 using Kafe.Api.Services;
 using Kafe.Api.Transfer;
@@ -91,12 +92,15 @@ public class EntityPermissionsEditEndpoint(
         }
 
         var unrecoverableErrors = accounts
-            .Where(a => a.entity is { HasError: true, Diagnostic.Payload: not NotFoundDiagnostic })
+            .Where(a => a.entity is { HasError: true, Diagnostic.Payload: not EntityNotFoundDiagnostic })
             .Select(a => a.entity.Diagnostic!.Value)
             .ToImmutableArray();
         if (unrecoverableErrors.Length > 0)
         {
-            return this.KafeErrorResult(Diagnostic.Aggregate(unrecoverableErrors));
+            return this.KafeErrorResult(new Diagnostic(
+                new BadRequestDiagnostic(),
+                children: unrecoverableErrors
+            ));
         }
 
         // set permissions for found accounts
@@ -123,7 +127,7 @@ public class EntityPermissionsEditEndpoint(
 
         // set invites for nonexistent accounts
         foreach (var account in accounts.Where(a => a.entity is
-                { HasError: true, Diagnostic.Payload: NotFoundDiagnostic }
+                { HasError: true, Diagnostic.Payload: EntityNotFoundDiagnostic }
             ))
         {
             if (account.dto.EmailAddress is null)

@@ -594,7 +594,7 @@ public class AccountService(
             var invite = await LoadInvite(ticket.InviteId, ct);
             if (invite is null)
             {
-                return Err.Fail(new NotFoundDiagnostic(typeof(InviteInfo), ticket.InviteId));
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(InviteInfo), [ticket.InviteId]));
             }
 
             if (!invite.Deleted)

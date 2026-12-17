@@ -80,7 +80,7 @@ public static class MartenExtensions
             );
             if (aggregate is null)
             {
-                return Err.Fail(new NotFoundDiagnostic(typeof(T), id));
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [id]));
             }
 
             return aggregate;
@@ -140,9 +140,9 @@ public static class MartenExtensions
             }
 
             return Err.Fail<T>(
-                new NotFoundDiagnostic(
+                new EntityNotFoundDiagnostic(
                     EntityType: typeof(T),
-                    Id: id
+                    Ids: [id]
                 )
             );
         }
@@ -171,14 +171,8 @@ public static class MartenExtensions
             if (entities.Length != ids.Count)
             {
                 var missingIds = ids.Except(entities.Select(e => e.Id)).ToImmutableArray();
-                var notFoundErrors = Diagnostic.Aggregate(
-                    missingIds.Select(id => new NotFoundDiagnostic(
-                            EntityType: typeof(T),
-                            Id: id
-                        )
-                    )
-                );
-                return (entities, notFoundErrors);
+                var notFoundError = Diagnostic.Fail(new EntityNotFoundDiagnostic(typeof(T), missingIds));
+                return (entities, notFoundError);
             }
 
             return entities;
@@ -196,7 +190,7 @@ public static class MartenExtensions
             var entity = await db.FetchLatest<T>(entityId.ToString(), ct);
             if (entity is null)
             {
-                return Err.Fail(new NotFoundDiagnostic(typeof(T), entityId));
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [entityId]));
             }
 
             return entity;
@@ -220,7 +214,7 @@ public static class MartenExtensions
             var eventStream = await db.FetchForWriting<T>(entityId.ToString(), ct);
             if (eventStream.Aggregate is null)
             {
-                return Err.Fail(new NotFoundDiagnostic(typeof(T), entityId));
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [entityId]));
             }
 
             return new Err<IEventStream<T>>(eventStream);
@@ -237,7 +231,7 @@ public static class MartenExtensions
                 var eventStream = await db.FetchForExclusiveWriting<T>(entityId.ToString(), ct);
                 if (eventStream.Aggregate is null)
                 {
-                    return Err.Fail(new NotFoundDiagnostic(typeof(T), entityId));
+                    return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [entityId]));
                 }
 
                 return new Err<IEventStream<T>>(eventStream);

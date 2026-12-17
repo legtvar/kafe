@@ -644,7 +644,10 @@ public class VideoConversionService(
 
         if (diagnostics.Count > 0)
         {
-            return Diagnostic.Aggregate(diagnostics.ToImmutable());
+            return new Diagnostic(
+                new ShardAnalysisFailedDiagnostic(typeof(MediaInfo), AnalyzerType: null),
+                children: diagnostics.ToImmutable()
+            );
         }
 
         return true;

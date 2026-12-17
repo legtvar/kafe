@@ -287,6 +287,49 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task RequirementValidator_MultipleViolationsForOneProperty_FlattensDiagnosticsIntoReport()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        const string propertyName = "Text";
+        var target = ArtifactInfo.Create() with
+        {
+            Properties = new Dictionary<string, KafeObject>
+            {
+                [propertyName] = factory.Wrap("value")
+            }.ToImmutableDictionary()
+        };
+        var blueprint = new BlueprintInfo(
+            Id: Hrib.Create().ToString(),
+            Name: LocalizedString.CreateInvariant("Multiple violations"),
+            Description: null,
+            AllowAdditionalProperties: false,
+            Properties: new Dictionary<string, BlueprintProperty>
+            {
+                [propertyName] = new(
+                    name: LocalizedString.CreateInvariant("Text"),
+                    description: null,
+                    requirements:
+                    [
+                        factory.Wrap(new ArrayLengthRequirement(1, null)),
+                        factory.Wrap(new ArrayLengthRequirement(2, 3))
+                    ])
+            }.ToImmutableDictionary());
+
+        using var scope = provider.CreateScope();
+        var report = await scope.ServiceProvider.GetRequiredService<RequirementValidator>()
+            .ValidateArtifact(target, blueprint, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, report.Diagnostics.Length);
+        Assert.All(report.Diagnostics, diagnostic =>
+        {
+            Assert.IsType<IncompatibleRequirementDiagnostic>(diagnostic.Payload);
+            Assert.NotNull(diagnostic.ParameterPath);
+            Assert.Equal("/Properties/Text", diagnostic.ParameterPath.ToJsonPointer());
+        });
+    }
+
+    [Fact]
     public async Task RequiredRequirement_InvalidKafeObject_ReportsRequiredValue()
     {
         using var provider = CreateProvider(out _);

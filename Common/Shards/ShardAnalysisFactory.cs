@@ -86,17 +86,24 @@ public class ShardAnalysisFactory(
             {
                 return new Err<ShardAnalysis>(
                     result,
-                    Diagnostic.Aggregate(diagnostics.Select(d => d with
-                    {
-                        Severity = DiagnosticSeverity.Warning
-                    }).ToImmutableArray()));
+                    new Diagnostic(
+                        new ShardAnalysisIncompleteDiagnostic(shardType),
+                        severityOverride: DiagnosticSeverity.Warning,
+                        children: diagnostics.Select(d => d with
+                        {
+                            Severity = DiagnosticSeverity.Warning
+                        }).ToImmutableArray()
+                    ));
             }
 
             return result;
         }
 
         return diagnostics.Count > 0
-            ? new Err<ShardAnalysis>(Diagnostic.Aggregate(diagnostics.ToImmutable()))
+            ? new Err<ShardAnalysis>(new Diagnostic(
+                new ShardAnalysisIncompleteDiagnostic(shardType),
+                children: diagnostics.ToImmutable()
+            ))
             : Err.Fail<ShardAnalysis>(new NoAnalysisAvailableDiagnostic(shardType, AnalyzerType: null));
     }
 }

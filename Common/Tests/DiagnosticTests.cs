@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
+using Kafe.Diagnostics;
 
 namespace Kafe.Common.Tests;
 
@@ -13,6 +14,19 @@ public class DiagnosticTests
         var message = diagnostic.ToString(CultureInfo.InvariantCulture);
         Assert.NotNull(message);
         Assert.Equal(GenericErrorDiagnostic.MessageFormat?.Invariant, message);
+    }
+
+    [Fact]
+    public void EntityNotFoundDiagnostic_MultipleIds_FormatsAllIds()
+    {
+        var first = Hrib.Create();
+        var second = Hrib.Create();
+        var diagnostic = new Diagnostic(new EntityNotFoundDiagnostic(typeof(string), [first, second]));
+
+        var message = diagnostic.ToString(CultureInfo.InvariantCulture);
+
+        Assert.True(message.Contains(first.ToString()), message);
+        Assert.True(message.Contains(second.ToString()), message);
     }
 
     [Fact]
@@ -41,15 +55,6 @@ public class DiagnosticTests
 
         Assert.False(message.IsValid);
         Assert.False(IInvalidable.GetIsValid(message));
-    }
-
-    [Fact]
-    public void Diagnostic_AggregateWithDefault_ThrowsArgumentException()
-    {
-        Assert.Throws<ArgumentException>(() => Diagnostic.Aggregate(
-            new Diagnostic(new GenericErrorDiagnostic()),
-            default
-        ));
     }
 
     [Fact]

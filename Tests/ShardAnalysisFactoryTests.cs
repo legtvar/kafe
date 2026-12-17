@@ -13,7 +13,7 @@ namespace Kafe.Tests;
 public sealed class ShardAnalysisFactoryTests
 {
     [Fact]
-    public async Task ShardAnalysisFactory_AllAnalyzersFail_AggregatesFailuresWithAnalyzerTypes()
+    public async Task ShardAnalysisFactory_AllAnalyzersFail_ReturnsIncompleteDiagnosticWithAnalyzerFailures()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
         var factory = CreateFactory(
@@ -29,8 +29,8 @@ public sealed class ShardAnalysisFactoryTests
 
         Assert.True(result.HasError);
         var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
-        var aggregate = Assert.IsType<AggregateDiagnostic>(diagnostic.Payload);
-        Assert.Equal(2, aggregate.Count);
+        var incomplete = Assert.IsType<ShardAnalysisIncompleteDiagnostic>(diagnostic.Payload);
+        Assert.Equal(typeof(MediaInfo), incomplete.ShardType);
         Assert.Equal(2, diagnostic.Children.Length);
         AssertFailure(diagnostic.Children[0], typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
         AssertFailure(diagnostic.Children[1], typeof(SecondFailingAnalyzer), SecondFailingAnalyzer.ErrorMessage);
@@ -55,7 +55,12 @@ public sealed class ShardAnalysisFactoryTests
         Assert.Equal(typeof(SuccessfulAnalyzer).FullName, result.Value.ShardAnalyzerName);
         var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        AssertFailure(diagnostic, typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
+        Assert.IsType<ShardAnalysisIncompleteDiagnostic>(diagnostic.Payload);
+        AssertFailure(
+            Assert.Single(diagnostic.Children),
+            typeof(FirstFailingAnalyzer),
+            FirstFailingAnalyzer.ErrorMessage
+        );
     }
 
     [Fact]
@@ -91,11 +96,13 @@ public sealed class ShardAnalysisFactoryTests
             "sample.ogg",
             TestContext.Current.CancellationToken);
 
-        var diagnostic = Assert.IsType<NoAnalysisAvailableDiagnostic>(
-            Assert.IsType<Diagnostic>(result.Diagnostic).Payload
+        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
+        Assert.IsType<ShardAnalysisIncompleteDiagnostic>(diagnostic.Payload);
+        var noAnalysis = Assert.IsType<NoAnalysisAvailableDiagnostic>(
+            Assert.Single(diagnostic.Children).Payload
         );
-        Assert.Equal(typeof(MediaInfo), diagnostic.ShardType);
-        Assert.Equal(typeof(EmptyAnalyzer), diagnostic.AnalyzerType);
+        Assert.Equal(typeof(MediaInfo), noAnalysis.ShardType);
+        Assert.Equal(typeof(EmptyAnalyzer), noAnalysis.AnalyzerType);
     }
 
     private static ShardAnalysisFactory CreateFactory(

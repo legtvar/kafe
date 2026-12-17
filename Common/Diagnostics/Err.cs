@@ -109,17 +109,6 @@ public readonly record struct Err<T>
         return new Err<T>(pair.value, pair.diagnostic);
     }
 
-    public static implicit operator Err<T>((T value, Diagnostic error) pair)
-    {
-        return new Err<T>(pair.value, pair.error);
-    }
-
-    // NB: This is explicit to force people to unwrap their errors properly.
-    public static explicit operator T(Err<T> err)
-    {
-        return err.Unwrap();
-    }
-
     public KafeErrorException AsException()
     {
         if (!HasError)
@@ -130,19 +119,14 @@ public readonly record struct Err<T>
         return new KafeErrorException(Diagnostic.Value);
     }
 
-    public static T Unwrap(Err<T> err)
-    {
-        if (err.HasError)
-        {
-            throw new KafeErrorException(err.Diagnostic.Value);
-        }
-
-        return err.Value;
-    }
-
     public T Unwrap()
     {
-        return Unwrap(this);
+        if (HasError)
+        {
+            throw new KafeErrorException(Diagnostic.Value);
+        }
+
+        return Value;
     }
 
     public T? GetValueOrDefault()

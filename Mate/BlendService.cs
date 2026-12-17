@@ -68,10 +68,10 @@ public class BlendService(
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
         if (blend.Error is not null)
         {
-            diagnostics.Add(Err.Fail(new PigeonsFailedToRunDiagnostic(blend.Error)));
+            diagnostics.Add(Diagnostic.Fail(new PigeonsFailedToRunDiagnostic(blend.Error)));
         }
 
-        diagnostics.AddRange((blend.Tests ?? []).Select(t => Err.Fail(
+        diagnostics.AddRange((blend.Tests ?? []).Select(t => Diagnostic.Fail(
             new PigeonsTestDiagnostic(
                 Label: t.Label,
                 Datablock: t.Datablock,

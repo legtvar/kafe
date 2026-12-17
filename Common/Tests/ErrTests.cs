@@ -157,8 +157,9 @@ public class ErrTests
 
         var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
         var aggregate = Assert.IsType<AggregateDiagnostic>(diagnostic.Payload);
-        Assert.Equal(2, aggregate.Inner.Length);
-        Assert.All(aggregate.Inner, d => Assert.IsType<GenericErrorDiagnostic>(d.Payload));
+        Assert.Equal(2, aggregate.Count);
+        Assert.Equal(2, diagnostic.Children.Length);
+        Assert.All(diagnostic.Children, d => Assert.IsType<GenericErrorDiagnostic>(d.Payload));
     }
 
     [Fact]

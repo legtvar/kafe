@@ -30,9 +30,10 @@ public sealed class ShardAnalysisFactoryTests
         Assert.True(result.HasError);
         var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
         var aggregate = Assert.IsType<AggregateDiagnostic>(diagnostic.Payload);
-        Assert.Equal(2, aggregate.Inner.Length);
-        AssertFailure(aggregate.Inner[0], typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
-        AssertFailure(aggregate.Inner[1], typeof(SecondFailingAnalyzer), SecondFailingAnalyzer.ErrorMessage);
+        Assert.Equal(2, aggregate.Count);
+        Assert.Equal(2, diagnostic.Children.Length);
+        AssertFailure(diagnostic.Children[0], typeof(FirstFailingAnalyzer), FirstFailingAnalyzer.ErrorMessage);
+        AssertFailure(diagnostic.Children[1], typeof(SecondFailingAnalyzer), SecondFailingAnalyzer.ErrorMessage);
     }
 
     [Fact]
@@ -119,7 +120,8 @@ public sealed class ShardAnalysisFactoryTests
     {
         var wrapper = Assert.IsType<ShardAnalysisFailedDiagnostic>(diagnostic.Payload);
         Assert.Equal(expectedAnalyzerType, wrapper.AnalyzerType);
-        var inner = Assert.IsType<MediaAnalysisFailedDiagnostic>(wrapper.Inner.Payload);
+        var child = Assert.Single(diagnostic.Children);
+        var inner = Assert.IsType<MediaAnalysisFailedDiagnostic>(child.Payload);
         Assert.Equal(expectedErrorMessage, inner.ErrorMessage);
     }
 

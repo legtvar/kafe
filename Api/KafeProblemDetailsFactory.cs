@@ -37,7 +37,7 @@ public class KafeProblemDetailsFactory(
             Type = new Uri(new Uri(apiOptions.Value.BaseUrl), metadataUrl).AbsoluteUri,
             Title = diagnosticMessage.Title,
             Detail = diagnosticMessage.Message,
-            // NB: Inner diagnostics are automatically handled using the DiagnosticMessageJsonConverter.
+            // NB: Child diagnostics are converted recursively by ToDiagnosticMessage.
             Diagnostic = diagnosticMessage,
             TraceId = Activity.Current?.Id ?? httpContextAccessor.HttpContext?.TraceIdentifier,
             Status = diagnostic.Payload is AspProblemDiagnostic aspProblem
@@ -113,7 +113,11 @@ public class KafeProblemDetailsFactory(
             }
         }
 
-        return new Diagnostic(new BadRequestDiagnostic(errors.ToImmutable()), skipFrames: skipFrames + 1);
+        return new Diagnostic(
+            new BadRequestDiagnostic(),
+            children: errors.ToImmutable(),
+            skipFrames: skipFrames + 1
+        );
     }
 
     private static bool TryCreateParameterPath(

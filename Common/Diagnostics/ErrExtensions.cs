@@ -42,10 +42,10 @@ public static class ErrExtensions
                             ParameterPath = diagnostic.Value.ParameterPath
                         }
                     ),
-                { Payload: AggregateDiagnostic agg }
+                { Payload: AggregateDiagnostic }
                     => new Err<T>(
                         err.Value,
-                        Diagnostic.Aggregate(agg.Inner.AddRange(newDiagnostics)) with
+                        Diagnostic.Aggregate(diagnostic.Value.Children.AddRange(newDiagnostics)) with
                         {
                             ParameterPath = diagnostic.Value.ParameterPath
                         }

@@ -71,8 +71,8 @@ public class KafeProblemDetailsFactoryTests
     {
         Assert.True(result.HasError);
         var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
-        var badRequest = Assert.IsType<BadRequestDiagnostic>(diagnostic.Payload);
-        return Assert.Single(badRequest.Inner);
+        Assert.IsType<BadRequestDiagnostic>(diagnostic.Payload);
+        return Assert.Single(diagnostic.Children);
     }
 
     private static ActionContext CreateContext()

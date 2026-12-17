@@ -1,7 +1,8 @@
 using System;
-using System.Collections;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -20,6 +21,7 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
         IDiagnosticPayload payload,
         DiagnosticDescriptor? descriptorOverride = null,
         DiagnosticSeverity? severityOverride = null,
+        ImmutableArray<Diagnostic> children = default,
         string? stackTrace = null,
         int skipFrames = 1
     )
@@ -31,6 +33,15 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
         Descriptor = descriptor.Value;
         Payload = payload;
         Severity = severityOverride ?? descriptor.Value.Severity;
+        Children = children.IsDefault ? [] : children;
+        foreach (var child in Children)
+        {
+            if (!child.IsValid)
+            {
+                throw new ArgumentException("Cannot compose a diagnostic with an invalid child.", nameof(children));
+            }
+        }
+
         StackTrace = stackTrace ?? new StackTrace(skipFrames: skipFrames, fNeedFileInfo: true).ToString();
     }
 
@@ -49,6 +60,12 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
 
     [JsonIgnore]
     public DiagnosticParameterPath? ParameterPath { get; init; }
+
+    /// <summary>
+    /// Diagnostics nested beneath this one, independently of its payload type.
+    /// </summary>
+    [JsonIgnore]
+    public ImmutableArray<Diagnostic> Children { get; init; } = [];
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StackTrace { get; init; }
@@ -71,6 +88,11 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
         {
             Severity = Severity,
             Parameter = ParameterPath?.ToJsonPointer(serializerOptions),
+            Children = Children.IsDefaultOrEmpty
+                ? []
+                : [
+                    ..Children.Select(child => child.ToDiagnosticMessage(typeRegistry, culture, serializerOptions))
+                ],
             StackTrace = StackTrace
         };
     }

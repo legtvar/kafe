@@ -1,14 +1,10 @@
-using System.Collections.Immutable;
-
 namespace Kafe.Api.Diagnostics;
 
 /// <summary>
 /// A <see cref="Diagnostic"/>-land equivalent of a HTTP 400 (i.e., the client messed up the request).
 /// </summary>
 [StaticKafeType]
-public record BadRequestDiagnostic(
-    ImmutableArray<Diagnostic> Inner
-) : IDiagnosticPayload
+public record BadRequestDiagnostic : IDiagnosticPayload
 {
     public static string Moniker => "bad-request";
 
@@ -20,7 +16,7 @@ public record BadRequestDiagnostic(
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
-        (Const.InvariantCulture, $"The request contains errors. See '{nameof(Inner)}' for details."),
-        (Const.CzechCulture, $"Dotaz obsahuje chyby. Pro podrobnosti nahlédněte do '{nameof(Inner)}'.")
+        (Const.InvariantCulture, $"The request contains errors. See '{nameof(Diagnostic.Children)}' for details."),
+        (Const.CzechCulture, $"Dotaz obsahuje chyby. Pro podrobnosti nahlédněte do '{nameof(Diagnostic.Children)}'.")
     );
 }

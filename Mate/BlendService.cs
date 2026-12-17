@@ -81,7 +81,10 @@ public class BlendService(
         )));
         if (diagnostics.Count > 0)
         {
-            return Diagnostic.Aggregate(diagnostics.ToImmutable());
+            return new Diagnostic(
+                new PigeonsValidationFailedDiagnostic(),
+                children: diagnostics.ToImmutable()
+            );
         }
 
         return true;

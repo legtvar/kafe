@@ -8,7 +8,6 @@ public sealed partial class CommonMod : IMod
 
     public void Configure(ModContext c)
     {
-        c.AddDiagnosticPayload<AggregateDiagnostic>();
         c.AddDiagnosticPayload<GenericErrorDiagnostic>();
         c.AddDiagnosticPayload<UninitializedErrDiagnostic>();
         c.AddDiagnosticPayload<BadHribDiagnostic>();

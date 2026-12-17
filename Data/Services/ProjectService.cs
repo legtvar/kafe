@@ -239,7 +239,7 @@ public class ProjectService(
         var stream = await db.Events.FetchForExclusiveWriting<ProjectInfo>(projectId.ToString(), token);
         if (stream.Aggregate is null)
         {
-            return Err.Fail(new NotFoundDiagnostic(typeof(ProjectInfo), projectId));
+            return Err.Fail(new EntityNotFoundDiagnostic(typeof(ProjectInfo), [projectId]));
         }
 
         if (shouldLock && !stream.Aggregate.IsLocked)

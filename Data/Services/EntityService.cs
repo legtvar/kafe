@@ -60,7 +60,7 @@ public class EntityService(IDocumentSession db)
         //     the account itself.
         if (perms.HasError)
         {
-            if (perms.Diagnostic.Value.Payload is NotFoundDiagnostic)
+            if (perms.Diagnostic.Value.Payload is EntityNotFoundDiagnostic)
             {
                 var accessingAccount = (await db.KafeLoadAsync<AccountInfo>(accessingAccountId, token)).Unwrap();
                 return accessingAccount.Permissions.GetValueOrDefault(entityId.ToString());

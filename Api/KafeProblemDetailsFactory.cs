@@ -103,13 +103,13 @@ public class KafeProblemDetailsFactory(
 
             if (entryErrors.Count > 0)
             {
-                var diagnostic = Diagnostic.Aggregate(entryErrors.ToImmutable());
-                if (TryCreateParameterPath(actionContext, parameter, out var parameterPath))
+                TryCreateParameterPath(actionContext, parameter, out var parameterPath);
+                foreach (var diagnostic in entryErrors)
                 {
-                    diagnostic = diagnostic with { ParameterPath = parameterPath };
+                    errors.Add(parameterPath is null
+                        ? diagnostic
+                        : diagnostic with { ParameterPath = parameterPath });
                 }
-
-                errors.Add(diagnostic);
             }
         }
 

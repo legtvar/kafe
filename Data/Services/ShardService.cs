@@ -116,7 +116,34 @@ public class ShardService(
         var id = idErr.Value;
 
         var shardErr = (await Load(id, ct)).HandleExistingEntity(existingEntityHandling);
-        if (shardErr is { HasError: true, Diagnostic.Payload: NotCreatedDiagnostic })
+        var isNew = shardErr is { HasError: true, Diagnostic.Payload: NotCreatedDiagnostic };
+        if (shardErr.HasError && !isNew)
+        {
+            return shardErr;
+        }
+
+        var addedLinks = isNew
+            ? shard.Links.ToImmutableArray()
+            : shard.Links.Except(shardErr.Value!.Links).ToImmutableArray();
+        var linkDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+        foreach (var addedLink in addedLinks)
+        {
+            var destinationShardErr = await Load(addedLink.DestinationId, ct);
+            if (destinationShardErr.HasError)
+            {
+                linkDiagnostics.Add(destinationShardErr.Diagnostic.Value);
+            }
+        }
+
+        if (linkDiagnostics.Count > 0)
+        {
+            return new Diagnostic(
+                new NotCreatedDiagnostic(typeof(ShardInfo), id),
+                children: linkDiagnostics.ToImmutable()
+            ).ForParameter<ShardInfo>(s => s.Links);
+        }
+
+        if (isNew)
         {
             var created = new ShardCreated(
                 ShardId: id.ToString(),
@@ -127,85 +154,70 @@ public class ShardService(
                 Payload: shard.Payload
             );
             db.Events.KafeStartStream<ShardInfo>(id, created);
-            await db.SaveChangesAsync(ct);
-            shardErr = await db.Events.KafeAggregateStream<ShardInfo>(id, token: ct);
-        }
-
-        // NB: This is now only the Update path.
-        if (shardErr.HasError)
-        {
-            return shardErr;
-        }
-
-        var existing = shardErr.Value;
-
-        var eventStream = await db.Events.FetchForExclusiveWriting<ShardInfo>(id.ToString(), ct);
-
-        var infoChanged = new ShardInfoChanged(
-            ShardId: id.ToString(),
-            FileName: Const.PreferNew(existing.FileName, shard.FileName),
-            FileLength: Const.PreferNew(existing.FileLength, shard.FileLength),
-            MimeType: Const.PreferNew(existing.MimeType, shard.MimeType)
-        );
-
-        if (infoChanged.FileName != null || infoChanged.FileLength != null || infoChanged.MimeType != null)
-        {
-            eventStream.AppendOne(infoChanged);
-        }
-
-        if (existing.Payload != shard.Payload)
-        {
-            eventStream.AppendOne(
-                new ShardPayloadSet(
-                    ShardId: id.ToString(),
-                    Payload: shard.Payload,
-                    ExistingValueHandling: ExistingValueHandling.OverwriteExisting
-                )
-            );
-        }
-
-        foreach (var removedLink in existing.Links.Except(shard.Links))
-        {
-            eventStream.AppendOne(
-                new ShardLinkRemoved(
-                    SourceShardId: id.ToString(),
-                    DestinationShardId: removedLink.DestinationId,
-                    LinkPayload: removedLink.Payload
-                )
-            );
-        }
-
-        var linkDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
-
-        foreach (var addedLink in shard.Links.Except(existing.Links))
-        {
-            var destinationShardErr = await Load(addedLink.DestinationId, ct);
-            if (destinationShardErr.HasError)
+            foreach (var addedLink in addedLinks)
             {
-                linkDiagnostics.Add(destinationShardErr.Diagnostic.Value);
-                continue;
+                db.Events.KafeAppend(
+                    id,
+                    new ShardLinkAdded(
+                        SourceShardId: id.ToString(),
+                        DestinationShardId: addedLink.DestinationId,
+                        LinkPayload: addedLink.Payload
+                    )
+                );
+            }
+        }
+        else
+        {
+            var existing = shardErr.Value!;
+            var eventStream = await db.Events.FetchForExclusiveWriting<ShardInfo>(id.ToString(), ct);
+            var infoChanged = new ShardInfoChanged(
+                ShardId: id.ToString(),
+                FileName: Const.PreferNew(existing.FileName, shard.FileName),
+                FileLength: Const.PreferNew(existing.FileLength, shard.FileLength),
+                MimeType: Const.PreferNew(existing.MimeType, shard.MimeType)
+            );
+
+            if (infoChanged.FileName != null || infoChanged.FileLength != null || infoChanged.MimeType != null)
+            {
+                eventStream.AppendOne(infoChanged);
             }
 
-            eventStream.AppendOne(
-                new ShardLinkAdded(
-                    SourceShardId: id.ToString(),
-                    DestinationShardId: addedLink.DestinationId,
-                    LinkPayload: addedLink.Payload
-                )
-            );
+            if (existing.Payload != shard.Payload)
+            {
+                eventStream.AppendOne(
+                    new ShardPayloadSet(
+                        ShardId: id.ToString(),
+                        Payload: shard.Payload,
+                        ExistingValueHandling: ExistingValueHandling.OverwriteExisting
+                    )
+                );
+            }
+
+            foreach (var removedLink in existing.Links.Except(shard.Links))
+            {
+                eventStream.AppendOne(
+                    new ShardLinkRemoved(
+                        SourceShardId: id.ToString(),
+                        DestinationShardId: removedLink.DestinationId,
+                        LinkPayload: removedLink.Payload
+                    )
+                );
+            }
+
+            foreach (var addedLink in addedLinks)
+            {
+                eventStream.AppendOne(
+                    new ShardLinkAdded(
+                        SourceShardId: id.ToString(),
+                        DestinationShardId: addedLink.DestinationId,
+                        LinkPayload: addedLink.Payload
+                    )
+                );
+            }
         }
 
         await db.SaveChangesAsync(ct);
-
-        shardErr = await db.Events.KafeAggregateStream<ShardInfo>(id, token: ct);
-        if (linkDiagnostics.Count == 0)
-        {
-            return shardErr;
-        }
-
-        var linksDiagnostic = Diagnostic.Aggregate(linkDiagnostics.ToImmutable())
-            .ForParameter<ShardInfo>(s => s.Links);
-        return shardErr.Combine(linksDiagnostic);
+        return await db.Events.KafeAggregateStream<ShardInfo>(id, token: ct);
     }
 
     public async Task<Err<bool>> AddShardLink(

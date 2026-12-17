@@ -30,7 +30,7 @@ public static class RequirementContextExtensions
             var shard = await readOp.Read(shardRef.ShardId, ctx.CancellationToken);
             if (shard is null)
             {
-                ctx.Report(new NotFoundDiagnostic(typeof(IShard), shardRef.ShardId));
+                ctx.Report(new EntityNotFoundDiagnostic(typeof(IShard), [shardRef.ShardId]));
                 return null;
             }
 

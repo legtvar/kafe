@@ -145,36 +145,6 @@ public class ErrTests
         Assert.Null(diagnostic.ParameterPath);
     }
 
-    [Fact]
-    public void Err_CombineDefault_ReplacesUninitializedError()
-    {
-        Err<object> err = default;
-
-        var result = err.Combine(
-            new Diagnostic(new GenericErrorDiagnostic()),
-            new Diagnostic(new GenericErrorDiagnostic())
-        );
-
-        var diagnostic = Assert.IsType<Diagnostic>(result.Diagnostic);
-        var aggregate = Assert.IsType<AggregateDiagnostic>(diagnostic.Payload);
-        Assert.Equal(2, aggregate.Count);
-        Assert.Equal(2, diagnostic.Children.Length);
-        Assert.All(diagnostic.Children, d => Assert.IsType<GenericErrorDiagnostic>(d.Payload));
-    }
-
-    [Fact]
-    public void Err_Combine_PreservesParameterPath()
-    {
-        Err<TestEntity> err = Err.Fail<TestEntity>(new GenericErrorDiagnostic())
-            .ForParameter(entity => entity.Id);
-
-        var result = err
-            .Combine(new Diagnostic(new GenericErrorDiagnostic()))
-            .Combine(new Diagnostic(new GenericErrorDiagnostic()));
-
-        Assert.NotNull(Assert.IsType<Diagnostic>(result.Diagnostic).ParameterPath);
-    }
-
     private sealed record TestEntity(string Id);
 }
 

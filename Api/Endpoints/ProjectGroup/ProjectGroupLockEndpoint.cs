@@ -6,7 +6,9 @@ using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 using Swashbuckle.AspNetCore.Annotations;
+using Kafe.Data.Aggregates;
 using Kafe.Data.Services;
+using Kafe.Diagnostics;
 
 namespace Kafe.Api.Endpoints.ProjectGroup;
 
@@ -51,7 +53,10 @@ public class ProjectGroupLockEndpoint(
 
         if (diagnostics.Count > 0)
         {
-            return this.KafeErrorResult(Diagnostic.Aggregate(diagnostics.ToImmutable()));
+            return this.KafeErrorResult(new Diagnostic(
+                new EntityLockChangeFailedDiagnostic(typeof(ProjectGroupInfo), requestData.Id, ShouldLock: true),
+                children: diagnostics.ToImmutable()
+            ));
         }
 
         return Ok();

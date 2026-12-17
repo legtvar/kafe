@@ -45,12 +45,12 @@ public class ArtifactService(
 
         var id = idErr.Value;
         var existingErr = await db.Events.KafeFetchForWriting<ArtifactInfo>(id, ct);
-        if (existingErr is { HasError: true, Diagnostic.Payload: not NotFoundDiagnostic })
+        if (existingErr is { HasError: true, Diagnostic.Payload: not EntityNotFoundDiagnostic })
         {
             return existingErr.Diagnostic;
         }
 
-        if (existingErr is { HasError: true, Diagnostic.Payload: NotFoundDiagnostic })
+        if (existingErr is { HasError: true, Diagnostic.Payload: EntityNotFoundDiagnostic })
         {
             var created = new ArtifactCreated(
                 ArtifactId: id.ToString(),

@@ -1,7 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,18 +19,18 @@ public static class ControllerBaseExtensions
             return new OkObjectResult(err.Value);
         }
 
-        public ActionResult KafeErrorResult(params ImmutableArray<Diagnostic?> diagnostics)
+        public ActionResult KafeErrorResult(Diagnostic? diagnostic)
         {
-            var nonNullDiagnostics = diagnostics.Select(d => d ?? throw new ArgumentException(
-                "An error result cannot contain a null diagnostic.",
-                nameof(diagnostics)
-            ));
-            return controller.KafeErrorResult(nonNullDiagnostics);
+            if (diagnostic is null)
+            {
+                throw new ArgumentNullException(nameof(diagnostic), "An error result cannot contain a null diagnostic.");
+            }
+
+            return controller.KafeErrorResult(diagnostic.Value);
         }
 
-        public ActionResult KafeErrorResult(params IEnumerable<Diagnostic> diagnostics)
+        public ActionResult KafeErrorResult(Diagnostic diagnostic)
         {
-            var diagnostic = Diagnostic.Aggregate(diagnostics);
             var factory = controller.HttpContext.RequestServices.GetRequiredService<KafeProblemDetailsFactory>();
             return factory.CreateProblemDetails(diagnostic).ToActionResult();
         }

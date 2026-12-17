@@ -19,7 +19,8 @@ namespace Kafe.Api.Endpoints.Project;
 [Authorize]
 public class ProjectValidationEndpoint(
     ProjectService projectService,
-    IAuthorizationService authorizationService
+    IAuthorizationService authorizationService,
+    KafeTypeRegistry typeRegistry
 ) : EndpointBaseAsync
     .WithRequest<string>
     .WithActionResult<ProjectValidationDto>
@@ -53,7 +54,7 @@ public class ProjectValidationEndpoint(
         ));
     }
 
-    private static IEnumerable<ProjectDiagnosticDto> ToCompatDiagnostics(
+    private IEnumerable<ProjectDiagnosticDto> ToCompatDiagnostics(
         Diagnostic diagnostic,
         DiagnosticParameterPath? parameterPath = null
     )
@@ -64,7 +65,7 @@ public class ProjectValidationEndpoint(
             return diagnostic.Children.SelectMany(d => ToCompatDiagnostics(d, parameterPath));
         }
 
-        var message = diagnostic.ToLocalizedString();
+        var message = diagnostic.ToLocalizedString(typeRegistry);
         if (diagnostic.Payload is MissingArtifactPropertyDiagnostic missing
             && missing.PropertyKey == LegacyBlueprintsCorrection.FilmProp)
         {

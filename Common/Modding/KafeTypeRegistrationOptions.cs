@@ -30,7 +30,9 @@ public record RequirementRegistrationOptions : KafeTypeRegistrationOptions
 
 public record DiagnosticPayloadRegistrationOptions : KafeTypeRegistrationOptions
 {
-    public DiagnosticDescriptor? OverrideDescriptor { get; set; }
+    public LocalizedString? Description { get; set; }
+
+    public LocalizedString? MessageFormat { get; set; }
 }
 
 public record ShardPayloadRegistrationOptions : KafeTypeRegistrationOptions

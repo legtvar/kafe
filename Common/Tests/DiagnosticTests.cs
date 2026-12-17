@@ -30,6 +30,58 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void Diagnostic_RegistryDescriptorOverride_FormatsLocalizedString()
+    {
+        var descriptor = DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>() with
+        {
+            MessageFormat = LocalizedString.CreateInvariant("Overridden message.")
+        };
+        var diagnostic = new Diagnostic(new GenericErrorDiagnostic());
+
+        var defaultMessage = diagnostic.ToLocalizedString();
+        var registeredMessage = diagnostic.ToLocalizedString(CreateRegistry(descriptor));
+
+        Assert.Equal(GenericErrorDiagnostic.MessageFormat?.Invariant, defaultMessage.Invariant);
+        Assert.Equal("Overridden message.", registeredMessage.Invariant);
+    }
+
+    [Fact]
+    public void Diagnostic_RegistryDescriptorOverride_FormatsChildren()
+    {
+        var descriptor = DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>() with
+        {
+            Title = LocalizedString.CreateInvariant("Overridden title"),
+            MessageFormat = LocalizedString.CreateInvariant("Overridden message.")
+        };
+        var diagnostic = new Diagnostic(
+            new GenericErrorDiagnostic(),
+            children: [new Diagnostic(new GenericErrorDiagnostic())]);
+
+        var message = diagnostic.ToDiagnosticMessage(CreateRegistry(descriptor));
+        var child = Assert.Single(message.Children);
+
+        Assert.Equal("Overridden title", message.Title);
+        Assert.Equal("Overridden message.", message.Message);
+        Assert.Equal("Overridden title", child.Title);
+        Assert.Equal("Overridden message.", child.Message);
+    }
+
+    [Fact]
+    public void Diagnostic_RegistryDescriptorSeverity_DoesNotChangeInstanceSeverity()
+    {
+        var descriptor = DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>() with
+        {
+            Severity = DiagnosticSeverity.Warning
+        };
+        var diagnostic = new Diagnostic(new GenericErrorDiagnostic());
+
+        var message = diagnostic.ToDiagnosticMessage(CreateRegistry(descriptor));
+
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(DiagnosticSeverity.Error, message.Severity);
+    }
+
+    [Fact]
     public void Diagnostic_Default_ThrowsOnFormatting()
     {
         Diagnostic diagnostic = default;
@@ -120,7 +172,7 @@ public class DiagnosticTests
         Assert.Equal("/Id", diagnostic.ParameterPath.ToJsonPointer());
     }
 
-    private static KafeTypeRegistry CreateRegistry()
+    private static KafeTypeRegistry CreateRegistry(DiagnosticDescriptor? descriptor = null)
     {
         var registry = new KafeTypeRegistry();
         registry.Register(new KafeTypeMetadata(
@@ -129,7 +181,7 @@ public class DiagnosticTests
             ImmutableHashSet<Type>.Empty,
             GenericErrorDiagnostic.Title,
             null,
-            null));
+            descriptor ?? DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>()));
         return registry;
     }
 

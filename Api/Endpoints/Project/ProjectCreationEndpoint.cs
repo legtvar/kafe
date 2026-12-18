@@ -59,11 +59,11 @@ public class ProjectCreationEndpoint(
                         request.IsPublishedForUnlimitedTime
                     ),
                     (LegacyBlueprintsCorrection.CastProp,
-                        request.Cast.Select(a => new AuthorReference(AuthorId: a.Id, Name: null, Roles: a.Roles))
+                        request.Cast.Select(a => new AuthorReference(authorId: a.Id, name: null, roles: a.Roles))
                             .ToImmutableArray()
                     ),
                     (LegacyBlueprintsCorrection.CrewProp,
-                        request.Crew.Select(a => new AuthorReference(AuthorId: a.Id, Name: null, Roles: a.Roles))
+                        request.Crew.Select(a => new AuthorReference(authorId: a.Id, name: null, roles: a.Roles))
                             .ToImmutableArray()
                     )
                 )

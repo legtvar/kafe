@@ -30,7 +30,7 @@ public class StaticTypeRegistrationTests
 
         var authorMetadata = registry.RequireMetadata<ScalarTypeMetadata>(
             CommonMod.Types.Scalar.AuthorRef);
-        Assert.Equal([typeof(AuthorReferenceNameOrIdRequirement)], authorMetadata.DefaultRequirementTypes);
+        Assert.Empty(authorMetadata.DefaultRequirementTypes);
         Assert.IsType<LocalizedStringJsonConverter>(
             registry.RequireMetadata(CommonMod.Types.Scalar.LocalizedString).Converter);
     }

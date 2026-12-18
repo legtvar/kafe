@@ -27,6 +27,10 @@
 - Methods always have bodies.
 - All tests (e.g., in `Tests/` or `Tests.EndToEnd/`) must use the `ConceptName_StateUnderTest_ExpectedBehavior` naming scheme where `ConceptName` is the thing being tested (e.g., `FilmSubmission`), `StateUnderTest` is the condition the concept is subjected to (e.g., `CorruptedFilmFile`), and `ExpectedBehavior` is what is supposed to happen (e.g., `ValidationFails`).
 
+### Marten
+
+- Always make sure that events land in the order you need them to and that no event references an entity before it is created. These "time travel" issues cause a real headache when they need to be fixed in production. This typically happens because Marten's `RichEventAppender` appends to existing streams first and creates new streams second, regardless of the order we created these events in. One solution to preserve both the event order and transaction atomicity is to use a `TransactionScope`, call `SaveChangesAsync` multiple times, and call `TransactionScope.Complete` at the end.
+
 ### TypeScript
 
 - No `any` in TypeScript unless absolutely necessary.

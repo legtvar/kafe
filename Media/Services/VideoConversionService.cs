@@ -6,6 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices.JavaScript;
 using System.Text;
 using System.Threading;
+using System.Transactions;
 using System.Threading.Tasks;
 using Kafe.Diagnostics;
 using Kafe.Data;
@@ -17,6 +18,7 @@ using Kafe.Media.Diagnostics;
 using Marten;
 using Marten.Linq;
 using Marten.Linq.MatchesSql;
+using Marten.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -51,6 +53,16 @@ public class VideoConversionService(
 
     public async Task<Err<VideoConversionInfo>> Upsert(VideoConversionInfo conversion, CancellationToken ct = default)
     {
+        return await Upsert(db, conversion, saveChanges: true, ct);
+    }
+
+    private async Task<Err<VideoConversionInfo>> Upsert(
+        IDocumentSession session,
+        VideoConversionInfo conversion,
+        bool saveChanges,
+        CancellationToken ct
+    )
+    {
         var idErr = Hrib.TryParseValid(conversion.Id, shouldReplaceEmpty: true);
         if (idErr.HasError)
         {
@@ -79,7 +91,7 @@ public class VideoConversionService(
             return Err.Fail(new MediaConversionBadShardTypeDiagnostic(videoId, shard.Payload.GetType()));
         }
 
-        var stream = await db.Events.FetchForWriting<VideoConversionInfo>(id.ToString(), cancellation: ct);
+        var stream = await session.Events.FetchForWriting<VideoConversionInfo>(id.ToString(), cancellation: ct);
         if (stream.Aggregate is null)
         {
             var created = new VideoConversionCreated(
@@ -87,9 +99,9 @@ public class VideoConversionService(
                 VideoId: videoId.ToString(),
                 Variant: conversion.Variant
             );
-            db.Events.KafeStartStream<VideoConversionInfo>(id, created);
-            await db.SaveChangesAsync(ct);
-            stream = await db.Events.FetchForWriting<VideoConversionInfo>(id.ToString(), cancellation: ct);
+            session.Events.KafeStartStream<VideoConversionInfo>(id, created);
+            await session.SaveChangesAsync(ct);
+            stream = await session.Events.FetchForWriting<VideoConversionInfo>(id.ToString(), cancellation: ct);
             if (stream.Aggregate is null)
             {
                 throw new InvalidOperationException("Failed to create a new video conversion.");
@@ -133,8 +145,13 @@ public class VideoConversionService(
             stream.AppendOne(new VideoConversionFailed(id.ToString(), conversion.Error));
         }
 
-        await db.SaveChangesAsync(ct);
-        return await db.Events.RequireLatest<VideoConversionInfo>(id, ct);
+        if (!saveChanges)
+        {
+            return conversion;
+        }
+
+        await session.SaveChangesAsync(ct);
+        return await session.Events.RequireLatest<VideoConversionInfo>(id, ct);
     }
 
     public record VideoConversionFilter(
@@ -315,56 +332,74 @@ public class VideoConversionService(
             };
         }
 
-        var err = await Upsert(conversion, ct);
-        if (err.HasError)
-        {
-            logger.LogErr(err, "Could not persist the video conversion result in the database.");
-            return err;
-        }
-
         if (!conversion.IsCompleted)
         {
+            var err = await Upsert(conversion, ct);
+            if (err.HasError)
+            {
+                logger.LogErr(err, "Could not persist the video conversion result in the database.");
+                return err;
+            }
+
             return conversion;
         }
 
         logger.LogInformation("Succeeded.");
 
+        using var publicationTransaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+        var publicationSessionOptions = SessionOptions.ForCurrentTransaction();
+        foreach (var listener in db.Listeners)
+        {
+            publicationSessionOptions.ListenAt(listener);
+        }
+
+        await using var publicationDb = db.DocumentStore.IdentitySession(publicationSessionOptions);
+
+        var generatedShardId = Hrib.Create();
         var generatedShardFileName = $"{shardErr.Value.Id}_{conversion.Variant}";
-
-        var generatedShardErr = await shardService.Upsert(
-            ShardInfo.Create(generatedShardFileName) with
-            {
-                FileLength = mediaInfo.FileLength,
-                MimeType = mediaInfo.MimeType,
-                Payload = kafeObjectFactory.Wrap(mediaInfo),
-                Links =
-                [
-                    new ShardLink(shardErr.Value.Id, kafeObjectFactory.Wrap(new GeneratedFromShardLink(conversion.Id)))
-                ]
-            },
-            ct: ct
+        publicationDb.Events.KafeStartStream<ShardInfo>(
+            generatedShardId,
+            new ShardCreated(
+                ShardId: generatedShardId.ToString(),
+                FileName: generatedShardFileName,
+                CreationMethod: CreationMethod.Api,
+                FileLength: mediaInfo.FileLength,
+                MimeType: mediaInfo.MimeType,
+                Payload: kafeObjectFactory.Wrap(mediaInfo)
+            ),
+            new ShardLinkAdded(
+                SourceShardId: generatedShardId.ToString(),
+                DestinationShardId: shardErr.Value.Id,
+                LinkPayload: kafeObjectFactory.Wrap(new GeneratedFromShardLink(conversion.Id))
+            )
         );
-        if (generatedShardErr.HasError)
+        // RichEventAppender sequences appends to existing streams before start-stream actions.
+        // Save the generated stream first so its creation precedes the source link in the global sequence.
+        await publicationDb.SaveChangesAsync(ct);
+
+        var sourceStream = await publicationDb.Events.KafeFetchForExclusiveWriting<ShardInfo>(shardErr.Value.Id, ct);
+        if (sourceStream.HasError)
         {
-            logger.LogErr(generatedShardErr, "Failed to persist the generated shard.");
-            return generatedShardErr.Diagnostic;
+            return sourceStream.Diagnostic;
         }
 
-        var linkErr = await shardService.AddShardLink(
-            sourceShardId: shardErr.Value.Id,
-            destinationShardId: generatedShardErr.Value.Id,
-            payload: new VariantShardLink
-            {
-                Preset = conversion.Variant
-            },
-            ct: ct
-        );
-        if (linkErr.HasError)
+        var completionErr = await Upsert(publicationDb, conversion, saveChanges: false, ct);
+        if (completionErr.HasError)
         {
-            logger.LogErr(linkErr, "Failed to persist a shard from the original shard to the generated one.");
-            return linkErr.Diagnostic;
+            logger.LogErr(completionErr, "Could not persist the video conversion result in the database.");
+            return completionErr;
         }
 
+        sourceStream.Value.AppendOne(
+            new ShardLinkAdded(
+                SourceShardId: shardErr.Value.Id,
+                DestinationShardId: generatedShardId.ToString(),
+                LinkPayload: kafeObjectFactory.Wrap(new VariantShardLink { Preset = conversion.Variant })
+            )
+        );
+
+        await publicationDb.SaveChangesAsync(ct);
+        publicationTransaction.Complete();
         logger.LogInformation("Persisted.");
 
         return conversion;

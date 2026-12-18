@@ -1,61 +1,34 @@
 using System;
-using System.Collections;
 using System.Collections.Immutable;
-using System.Threading.Tasks;
-using Kafe.Diagnostics;
+using System.Text.Json.Serialization;
 
 namespace Kafe;
 
-[StaticKafeType, DefaultRequirement(typeof(AuthorReferenceNameOrIdRequirement))]
-public record AuthorReference(
-    Hrib? AuthorId,
-    string? Name,
-    // TODO: Replace/add Tags once implemented.
-    ImmutableArray<string> Roles
-) : IScalar
+[StaticKafeType]
+public record AuthorReference : IScalar
 {
-    public static string Moniker => "author-ref";
-}
-
-[StaticKafeType, RequirementHandler(typeof(AuthorReferenceNameOrIdRequirementHandler))]
-public sealed record AuthorReferenceNameOrIdRequirement : IRequirement
-{
-    public static string Moniker => "author-ref-name-or-id";
-}
-
-public sealed class AuthorReferenceNameOrIdRequirementHandler
-    : RequirementHandlerBase<AuthorReferenceNameOrIdRequirement>
-{
-    public override ValueTask Handle(IRequirementContext<AuthorReferenceNameOrIdRequirement> context)
+    [JsonConstructor]
+    public AuthorReference(Hrib? authorId, string? name, ImmutableArray<string> roles)
     {
-        void ValidateValue(object? value)
+        if (authorId is null && name is null)
         {
-            if (value is AuthorReference reference && (reference.Name is not null || reference.AuthorId is not null))
-            {
-                return;
-            }
-
-            context.Report(new MissingAuthorNameOrIdDiagnostic());
+            throw new ArgumentException("An author reference must have an author ID or a name.");
         }
 
-        if (context.RawTarget.Type.IsArray && context.Target is IEnumerable references)
-        {
-            foreach (var reference in references)
-            {
-                ValidateValue(reference);
-            }
-        }
-        else if (context.Target is AuthorReference reference)
-        {
-            ValidateValue(reference);
-        }
-        else
-        {
-            context.Report(new IncompatibleRequirementDiagnostic(
-                context.Requirement.GetType(),
-                context.Target.GetType()));
-        }
-
-        return ValueTask.CompletedTask;
+        AuthorId = authorId;
+        Name = name;
+        Roles = roles;
     }
+
+    public Hrib? AuthorId { get; }
+
+    /// <summary>
+    /// The author's name, or a display-name override when <see cref="AuthorId"/> is set.
+    /// </summary>
+    public string? Name { get; }
+
+    // TODO: Replace/add Tags once implemented.
+    public ImmutableArray<string> Roles { get; }
+
+    public static string Moniker => "author-ref";
 }

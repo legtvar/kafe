@@ -200,20 +200,6 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
-    public async Task AuthorReferenceRequirement_ArrayWithMissingIdentity_ReportsOnlyInvalidElements()
-    {
-        using var provider = CreateProvider(out _);
-        var factory = provider.GetRequiredService<KafeObjectFactory>();
-        var target = factory.Wrap(ImmutableArray.Create(
-            new AuthorReference(null, "Named author", []),
-            new AuthorReference(null, null, [])));
-
-        var diagnostics = await Validate(provider, new AuthorReferenceNameOrIdRequirement(), target);
-
-        Assert.IsType<MissingAuthorNameOrIdDiagnostic>(Assert.Single(diagnostics).Payload);
-    }
-
-    [Fact]
     public async Task FestivalFilmRequirement_EmptyShardArray_ReportsIncompatibility()
     {
         using var provider = CreateProvider(out _);

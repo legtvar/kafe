@@ -213,7 +213,7 @@ namespace Kafe.Legacy.Corrections
                     : LegacyBlueprintsCorrection.CrewProp;
                 var objects = references
                     .Where(a => a.Kind == kind)
-                    .Select(a => new AuthorReference(a.Id, Name: null, a.Roles))
+                    .Select(a => new AuthorReference(a.Id, name: null, a.Roles))
                     .ToImmutableArray();
                 if (objects.Length > 0)
                 {

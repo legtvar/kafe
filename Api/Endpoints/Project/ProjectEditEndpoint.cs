@@ -81,7 +81,7 @@ public class ProjectEditEndpoint(
                 Properties = artifact.Properties.SetItem(
                     LegacyBlueprintsCorrection.CrewProp,
                     objectFactory.Wrap(
-                        request.Crew.Value.Select(c => new AuthorReference(AuthorId: c.Id, Name: null, Roles: c.Roles))
+                        request.Crew.Value.Select(c => new AuthorReference(authorId: c.Id, name: null, roles: c.Roles))
                             .ToImmutableArray()
                     )
                 )
@@ -95,7 +95,7 @@ public class ProjectEditEndpoint(
                 Properties = artifact.Properties.SetItem(
                     LegacyBlueprintsCorrection.CastProp,
                     objectFactory.Wrap(
-                        request.Cast.Value.Select(c => new AuthorReference(AuthorId: c.Id, Name: null, Roles: c.Roles))
+                        request.Cast.Value.Select(c => new AuthorReference(authorId: c.Id, name: null, roles: c.Roles))
                             .ToImmutableArray()
                     )
                 )

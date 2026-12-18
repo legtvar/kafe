@@ -54,7 +54,7 @@ public class ProjectGroupLockEndpoint(
         if (diagnostics.Count > 0)
         {
             return this.KafeErrorResult(new Diagnostic(
-                new EntityLockChangeFailedDiagnostic(typeof(ProjectGroupInfo), requestData.Id, ShouldLock: true),
+                new EntityLockChangeFailedDiagnostic(typeof(ProjectGroupInfo), [requestData.Id], ShouldLock: true),
                 children: diagnostics.ToImmutable()
             ));
         }

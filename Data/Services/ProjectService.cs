@@ -48,7 +48,7 @@ public class ProjectService(
         }
 
         var existingErr = (await Load(id, token)).HandleExistingEntity(existingEntityHandling);
-        if (existingErr is { HasError: true, Diagnostic.Payload: not NotCreatedDiagnostic })
+        if (existingErr is { HasError: true, Diagnostic.Payload: not EntityNotCreatedDiagnostic })
         {
             return existingErr;
         }
@@ -88,7 +88,7 @@ public class ProjectService(
 
         artifactId = artifactErr.Value.Id;
 
-        if (existingErr is { HasError: true, Diagnostic.Payload: NotCreatedDiagnostic })
+        if (existingErr is { HasError: true, Diagnostic.Payload: EntityNotCreatedDiagnostic })
         {
             var created = new ProjectCreated(
                 ProjectId: id.ToString(),
@@ -111,7 +111,7 @@ public class ProjectService(
 
         if (existing.IsLocked && !shouldOverrideLock)
         {
-            return Err.Fail(new LockedDiagnostic(typeof(ProjectInfo), id));
+            return Err.Fail(new EntityLockedDiagnostic(typeof(ProjectInfo), [id]));
         }
 
         var eventStream = await db.Events.FetchForExclusiveWriting<ProjectInfo>(id.ToString(), token);

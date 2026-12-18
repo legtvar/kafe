@@ -50,7 +50,7 @@ public class ShardServiceUpsertTests(ApiFixture fixture, ITestOutputHelper testO
 
         Assert.True(result.HasError);
         Assert.False(result.HasValue);
-        Assert.IsType<NotCreatedDiagnostic>(result.Diagnostic.Value.Payload);
+        Assert.IsType<EntityNotCreatedDiagnostic>(result.Diagnostic.Value.Payload);
         Assert.IsType<EntityNotFoundDiagnostic>(Assert.Single(result.Diagnostic.Value.Children).Payload);
         var loaded = await service.Load(source.Id, TestContext.Current.CancellationToken);
         Assert.True(loaded.HasError);
@@ -96,7 +96,7 @@ public class ShardServiceUpsertTests(ApiFixture fixture, ITestOutputHelper testO
 
         Assert.True(result.HasError);
         Assert.False(result.HasValue);
-        Assert.IsType<NotCreatedDiagnostic>(result.Diagnostic.Value.Payload);
+        Assert.IsType<EntityNotCreatedDiagnostic>(result.Diagnostic.Value.Payload);
         Assert.IsType<EntityNotFoundDiagnostic>(Assert.Single(result.Diagnostic.Value.Children).Payload);
         var saved = (await service.Load(original.Id, ct)).Unwrap();
         Assert.Equal(original.FileName, saved.FileName);

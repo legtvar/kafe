@@ -29,6 +29,32 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void EntityNotCreatedDiagnostic_MultipleIds_FormatsAllIds()
+    {
+        var first = Hrib.Create();
+        var second = Hrib.Create();
+        var diagnostic = new Diagnostic(new EntityNotCreatedDiagnostic(typeof(string), [first, second]));
+
+        var message = diagnostic.ToString(CultureInfo.InvariantCulture);
+
+        Assert.True(message.Contains(first.ToString()), message);
+        Assert.True(message.Contains(second.ToString()), message);
+    }
+
+    [Fact]
+    public void EntityAlreadyExistsDiagnostic_MultipleIds_FormatsAllIds()
+    {
+        var first = Hrib.Create();
+        var second = Hrib.Create();
+        var diagnostic = new Diagnostic(new EntityAlreadyExistsDiagnostic(typeof(string), [first, second]));
+
+        var message = diagnostic.ToString(CultureInfo.InvariantCulture);
+
+        Assert.True(message.Contains(first.ToString()), message);
+        Assert.True(message.Contains(second.ToString()), message);
+    }
+
+    [Fact]
     public void Diagnostic_RegistryDescriptorOverride_FormatsLocalizedString()
     {
         var descriptor = DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>() with

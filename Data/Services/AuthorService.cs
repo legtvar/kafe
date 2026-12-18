@@ -108,7 +108,7 @@ public class AuthorService(
                     + "This should never happen.");
         }
 
-        return Err.Warn(modified, new UnmodifiedDiagnostic(typeof(AuthorInfo), modified.Id));
+        return Err.Warn(modified, new EntityUnmodifiedDiagnostic(typeof(AuthorInfo), [modified.Id]));
     }
 
     /// <summary>

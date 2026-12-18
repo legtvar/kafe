@@ -1,14 +1,17 @@
 using System;
+using System.Collections.Immutable;
 
 namespace Kafe.Diagnostics;
 
 [StaticKafeType]
-public record AlreadyExistsDiagnostic(
+public record EntityAlreadyExistsDiagnostic(
     Type EntityType,
-    Hrib Id
+    ImmutableArray<Hrib> Ids
 ) : IDiagnosticPayload
 {
-    public static string Moniker => "already-exists";
+    public string IdList => string.Join(", ", Ids);
+
+    public static string Moniker => "entity-already-exists";
     public static DiagnosticSeverity Severity => DiagnosticSeverity.Error;
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
@@ -17,7 +20,7 @@ public record AlreadyExistsDiagnostic(
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
-        (Const.InvariantCulture, "{EntityType:H} with identifier '{Id}' already exists."),
-        (Const.CzechCulture, "{EntityType:H} s identifikátorem '{Id}' již existuje.")
+        (Const.InvariantCulture, "{EntityType:H} with these IDs already exist: {IdList}."),
+        (Const.CzechCulture, "{EntityType:H} s těmito ID již existují: {IdList}.")
     );
 }

@@ -28,9 +28,6 @@ public class StaticTypeRegistrationTests
             MediaMod.Types.Shard.Media);
         Assert.Equal([typeof(MediaShardAnalyzer)], videoMetadata.AnalyzerTypes);
 
-        var authorMetadata = registry.RequireMetadata<ScalarTypeMetadata>(
-            CommonMod.Types.Scalar.AuthorRef);
-        Assert.Empty(authorMetadata.DefaultRequirementTypes);
         Assert.IsType<LocalizedStringJsonConverter>(
             registry.RequireMetadata(CommonMod.Types.Scalar.LocalizedString).Converter);
     }

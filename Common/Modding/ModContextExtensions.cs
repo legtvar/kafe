@@ -17,11 +17,7 @@ public static class ModContextExtensions
                 type: typeof(T),
                 category: IScalar.TypeCategory,
                 options: options,
-                extension: new ScalarTypeMetadata
-                {
-                    DefaultRequirements = [..options.DefaultRequirements],
-                    DefaultRequirementTypes = [..options.DefaultRequirementTypes]
-                }
+                extension: new ScalarTypeMetadata()
             );
         }
 
@@ -38,11 +34,7 @@ public static class ModContextExtensions
                 type: type,
                 category: IScalar.TypeCategory,
                 options: options,
-                extension: new ScalarTypeMetadata
-                {
-                    DefaultRequirements = [..options.DefaultRequirements],
-                    DefaultRequirementTypes = [..options.DefaultRequirementTypes]
-                }
+                extension: new ScalarTypeMetadata()
             );
         }
 

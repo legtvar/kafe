@@ -22,32 +22,6 @@ public class RequirementValidator(
         var validationStarted = DateTimeOffset.UtcNow;
         var diagnosticsBuilder = ImmutableArray.CreateBuilder<Diagnostic>();
 
-        foreach (var (propertyName, target) in artifact.Properties)
-        {
-            var scalarMetadata = typeRegistry.RequireMetadata<ScalarTypeMetadata>(target.Type);
-            var propertyDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
-            foreach (var requirement in scalarMetadata.DefaultRequirements)
-            {
-                propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
-            }
-
-            foreach (var requirementType in scalarMetadata.DefaultRequirementTypes)
-            {
-                var requirement = (IRequirement)ActivatorUtilities.CreateInstance(
-                    serviceProvider,
-                    requirementType
-                );
-                propertyDiagnostics.AddRange(await ValidateRequirement(requirement, target, ct));
-            }
-
-            if (propertyDiagnostics.Count > 0)
-            {
-                diagnosticsBuilder.AddRange(propertyDiagnostics.Select(
-                    d => d.ForParameter<IArtifact>(a => a.Properties[propertyName])
-                ));
-            }
-        }
-
         // TODO: Parallelize
         foreach (var property in blueprint.Properties)
         {

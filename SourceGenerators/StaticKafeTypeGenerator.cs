@@ -211,7 +211,6 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
 
         var (attributeName, optionsProperty) = payload.Category switch
         {
-            PayloadCategory.Scalar => ("Kafe.DefaultRequirementAttribute", "DefaultRequirementTypes"),
             PayloadCategory.Shard => ("Kafe.ShardAnalyzerAttribute", "AnalyzerTypes"),
             PayloadCategory.Requirement => ("Kafe.RequirementHandlerAttribute", "HandlerTypes"),
             _ => (null, null)

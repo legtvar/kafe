@@ -76,6 +76,12 @@ public class EntityPermissionsEditFromCsvEndpoint(
             return Unauthorized();
         }
 
+        var writeCheck = await entityService.CheckPermissionWriteAllowed(dto.Id, ct);
+        if (writeCheck.HasError)
+        {
+            return this.KafeErrResult(writeCheck);
+        }
+
         var ucoList = GetUcosFromCsv(dto.CsvFile);
         if (ucoList is null)
         {
@@ -118,12 +124,16 @@ public class EntityPermissionsEditFromCsvEndpoint(
 
         foreach (var account in accounts)
         {
-            await entityService.SetPermissions(
+            var setErr = await entityService.SetPermissions(
                 dto.Id,
                 TransferMaps.FromPermissionArray(account.dto.Permissions),
                 account.entity!.Id,
                 ct
             );
+            if (setErr.HasError)
+            {
+                return this.KafeErrResult(setErr);
+            }
         }
 
         foreach (var emailAddress in notFoundAccounts)

@@ -53,13 +53,14 @@ public class EntityPermissionsDetailEndpoint(
         }
 
         var userPermissions = await entityService.GetPermission(entityId, userProvider.AccountId, cancellationToken);
+        var permissionTargetId = await entityService.GetPermissionTarget(entityId, cancellationToken);
 
         var relevantAccounts = await accountService.List(
             new AccountService.AccountFilter
             {
                 Permissions = ImmutableDictionary.CreateRange(
                     [
-                        new KeyValuePair<string, Permission>(id, Permission.None)
+                        new KeyValuePair<string, Permission>(permissionTargetId.ToString(), Permission.None)
                     ]
                 )
             },
@@ -71,7 +72,7 @@ public class EntityPermissionsDetailEndpoint(
             {
                 Permissions = ImmutableDictionary.CreateRange(
                     [
-                        new KeyValuePair<string, Permission>(id, Permission.None)
+                        new KeyValuePair<string, Permission>(permissionTargetId.ToString(), Permission.None)
                     ]
                 )
             },

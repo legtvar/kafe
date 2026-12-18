@@ -232,7 +232,7 @@ public class VideoConversionService(
 
         if (filter.IsOriginal is not null)
         {
-            var originalLinkType = MediaMod.Types.ShardLink.GeneratedFrom;
+            var originalLinkType = MediaMod.Types.ShardLink.VideoConversion;
             var originalWhereSql
                 = $"""
                    {(filter.IsOriginal == true ? "NOT" : "")} jsonb_path_exists(
@@ -370,7 +370,7 @@ public class VideoConversionService(
             new ShardLinkAdded(
                 SourceShardId: generatedShardId.ToString(),
                 DestinationShardId: shardErr.Value.Id,
-                LinkPayload: kafeObjectFactory.Wrap(new GeneratedFromShardLink(conversion.Id))
+                LinkPayload: kafeObjectFactory.Wrap(new VideoConversionShardLink(conversion.Id))
             )
         );
         // RichEventAppender sequences appends to existing streams before start-stream actions.

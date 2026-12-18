@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
+using Kafe.Data.Diagnostics;
 using Kafe.Data.Documents;
 using Kafe.Data.Events;
 using Marten;
@@ -33,12 +34,38 @@ public class EntityService(IDocumentSession db)
             .FirstOrDefault();
     }
 
+    public async Task<EntityPermissionRedirectInfo?> GetPermissionRedirect(
+        Hrib entityId,
+        CancellationToken token = default
+    )
+    {
+        return await db.LoadAsync<EntityPermissionRedirectInfo>(entityId.ToString(), token);
+    }
+
+    public async Task<Hrib> GetPermissionTarget(Hrib entityId, CancellationToken token = default)
+    {
+        var redirect = await GetPermissionRedirect(entityId, token);
+        return redirect?.TargetId ?? entityId;
+    }
+
+    public async Task<Err<bool>> CheckPermissionWriteAllowed(Hrib entityId, CancellationToken token = default)
+    {
+        var redirect = await GetPermissionRedirect(entityId, token);
+        if (redirect is not null)
+        {
+            return Err.Fail(new PermissionRedirectedEntityDiagnostic(entityId, redirect.TargetId));
+        }
+
+        return true;
+    }
+
     public async Task<Err<EntityPermissionInfo>> LoadPermissionInfo(
         Hrib entityId,
         CancellationToken token = default
     )
     {
-        return await db.KafeLoadAsync<EntityPermissionInfo>(entityId, token);
+        var targetId = await GetPermissionTarget(entityId, token);
+        return await db.KafeLoadAsync<EntityPermissionInfo>(targetId, token);
     }
 
     public async Task<Err<ImmutableArray<EntityPermissionInfo>>> LoadPermissionInfoMany(
@@ -46,7 +73,15 @@ public class EntityService(IDocumentSession db)
         CancellationToken token = default
     )
     {
-        return await db.KafeLoadManyAsync<EntityPermissionInfo>(entityIds, token);
+        var redirects = await db.LoadManyAsync<EntityPermissionRedirectInfo>(
+            token,
+            entityIds.Select(id => id.ToString()).ToArray()
+        );
+        var redirectsById = redirects.ToDictionary(r => r.Id);
+        var targetIds = entityIds.Select(id =>
+            redirectsById.TryGetValue(id.ToString(), out var redirect) ? redirect.TargetId : id
+        ).ToArray();
+        return await db.KafeLoadManyAsync<EntityPermissionInfo>(targetIds, token);
     }
 
     public async Task<Permission> GetPermission(
@@ -95,13 +130,19 @@ public class EntityService(IDocumentSession db)
 
     // TODO: Refactor into SetAccountPermissions, SetRolePermissions, and SetGlobalPermissions.
     //       This is less than intuitive.
-    public async Task SetPermissions(
+    public async Task<Err<bool>> SetPermissions(
         Hrib entityId,
         Permission permissions,
         Hrib accessingAccountId,
         CancellationToken token = default
     )
     {
+        var writeCheck = await CheckPermissionWriteAllowed(entityId, token);
+        if (writeCheck.HasError)
+        {
+            return writeCheck;
+        }
+
         if (accessingAccountId.IsEmpty)
         {
             if (entityId == Hrib.System)
@@ -152,5 +193,6 @@ public class EntityService(IDocumentSession db)
         }
 
         await db.SaveChangesAsync(token);
+        return true;
     }
 }

@@ -90,6 +90,44 @@ public partial class EntityPermissionEventProjection : EventProjection
         return perms;
     }
 
+    public async Task Project(ShardLinkAdded e, IDocumentOperations ops)
+    {
+        if (e.LinkPayload.Value is not IGeneratedShardLink)
+        {
+            return;
+        }
+
+        var targetRedirect = await ops.LoadAsync<EntityPermissionRedirectInfo>(e.DestinationShardId);
+        var targetId = targetRedirect?.TargetId ?? e.DestinationShardId;
+        if (targetId == e.SourceShardId)
+        {
+            throw new InvalidOperationException(
+                $"Permission redirect for '{e.SourceShardId}' cannot target itself."
+            );
+        }
+
+        var existingRedirect = await ops.LoadAsync<EntityPermissionRedirectInfo>(e.SourceShardId);
+        if (existingRedirect is not null && existingRedirect.TargetId != targetId)
+        {
+            throw new InvalidOperationException(
+                $"Permission redirect for '{e.SourceShardId}' already targets '{existingRedirect.TargetId}' "
+                + $"and cannot be changed to '{targetId}'."
+            );
+        }
+
+        ops.Store(new EntityPermissionRedirectInfo(e.SourceShardId, targetId));
+    }
+
+    public void Project(ShardLinkRemoved e, IDocumentOperations ops)
+    {
+        if (e.LinkPayload?.Value is not IGeneratedShardLink)
+        {
+            return;
+        }
+
+        ops.Delete<EntityPermissionRedirectInfo>(e.SourceShardId);
+    }
+
     public async Task<EntityPermissionInfo> Create(AccountCreated e, IDocumentOperations ops)
     {
         var perms = EntityPermissionInfo.Create(e.AccountId);

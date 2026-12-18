@@ -345,7 +345,7 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
-    public void GeneratedFromShardLink_JsonRoundTrip_PreservesConversionId()
+    public void VideoConversionShardLink_JsonRoundTrip_PreservesVideoConversionId()
     {
         using var provider = CreateProvider(out _);
         var registry = provider.GetRequiredService<KafeTypeRegistry>();
@@ -355,13 +355,13 @@ public sealed class RequirementValidationTests
         options.Converters.Add(new KafeTypeJsonConverter(registry));
         options.Converters.Add(new KafeObjectJsonConverterFactory(registry));
         var conversionId = Hrib.Create();
-        var wrapped = factory.Wrap(new GeneratedFromShardLink(conversionId));
+        var wrapped = factory.Wrap(new VideoConversionShardLink(conversionId));
 
         var json = JsonSerializer.Serialize(wrapped, options);
         var deserialized = JsonSerializer.Deserialize<KafeObject>(json, options);
 
-        var link = Assert.IsType<GeneratedFromShardLink>(deserialized.Value);
-        Assert.Equal(conversionId, link.ConversionId);
+        var link = Assert.IsType<VideoConversionShardLink>(deserialized.Value);
+        Assert.Equal(conversionId, link.VideoConversionId);
     }
 
     [Fact]

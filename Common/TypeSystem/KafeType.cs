@@ -1,47 +1,28 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Serialization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Kafe;
 
-public readonly partial record struct KafeType(
+public readonly record struct KafeType(
     string Mod,
     string Category,
     string Moniker,
-    bool IsArray = false,
-    LocalizedString? Name = null,
-    Type? DotnetType = null
+    bool IsArray = false
 ) : IParsable<KafeType>, IInvalidable<KafeType>
 {
     public const char ModCategorySeparator = ':';
     public const char CategoryMonikerSeparator = '/';
     public const string ArraySuffix = "[]";
 
-    public static readonly Regex Regex = GetRegex();
-
-    [GeneratedRegex(
+    public static readonly Regex Regex = new(
         $@"^(?<{nameof(Mod)}>[\w\-]+):(?<{nameof(Category)}>[\w\-]+)"
-        + $@"\/(?<{nameof(Moniker)}>[\w\-]+)(?<{nameof(IsArray)}>\[\])?$"
-    )]
-    private static partial Regex GetRegex();
+        + $@"\/(?<{nameof(Moniker)}>[\w\-]+)(?<{nameof(IsArray)}>\[\])?$",
+        RegexOptions.Compiled
+    );
 
     public static KafeType Invalid { get; } = new(Const.InvalidId, Const.InvalidId, Const.InvalidId);
-
-    // Identity is the serialized KAFE type. Display metadata and the optional runtime
-    // mapping must not change dictionary lookup or equality semantics.
-    public bool Equals(KafeType other)
-    {
-        return Mod == other.Mod
-            && Category == other.Category
-            && Moniker == other.Moniker
-            && IsArray == other.IsArray;
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(Mod, Category, Moniker, IsArray);
-    }
 
     public bool IsValid => !string.IsNullOrEmpty(Mod)
         && !string.IsNullOrEmpty(Category)
@@ -50,22 +31,26 @@ public readonly partial record struct KafeType(
         && Category != Const.InvalidId
         && Moniker != Const.InvalidId;
 
-    /// <summary>
-    /// A human-readable name.
-    /// Used in <see cref="ToString(string?, IFormatProvider?)"/> with <see cref="HumanReadableFormat"/>.
-    /// </summary>
-    public LocalizedString? Name { get; init; } = Name;
-
-    /// <summary>
-    /// The .NET type that is mapped onto this KAFE type.
-    /// </summary>
-    /// <remarks>
-    /// This is convenience property populated in APIs that have access to <see cref="KafeTypeRegistry"/>.
-    /// Consequently, the static parsing methods (<see cref="Parse"/>) will NOT set it.
-    /// </remarks>
-    public Type? DotnetType { get; init; } = DotnetType;
-
     public bool IsDefault => Mod == null && Category == null && Moniker == null && IsArray == false;
+
+    internal string RawValue => ToString();
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder(Mod.Length + 1 + Category.Length + 1 + Moniker.Length + 2);
+        sb.Append(Mod);
+        sb.Append(ModCategorySeparator);
+        sb.Append(Category);
+        sb.Append(CategoryMonikerSeparator);
+        sb.Append(Moniker);
+
+        if (IsArray)
+        {
+            sb.Append(ArraySuffix);
+        }
+
+        return sb.ToString();
+    }
 
     public KafeType GetElementType()
     {

@@ -392,8 +392,8 @@ public sealed class RequirementValidationTests
         Assert.NotEmpty(requirements);
         foreach (var requirement in requirements)
         {
-            var metadata = registry.RequireMetadata(registry.RequireType(requirement.GetType()));
-            var requirementMetadata = Assert.IsType<RequirementTypeMetadata>(metadata.Extension);
+            var requirementMetadata = registry.RequireMetadata<RequirementTypeMetadata>(
+                registry.RequireType(requirement.GetType()));
             Assert.False(
                 requirementMetadata.HandlerTypes.IsDefaultOrEmpty,
                 $"Requirement '{requirement.GetType().Name}' has no handlers.");

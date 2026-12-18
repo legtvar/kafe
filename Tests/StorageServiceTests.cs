@@ -86,13 +86,13 @@ public class StorageServiceTests
         public StorageService CreateService()
         {
             var registry = new KafeTypeRegistry();
-            registry.Register(new KafeTypeMetadata(
+            registry.Register(
                 MediaMod.Types.Shard.Media,
-                typeof(MediaInfo),
-                [],
-                MediaInfo.Title,
-                null,
-                null));
+                new ShardPayloadTypeMetadata
+                {
+                    DotnetType = typeof(MediaInfo),
+                    Title = MediaInfo.Title
+                });
             registry.Freeze();
             return new StorageService(Options.Create(options), registry);
         }

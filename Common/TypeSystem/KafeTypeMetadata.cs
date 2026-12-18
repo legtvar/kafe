@@ -4,12 +4,15 @@ using System.Text.Json.Serialization;
 
 namespace Kafe;
 
-public record KafeTypeMetadata(
-    KafeType KafeType,
-    Type DotnetType,
-    ImmutableHashSet<Type> DotnetTypeAliases,
-    LocalizedString? Title,
-    JsonConverter? Converter,
-    object? Extension
-// TODO: OpenAPI schema override
-);
+public record KafeTypeMetadata
+{
+    public Type DotnetType { get; init; } = null!;
+
+    public ImmutableHashSet<Type> DotnetTypeAliases { get; init; } = [];
+
+    public LocalizedString? Title { get; init; }
+
+    public JsonConverter? Converter { get; init; }
+
+    // TODO: OpenAPI schema override
+}

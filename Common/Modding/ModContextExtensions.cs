@@ -17,10 +17,11 @@ public static class ModContextExtensions
                 type: typeof(T),
                 category: IScalar.TypeCategory,
                 options: options,
-                extension: new ScalarTypeMetadata(
-                    DefaultRequirements: [..options.DefaultRequirements],
-                    DefaultRequirementTypes: [..options.DefaultRequirementTypes]
-                )
+                extension: new ScalarTypeMetadata
+                {
+                    DefaultRequirements = [..options.DefaultRequirements],
+                    DefaultRequirementTypes = [..options.DefaultRequirementTypes]
+                }
             );
         }
 
@@ -37,10 +38,11 @@ public static class ModContextExtensions
                 type: type,
                 category: IScalar.TypeCategory,
                 options: options,
-                extension: new ScalarTypeMetadata(
-                    DefaultRequirements: [..options.DefaultRequirements],
-                    DefaultRequirementTypes: [..options.DefaultRequirementTypes]
-                )
+                extension: new ScalarTypeMetadata
+                {
+                    DefaultRequirements = [..options.DefaultRequirements],
+                    DefaultRequirementTypes = [..options.DefaultRequirementTypes]
+                }
             );
         }
 
@@ -53,9 +55,10 @@ public static class ModContextExtensions
                 type: typeof(T),
                 category: IRequirement.TypeCategory,
                 options: options,
-                extension: new RequirementTypeMetadata(
-                    HandlerTypes: [..options.HandlerTypes]
-                )
+                extension: new RequirementTypeMetadata
+                {
+                    HandlerTypes = [..options.HandlerTypes]
+                }
             );
         }
 
@@ -67,9 +70,10 @@ public static class ModContextExtensions
                 type: type,
                 category: IRequirement.TypeCategory,
                 options: options,
-                extension: new RequirementTypeMetadata(
-                    HandlerTypes: [..options.HandlerTypes]
-                )
+                extension: new RequirementTypeMetadata
+                {
+                    HandlerTypes = [..options.HandlerTypes]
+                }
             );
         }
 
@@ -82,7 +86,8 @@ public static class ModContextExtensions
                 type: typeof(T),
                 category: IDiagnosticPayload.TypeCategory,
                 options: options,
-                extension: ApplyDiagnosticRegistrationOptions(DiagnosticDescriptor.FromPayloadType<T>(), options)
+                extension: CreateDiagnosticMetadata(
+                    ApplyDiagnosticRegistrationOptions(DiagnosticDescriptor.FromPayloadType<T>(), options))
             );
         }
 
@@ -94,7 +99,8 @@ public static class ModContextExtensions
                 type: type,
                 category: IDiagnosticPayload.TypeCategory,
                 options: options,
-                extension: ApplyDiagnosticRegistrationOptions(DiagnosticDescriptor.FromPayloadType(type), options)
+                extension: CreateDiagnosticMetadata(
+                    ApplyDiagnosticRegistrationOptions(DiagnosticDescriptor.FromPayloadType(type), options))
             );
         }
 
@@ -107,9 +113,10 @@ public static class ModContextExtensions
                 type: typeof(T),
                 category: IShardPayload.TypeCategory,
                 options: options,
-                extension: new ShardPayloadTypeMetadata(
-                    AnalyzerTypes: [..options.AnalyzerTypes]
-                )
+                extension: new ShardPayloadTypeMetadata
+                {
+                    AnalyzerTypes = [..options.AnalyzerTypes]
+                }
             );
         }
 
@@ -121,9 +128,10 @@ public static class ModContextExtensions
                 type: type,
                 category: IShardPayload.TypeCategory,
                 options: options,
-                extension: new ShardPayloadTypeMetadata(
-                    AnalyzerTypes: [..options.AnalyzerTypes]
-                )
+                extension: new ShardPayloadTypeMetadata
+                {
+                    AnalyzerTypes = [..options.AnalyzerTypes]
+                }
             );
         }
 
@@ -181,7 +189,7 @@ public static class ModContextExtensions
             Type type,
             string category,
             KafeTypeRegistrationOptions options,
-            object? extension
+            KafeTypeMetadata? extension
         )
         {
             var typeName = options.Moniker;
@@ -196,20 +204,28 @@ public static class ModContextExtensions
                 Moniker: typeName
             );
 
-            ctx.TypeRegistry.Register(
-                new KafeTypeMetadata(
-                    KafeType: kafeType,
-                    DotnetType: type,
-                    DotnetTypeAliases: options.Aliases is ImmutableHashSet<Type>.Builder builder
-                        ? builder.ToImmutable()
-                        : options.Aliases.ToImmutableHashSet(),
-                    Title: options.Title,
-                    Converter: options.Converter,
-                    Extension: extension
-                )
-            );
+            var metadata = (extension ?? new KafeTypeMetadata()) with
+            {
+                DotnetType = type,
+                DotnetTypeAliases = options.Aliases is ImmutableHashSet<Type>.Builder builder
+                    ? builder.ToImmutable()
+                    : options.Aliases.ToImmutableHashSet(),
+                Title = options.Title,
+                Converter = options.Converter
+            };
+            ctx.TypeRegistry.Register(kafeType, metadata);
             return kafeType;
         }
+    }
+
+    private static DiagnosticTypeMetadata CreateDiagnosticMetadata(DiagnosticDescriptor descriptor)
+    {
+        return new DiagnosticTypeMetadata
+        {
+            Description = descriptor.Description,
+            MessageFormat = descriptor.MessageFormat,
+            Severity = descriptor.Severity
+        };
     }
 
     private static DiagnosticDescriptor ApplyDiagnosticRegistrationOptions(

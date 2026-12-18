@@ -85,7 +85,9 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
         };
     }
 
-    public LocalizedString GetLocalizedString(IDiagnosticPayload payload)
+    public LocalizedString GetLocalizedString(
+        IDiagnosticPayload payload,
+        KafeTypeRegistry? typeRegistry = null)
     {
         if (payload.GetType() != PayloadType)
         {
@@ -95,14 +97,27 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
         var messageBuilder = ImmutableDictionary.CreateBuilder<string, string>();
         foreach (var language in MessageFormat.Keys)
         {
-            var localizedMessage = Smart.Format(MessageFormat[language], payload);
+            var localizedMessage = typeRegistry is null
+                ? Smart.Format(MessageFormat[language], payload)
+                : Smart.Format(
+                    CreateFormatProvider(
+                        typeRegistry,
+                        language == Const.InvariantCultureCode
+                            ? Const.InvariantCulture
+                            : CultureInfo.GetCultureInfo(language)),
+                    MessageFormat[language],
+                    payload);
             messageBuilder[language] = localizedMessage;
         }
 
         return messageBuilder.ToImmutable();
     }
 
-    public DiagnosticMessage GetMessage(KafeType kafeType, IDiagnosticPayload payload, CultureInfo? culture = null)
+    public DiagnosticMessage GetMessage(
+        KafeType kafeType,
+        IDiagnosticPayload payload,
+        CultureInfo? culture = null,
+        KafeTypeRegistry? typeRegistry = null)
     {
         culture ??= Const.InvariantCulture;
 
@@ -111,7 +126,9 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
             throw new ArgumentException($"Payload must be of type '{PayloadType}'.", nameof(payload));
         }
 
-        var message = Smart.Format(MessageFormat[culture], payload);
+        var message = typeRegistry is null
+            ? Smart.Format(MessageFormat[culture], payload)
+            : Smart.Format(CreateFormatProvider(typeRegistry, culture), MessageFormat[culture], payload);
         return new DiagnosticMessage
         {
             Severity = Severity,
@@ -122,4 +139,12 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
             Type = kafeType
         };
     }
+
+    private static AggregateFormatProvider CreateFormatProvider(
+        KafeTypeRegistry typeRegistry,
+        CultureInfo culture)
+    {
+        return new AggregateFormatProvider(culture, [new KafeTypeFormatter(typeRegistry)]);
+    }
+
 }

@@ -18,10 +18,7 @@ public class KafeTypeJsonConverter(KafeTypeRegistry typeRegistry) : JsonConverte
             throw new JsonException("Could not parse into a KafeType.");
         }
 
-        // NB: in case it is an array
-        var itemType = kafeType with { IsArray = false };
-
-        return !typeRegistry.Types.TryGetValue(itemType, out _)
+        return !typeRegistry.TryGetMetadata(kafeType, out _)
             ? throw new JsonException("This type is not registered.")
             : kafeType;
     }

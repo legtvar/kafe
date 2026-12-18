@@ -44,8 +44,12 @@ public class AggregateFormatProvider : IFormatProvider, ICustomFormatter
             }
         }
 
-        throw new InvalidOperationException("No custom formatters have been registered. "
-            + "This method should not have benn called and thus is a bug.");
+        if (arg is IFormattable formattable)
+        {
+            return formattable.ToString(format, Base);
+        }
+
+        return arg.ToString() ?? string.Empty;
     }
 
 }

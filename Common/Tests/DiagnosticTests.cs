@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using Kafe.Diagnostics;
@@ -79,6 +78,44 @@ public class DiagnosticTests
 
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(DiagnosticSeverity.Error, message.Severity);
+    }
+
+    [Fact]
+    public void Diagnostic_KafeTypeHumanReadableFormat_UsesRegisteredTitles()
+    {
+        var registry = new KafeTypeRegistry();
+        var kafeType = new KafeType("test", "scalar", "value");
+        registry.Register(
+            kafeType,
+            new ScalarTypeMetadata
+            {
+                DotnetType = typeof(string),
+                Title = LocalizedString.Create(
+                    (Const.InvariantCulture, "Test value"),
+                    (Const.CzechCulture, "Testovací hodnota"))
+            });
+        RegisterKafeTypeFormattingDiagnostic(registry);
+        var diagnostic = new Diagnostic(new KafeTypeFormattingDiagnostic(kafeType, typeof(string)));
+
+        var localized = diagnostic.ToLocalizedString(registry);
+        var czechMessage = diagnostic.ToDiagnosticMessage(registry, Const.CzechCulture);
+
+        Assert.Equal("Test value on System.String", localized.Invariant);
+        Assert.Equal("Testovací hodnota on System.String", localized[Const.CzechCulture]);
+        Assert.Equal("Testovací hodnota on System.String", czechMessage.Message);
+    }
+
+    [Fact]
+    public void Diagnostic_UnregisteredKafeTypeHumanReadableFormat_UsesFallback()
+    {
+        var registry = new KafeTypeRegistry();
+        RegisterKafeTypeFormattingDiagnostic(registry);
+        var kafeType = new KafeType("test", "scalar", "missing");
+        var diagnostic = new Diagnostic(new KafeTypeFormattingDiagnostic(kafeType, typeof(string)));
+
+        var message = diagnostic.ToDiagnosticMessage(registry);
+
+        Assert.Equal("object of type 'test:scalar/missing' on System.String", message.Message);
     }
 
     [Fact]
@@ -172,17 +209,49 @@ public class DiagnosticTests
         Assert.Equal("/Id", diagnostic.ParameterPath.ToJsonPointer());
     }
 
+    private static void RegisterKafeTypeFormattingDiagnostic(KafeTypeRegistry registry)
+    {
+        var descriptor = DiagnosticDescriptor.FromPayloadType<KafeTypeFormattingDiagnostic>();
+        registry.Register(
+            new KafeType("test", "diagnostic", "kafe-type-formatting"),
+            new DiagnosticTypeMetadata
+            {
+                DotnetType = typeof(KafeTypeFormattingDiagnostic),
+                Title = descriptor.Title,
+                Description = descriptor.Description,
+                MessageFormat = descriptor.MessageFormat,
+                Severity = descriptor.Severity
+            });
+    }
+
     private static KafeTypeRegistry CreateRegistry(DiagnosticDescriptor? descriptor = null)
     {
         var registry = new KafeTypeRegistry();
-        registry.Register(new KafeTypeMetadata(
+        var effectiveDescriptor = descriptor ?? DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>();
+        registry.Register(
             new KafeType("test", "diagnostic", "generic-error"),
-            typeof(GenericErrorDiagnostic),
-            ImmutableHashSet<Type>.Empty,
-            GenericErrorDiagnostic.Title,
-            null,
-            descriptor ?? DiagnosticDescriptor.FromPayloadType<GenericErrorDiagnostic>()));
+            new DiagnosticTypeMetadata
+            {
+                DotnetType = typeof(GenericErrorDiagnostic),
+                Title = effectiveDescriptor.Title,
+                Description = effectiveDescriptor.Description,
+                MessageFormat = effectiveDescriptor.MessageFormat,
+                Severity = effectiveDescriptor.Severity
+            });
         return registry;
+    }
+
+    private sealed record KafeTypeFormattingDiagnostic(
+        KafeType Value,
+        Type RuntimeType) : IDiagnosticPayload
+    {
+        public static string Moniker => "kafe-type-formatting";
+
+        public static LocalizedString Title { get; } = LocalizedString.CreateInvariant("KAFE type formatting");
+
+        public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
+            (Const.InvariantCulture, "{Value:h} on {RuntimeType:h}"),
+            (Const.CzechCulture, "{Value:h} on {RuntimeType:h}"));
     }
 
     private sealed record TestEntity(string Id);

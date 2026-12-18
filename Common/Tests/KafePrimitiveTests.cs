@@ -50,6 +50,34 @@ public class KafePrimitiveTests
     }
 
     [Fact]
+    public void KafeObjectSerialization_ParsedType_WritesRegisteredDotnetType()
+    {
+        var value = new KafeObject(
+            KafeType.Parse("test:scalar/value"),
+            new TestScalar("value"));
+
+        var json = JsonSerializer.Serialize(value, CreateJsonOptions());
+
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal(
+            typeof(TestScalar).FullName,
+            document.RootElement.GetProperty("DotnetType").GetString());
+    }
+
+    [Fact]
+    public void KafeObjectSerialization_DotnetTypeDisabled_OmitsPersistenceMetadata()
+    {
+        var value = new KafeObject(
+            KafeType.Parse("test:scalar/value"),
+            new TestScalar("value"));
+
+        var json = JsonSerializer.Serialize(value, CreateJsonOptions(includeDotnetType: false));
+
+        using var document = JsonDocument.Parse(json);
+        Assert.False(document.RootElement.TryGetProperty("DotnetType", out _));
+    }
+
+    [Fact]
     public void KafeObjectFactory_TypedArrayMerge_PreservesTypeAndElements()
     {
         var factory = new KafeObjectFactory(CreateRegistry());
@@ -69,30 +97,30 @@ public class KafePrimitiveTests
     private static KafeTypeRegistry CreateRegistry()
     {
         var registry = new KafeTypeRegistry();
-        registry.Register(new KafeTypeMetadata(
+        registry.Register(
             new KafeType("test", "shard", "payload"),
-            typeof(TestPayload),
-            [],
-            TestPayload.Title,
-            null,
-            new ShardPayloadTypeMetadata([])));
-        registry.Register(new KafeTypeMetadata(
+            new ShardPayloadTypeMetadata
+            {
+                DotnetType = typeof(TestPayload),
+                Title = TestPayload.Title
+            });
+        registry.Register(
             new KafeType("test", "scalar", "value"),
-            typeof(TestScalar),
-            [],
-            TestScalar.Title,
-            null,
-            new ScalarTypeMetadata([])));
+            new ScalarTypeMetadata
+            {
+                DotnetType = typeof(TestScalar),
+                Title = TestScalar.Title
+            });
         registry.Freeze();
         return registry;
     }
 
-    private static JsonSerializerOptions CreateJsonOptions()
+    private static JsonSerializerOptions CreateJsonOptions(bool includeDotnetType = true)
     {
         var registry = CreateRegistry();
         var options = new JsonSerializerOptions();
         options.Converters.Add(new KafeTypeJsonConverter(registry));
-        options.Converters.Add(new KafeObjectJsonConverterFactory(registry));
+        options.Converters.Add(new KafeObjectJsonConverterFactory(registry, includeDotnetType));
         return options;
     }
 

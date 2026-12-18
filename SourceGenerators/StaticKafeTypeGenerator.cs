@@ -153,8 +153,7 @@ public sealed class StaticKafeTypeGenerator : IIncrementalGenerator
                 sb.AppendLine($"            public static global::Kafe.KafeType {ToPascalCase(payload.Moniker)} {{ get; }} = new(");
                 sb.AppendLine($"                Mod: {mod.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.Moniker,");
                 sb.AppendLine($"                Category: \"{GetCategoryName(categoryGroup.Key)}\",");
-                sb.AppendLine($"                Moniker: {SymbolDisplay.FormatLiteral(payload.Moniker, true)},");
-                sb.AppendLine($"                DotnetType: typeof({payload.RegisteredType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}));");
+                sb.AppendLine($"                Moniker: {SymbolDisplay.FormatLiteral(payload.Moniker, true)});");
                 sb.AppendLine();
             }
             sb.AppendLine("        }");

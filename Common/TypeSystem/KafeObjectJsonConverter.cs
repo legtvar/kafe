@@ -4,8 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Kafe;
 
-public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry)
-    : JsonConverterFactory
+public class KafeObjectJsonConverterFactory(
+    KafeTypeRegistry typeRegistry,
+    bool includeDotnetType = true
+) : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert)
     {
@@ -14,7 +16,7 @@ public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry)
 
     public override JsonConverter? CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
-        var converter = new KafeObjectJsonConverter(typeRegistry);
+        var converter = new KafeObjectJsonConverter(typeRegistry, includeDotnetType);
 
         if (typeToConvert == typeof(KafeObject))
         {
@@ -30,8 +32,10 @@ public class KafeObjectJsonConverterFactory(KafeTypeRegistry typeRegistry)
     }
 }
 
-public class KafeObjectJsonConverter(KafeTypeRegistry typeRegistry)
-    : JsonConverter<KafeObject>
+public class KafeObjectJsonConverter(
+    KafeTypeRegistry typeRegistry,
+    bool includeDotnetType = true
+) : JsonConverter<KafeObject>
 {
     public override KafeObject Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
@@ -123,7 +127,10 @@ public class KafeObjectJsonConverter(KafeTypeRegistry typeRegistry)
         JsonSerializer.Serialize(writer, value.Type, options);
         writer.WritePropertyName(nameof(KafeObject.Value));
         JsonSerializer.Serialize(writer, value.Value, value.Value.GetType(), options);
-        writer.WriteString(nameof(KafeObject.DotnetType), value.DotnetType);
+        if (includeDotnetType)
+        {
+            writer.WriteString("DotnetType", typeRegistry.RequireMetadata(value.Type).DotnetType.FullName);
+        }
         writer.WriteEndObject();
     }
 }

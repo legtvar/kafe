@@ -118,7 +118,7 @@ public class RoleService(
 
         if (!hasChanged)
         {
-            return Err.Warn(old, new UnmodifiedDiagnostic(typeof(RoleInfo), old.Id));
+            return Err.Warn(old, new EntityUnmodifiedDiagnostic(typeof(RoleInfo), [old.Id]));
         }
 
         await db.SaveChangesAsync(token);

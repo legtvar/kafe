@@ -260,7 +260,7 @@ public class AccountService(
 
         if (!hasChanged)
         {
-            return Err.Warn<AccountInfo>(old, new UnmodifiedDiagnostic(typeof(AccountInfo), old.Id));
+            return Err.Warn<AccountInfo>(old, new EntityUnmodifiedDiagnostic(typeof(AccountInfo), [old.Id]));
         }
 
         await db.SaveChangesAsync(token);

@@ -76,7 +76,7 @@ public class OrganizationService(
                     + "This should never happen.");
         }
 
-        return Err.Warn(modified, new UnmodifiedDiagnostic(typeof(OrganizationInfo), modified.Id));
+        return Err.Warn(modified, new EntityUnmodifiedDiagnostic(typeof(OrganizationInfo), [modified.Id]));
     }
 
     /// <summary>

@@ -1,13 +1,16 @@
 using System;
+using System.Collections.Immutable;
 
 namespace Kafe.Data.Diagnostics;
 
 [StaticKafeType]
 public record EntityBusyDiagnostic(
     Type EntityType,
-    Hrib Id
+    ImmutableArray<Hrib> Ids
 ) : IDiagnosticPayload
 {
+    public string IdList => string.Join(", ", Ids);
+
     public static string Moniker => "entity-busy";
 
     public static DiagnosticSeverity Severity => DiagnosticSeverity.Error;
@@ -19,7 +22,8 @@ public record EntityBusyDiagnostic(
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture,
-            "Operation on {EntityType:h} '{Id}' could not be completed, because the entity is busy. Please try again."),
-        (Const.CzechCulture, "{EntityType:h} '{Id}' je aktuálně používán, tudíž operace nemohla být dokončena.")
+            "Operations on {EntityType:h} could not be completed for these IDs because the entities are busy: {IdList}. Please try again."),
+        (Const.CzechCulture,
+            "Operace na {EntityType:h} nemohly být dokončeny pro tato ID, protože jsou entity aktuálně používány: {IdList}.")
     );
 }

@@ -116,7 +116,7 @@ public class ShardService(
         var id = idErr.Value;
 
         var shardErr = (await Load(id, ct)).HandleExistingEntity(existingEntityHandling);
-        var isNew = shardErr is { HasError: true, Diagnostic.Payload: NotCreatedDiagnostic };
+        var isNew = shardErr is { HasError: true, Diagnostic.Payload: EntityNotCreatedDiagnostic };
         if (shardErr.HasError && !isNew)
         {
             return shardErr;
@@ -138,7 +138,7 @@ public class ShardService(
         if (linkDiagnostics.Count > 0)
         {
             return new Diagnostic(
-                new NotCreatedDiagnostic(typeof(ShardInfo), id),
+                new EntityNotCreatedDiagnostic(typeof(ShardInfo), [id]),
                 children: linkDiagnostics.ToImmutable()
             ).ForParameter<ShardInfo>(s => s.Links);
         }

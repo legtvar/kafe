@@ -238,7 +238,7 @@ public static class MartenExtensions
             }
             catch (Marten.Exceptions.StreamLockedException)
             {
-                return Err.Fail(new EntityBusyDiagnostic(typeof(T), entityId));
+                return Err.Fail(new EntityBusyDiagnostic(typeof(T), [entityId]));
             }
         }
     }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Immutable;
 using Kafe.Api;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
@@ -25,12 +24,12 @@ public class StaticTypeRegistrationTests
         Assert.Equal("mate:shard/blend", MateMod.Types.Shard.Blend.ToString());
         Assert.Equal("api:diagnostic/bad-request", ApiMod.Types.Diagnostic.BadRequest.ToString());
 
-        var videoMetadata = Assert.IsType<ShardPayloadTypeMetadata>(
-            registry.RequireMetadata(MediaMod.Types.Shard.Media).Extension);
+        var videoMetadata = registry.RequireMetadata<ShardPayloadTypeMetadata>(
+            MediaMod.Types.Shard.Media);
         Assert.Equal([typeof(MediaShardAnalyzer)], videoMetadata.AnalyzerTypes);
 
-        var authorMetadata = Assert.IsType<ScalarTypeMetadata>(
-            registry.RequireMetadata(CommonMod.Types.Scalar.AuthorRef).Extension);
+        var authorMetadata = registry.RequireMetadata<ScalarTypeMetadata>(
+            CommonMod.Types.Scalar.AuthorRef);
         Assert.Equal([typeof(AuthorReferenceNameOrIdRequirement)], authorMetadata.DefaultRequirementTypes);
         Assert.IsType<LocalizedStringJsonConverter>(
             registry.RequireMetadata(CommonMod.Types.Scalar.LocalizedString).Converter);
@@ -42,7 +41,9 @@ public class StaticTypeRegistrationTests
         var registry = CreateRegistry(new CommonMod());
 
         Assert.Equal("common:scalar/date-time", CommonMod.Types.Scalar.DateTime.ToString());
-        Assert.Equal(typeof(DateTimeOffset), CommonMod.Types.Scalar.DateTime.DotnetType);
+        Assert.Equal(
+            typeof(DateTimeOffset),
+            registry.RequireMetadata(CommonMod.Types.Scalar.DateTime).DotnetType);
         Assert.Equal(CommonMod.Types.Scalar.DateTime, registry.RequireType<DateTimeOffset>());
         Assert.Equal(CommonMod.Types.Scalar.String, registry.RequireType<string>());
         Assert.Equal(CommonMod.Types.Scalar.Number, registry.RequireType<decimal>());
@@ -101,15 +102,14 @@ public class StaticTypeRegistrationTests
     public void StaticTypes_DuplicateRegistration_Throws()
     {
         var registry = CreateRegistry(new MediaMod());
-        var duplicate = new KafeTypeMetadata(
-            MediaMod.Types.Shard.Media,
-            typeof(MediaInfo),
-            ImmutableHashSet<Type>.Empty,
-            MediaInfo.Title,
-            null,
-            null);
+        var duplicate = new ShardPayloadTypeMetadata
+        {
+            DotnetType = typeof(MediaInfo),
+            Title = MediaInfo.Title
+        };
 
-        var error = Assert.Throws<ArgumentException>(() => registry.Register(duplicate));
+        var error = Assert.Throws<ArgumentException>(
+            () => registry.Register(MediaMod.Types.Shard.Media, duplicate));
         Assert.Contains("already registered", error.Message);
     }
 

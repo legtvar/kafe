@@ -15,12 +15,12 @@ public class ReflectionTypeJsonConverter(KafeTypeRegistry typeRegistry) : JsonCo
     public override Type Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         var kafeType = JsonSerializer.Deserialize<KafeType>(ref reader, options);
-        if (!typeRegistry.Types.TryGetValue(kafeType, out var metadata))
+        if (!typeRegistry.TryGetDotnetType(kafeType, out var dotnetType))
         {
             throw new JsonException($"The specified KAFE object type '{kafeType}' is not registered.");
         }
 
-        return metadata.DotnetType;
+        return dotnetType;
     }
 
     public override void Write(Utf8JsonWriter writer, Type value, JsonSerializerOptions options)
@@ -31,7 +31,7 @@ public class ReflectionTypeJsonConverter(KafeTypeRegistry typeRegistry) : JsonCo
             return;
         }
 
-        if (!typeRegistry.DotnetTypeMap.TryGetValue(value, out var kafeType))
+        if (!typeRegistry.TryGetType(value, out var kafeType))
         {
             throw new JsonException($"The specified System.Type '{value.FullName}' is not registered.");
         }

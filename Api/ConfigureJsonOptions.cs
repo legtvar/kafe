@@ -24,13 +24,14 @@ public class ConfigureJsonOptions(
         o.JsonSerializerOptions.Converters.Add(new LocalizedStringJsonConverter());
         o.JsonSerializerOptions.Converters.Add(new HribJsonConverter());
         o.JsonSerializerOptions.Converters.Add(new KafeTypeJsonConverter(typeRegistry));
-        o.JsonSerializerOptions.Converters.Add(new KafeObjectJsonConverterFactory(typeRegistry));
+        o.JsonSerializerOptions.Converters.Add(new KafeObjectJsonConverterFactory(
+            typeRegistry,
+            includeDotnetType: false));
         o.JsonSerializerOptions.Converters.Add(new DiagnosticMessageJsonConverter(typeRegistry));
         o.JsonSerializerOptions.Converters.Add(new ReflectionTypeJsonConverter(typeRegistry));
 
         var typeInfoResolver = (o.JsonSerializerOptions.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
-            .WithAddedModifier(InitializeImmutableArrayProperties)
-            .WithAddedModifier(RemoveDotnetType);
+            .WithAddedModifier(InitializeImmutableArrayProperties);
         if (environment.IsProduction())
         {
             typeInfoResolver = typeInfoResolver.WithAddedModifier(RemoveErrorStackTraces);
@@ -127,14 +128,4 @@ public class ConfigureJsonOptions(
         type.Properties.Remove(stackTraceProp);
     }
 
-    private static void RemoveDotnetType(JsonTypeInfo type)
-    {
-        if (type.Type != typeof(KafeObject))
-        {
-            return;
-        }
-
-        var dotnetTypeProp = type.Properties.Single(p => p.Name == nameof(KafeObject.DotnetType));
-        type.Properties.Remove(dotnetTypeProp);
-    }
 }

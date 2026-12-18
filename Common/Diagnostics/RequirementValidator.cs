@@ -24,7 +24,7 @@ public class RequirementValidator(
 
         foreach (var (propertyName, target) in artifact.Properties)
         {
-            var scalarMetadata = typeRegistry.RequireMetadata(target.Type).RequireExtension<ScalarTypeMetadata>();
+            var scalarMetadata = typeRegistry.RequireMetadata<ScalarTypeMetadata>(target.Type);
             var propertyDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
             foreach (var requirement in scalarMetadata.DefaultRequirements)
             {
@@ -113,8 +113,7 @@ public class RequirementValidator(
     {
         var context = new RequirementContext<IRequirement>(requirement, target, serviceProvider, ct);
         var requirementType = typeRegistry.RequireType(requirement.GetType());
-        var requirementMetadata = typeRegistry.RequireMetadata(requirementType)
-            .RequireExtension<RequirementTypeMetadata>();
+        var requirementMetadata = typeRegistry.RequireMetadata<RequirementTypeMetadata>(requirementType);
         var handlers = requirementMetadata.HandlerTypes
             .Select(ht => (IRequirementHandler)ActivatorUtilities.CreateInstance(serviceProvider, ht))
             .ToImmutableArray();

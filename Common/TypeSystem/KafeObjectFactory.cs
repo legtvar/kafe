@@ -35,7 +35,7 @@ public class KafeObjectFactory(
             type = type.GenericTypeArguments.Single();
         }
 
-        if (!typeRegistry.DotnetTypeMap.TryGetValue(type, out var kafeType))
+        if (!typeRegistry.TryGetType(type, out var kafeType))
         {
             throw new ArgumentException($"CLR type '{type.FullName}' has no registered KafeType.", nameof(type));
         }

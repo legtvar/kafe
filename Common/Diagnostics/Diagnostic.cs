@@ -76,7 +76,7 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
     public LocalizedString ToLocalizedString(KafeTypeRegistry typeRegistry)
     {
         ThrowIfInvalid();
-        return typeRegistry.RequireDiagnosticDescriptor(Payload.GetType()).GetLocalizedString(Payload);
+        return typeRegistry.RequireDiagnosticDescriptor(Payload.GetType()).GetLocalizedString(Payload, typeRegistry);
     }
 
     public DiagnosticMessage ToDiagnosticMessage(
@@ -88,7 +88,7 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
         ThrowIfInvalid();
         var kafeType = typeRegistry.RequireType(Payload.GetType());
         var descriptor = typeRegistry.RequireDiagnosticDescriptor(kafeType);
-        return descriptor.GetMessage(kafeType, Payload, culture) with
+        return descriptor.GetMessage(kafeType, Payload, culture, typeRegistry) with
         {
             Severity = Severity,
             Parameter = ParameterPath?.ToJsonPointer(serializerOptions),

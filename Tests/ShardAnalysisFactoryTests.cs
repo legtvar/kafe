@@ -110,13 +110,14 @@ public sealed class ShardAnalysisFactoryTests
         ImmutableArray<Type> analyzerTypes)
     {
         var registry = new KafeTypeRegistry();
-        registry.Register(new KafeTypeMetadata(
-            KafeType: MediaMod.Types.Shard.Media,
-            DotnetType: typeof(MediaInfo),
-            DotnetTypeAliases: [],
-            Title: MediaInfo.Title,
-            Converter: null,
-            Extension: new ShardPayloadTypeMetadata(analyzerTypes)));
+        registry.Register(
+            MediaMod.Types.Shard.Media,
+            new ShardPayloadTypeMetadata
+            {
+                DotnetType = typeof(MediaInfo),
+                Title = MediaInfo.Title,
+                AnalyzerTypes = analyzerTypes
+            });
         return new ShardAnalysisFactory(registry, provider);
     }
 

@@ -22,21 +22,20 @@ public class ShardAnalysisFactory(
     )
     {
         var kafeType = typeRegistry.RequireType(shardType);
-        var typeMetadata = typeRegistry.RequireMetadata(kafeType);
-        var shardTypeMetadata = typeMetadata.RequireExtension<ShardPayloadTypeMetadata>();
+        var typeMetadata = typeRegistry.RequireMetadata<ShardPayloadTypeMetadata>(kafeType);
         var analysisContext = new ShardAnalyzerContext(
             ShardType: shardType,
             ShardUri: shardUri,
             MimeType: mimeType,
             FileName: fileName
         );
-        if (shardTypeMetadata.AnalyzerTypes.IsDefaultOrEmpty)
+        if (typeMetadata.AnalyzerTypes.IsDefaultOrEmpty)
         {
             return Err.Fail<ShardAnalysis>(new NoAnalysisAvailableDiagnostic(shardType, AnalyzerType: null));
         }
 
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
-        foreach (var analyzerType in shardTypeMetadata.AnalyzerTypes)
+        foreach (var analyzerType in typeMetadata.AnalyzerTypes)
         {
             var analyzer = serviceProvider.GetService(analyzerType)
                 ?? ActivatorUtilities.CreateInstance(serviceProvider, analyzerType);

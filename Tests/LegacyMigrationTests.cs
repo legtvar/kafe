@@ -233,8 +233,8 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.NotNull(generated);
         Assert.True(generated.Payload.IsValid);
         var generatedLink = Assert.Single(generated.Links);
-        var generatedFrom = Assert.IsType<GeneratedFromShardLink>(generatedLink.Payload.Value);
-        Assert.Equal(conversionId, generatedFrom.ConversionId?.ToString());
+        var generatedFrom = Assert.IsType<VideoConversionShardLink>(generatedLink.Payload.Value);
+        Assert.Equal(conversionId, generatedFrom.VideoConversionId?.ToString());
         Assert.Equal(shardId, generatedLink.DestinationId);
     }
 

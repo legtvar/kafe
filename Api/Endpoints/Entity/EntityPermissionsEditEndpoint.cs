@@ -72,6 +72,12 @@ public class EntityPermissionsEditEndpoint(
             return Unauthorized();
         }
 
+        var writeCheck = await entityService.CheckPermissionWriteAllowed(dto.Id, ct);
+        if (writeCheck.HasError)
+        {
+            return this.KafeErrResult(writeCheck);
+        }
+
         var accountPermissions = dto.AccountPermissions ?? ImmutableArray<EntityPermissionsAccountEditDto>.Empty;
         if (accountPermissions.Any(a => string.IsNullOrEmpty(a.Id?.ToString())
                 && string.IsNullOrEmpty(a.EmailAddress)
@@ -106,23 +112,31 @@ public class EntityPermissionsEditEndpoint(
         // set permissions for found accounts
         foreach (var account in accounts.Where(a => a.entity is { HasError: false }))
         {
-            await entityService.SetPermissions(
+            var setErr = await entityService.SetPermissions(
                 dto.Id,
                 TransferMaps.FromPermissionArray(account.dto.Permissions),
                 // NB: Must be non-null because they were all found.
                 account.entity.Value!.Id,
                 ct
             );
+            if (setErr.HasError)
+            {
+                return this.KafeErrResult(setErr);
+            }
         }
 
         if (dto.GlobalPermissions is not null)
         {
-            await entityService.SetPermissions(
+            var setErr = await entityService.SetPermissions(
                 entityId: dto.Id,
                 permissions: TransferMaps.FromPermissionArray(dto.GlobalPermissions),
                 accessingAccountId: Hrib.Empty, // sets global permissions
                 token: ct
             );
+            if (setErr.HasError)
+            {
+                return this.KafeErrResult(setErr);
+            }
         }
 
         // set invites for nonexistent accounts

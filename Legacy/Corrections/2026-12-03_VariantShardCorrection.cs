@@ -137,9 +137,9 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                         generatedShardId.ToString(),
                         document.Id,
                         new KafeObject(
-                            MediaMod.Types.ShardLink.GeneratedFrom,
-                            new GeneratedFromShardLink(
-                                ConversionId: conversionId
+                            MediaMod.Types.ShardLink.VideoConversion,
+                            new VideoConversionShardLink(
+                                VideoConversionId: conversionId
                             )
                         )
                     )

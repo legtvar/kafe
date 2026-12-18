@@ -4,6 +4,7 @@ using Kafe.Api.Services;
 using Kafe.Api.Transfer;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
+using Kafe.Data.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Kafe.Api.Authorization;
@@ -12,14 +13,11 @@ public record PermissionRequirement(
     Permission Permission
 ) : IAuthorizationRequirement;
 
-public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
+public class PermissionHandler(
+    UserProvider userProvider,
+    EntityService entityService
+) : AuthorizationHandler<PermissionRequirement>
 {
-    private readonly UserProvider userProvider;
-
-    public PermissionHandler(UserProvider userProvider)
-    {
-        this.userProvider = userProvider;
-    }
 
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
@@ -39,8 +37,7 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
         }
 
         if (context.Resource is IEntity entity
-            && (userProvider.HasExplicitPermission(entity.Id, requirement.Permission)
-                || await userProvider.HasPermission(entity, requirement.Permission)))
+            && await HasPermission(entity.Id, requirement.Permission))
         {
             context.Succeed(requirement);
             return;
@@ -49,12 +46,18 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
         if (context.Resource is Hrib || context.Resource is string)
         {
             var hrib = context.Resource is Hrib ? (Hrib)context.Resource : (Hrib)(string)context.Resource;
-            if (userProvider.HasExplicitPermission(hrib, requirement.Permission)
-                || await userProvider.HasPermission(hrib, requirement.Permission))
+            if (await HasPermission(hrib, requirement.Permission))
             {
                 context.Succeed(requirement);
                 return;
             }
         }
+    }
+
+    private async Task<bool> HasPermission(Hrib entityId, Permission permission)
+    {
+        var targetId = await entityService.GetPermissionTarget(entityId);
+        return userProvider.HasExplicitPermission(targetId, permission)
+            || await userProvider.HasPermission(targetId, permission);
     }
 }

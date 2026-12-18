@@ -138,6 +138,7 @@ public partial class DataMod : IMod
                 ao.BatchSize = 1;
                 ao.TeardownDataOnRebuild = true;
                 ao.DeleteViewTypeOnTeardown<EntityPermissionInfo>();
+                ao.DeleteViewTypeOnTeardown<EntityPermissionRedirectInfo>();
                 ao.DeleteViewTypeOnTeardown<RoleMembersInfo>();
             });
         mo.Projections.Add<ProjectDetailProjection>(ProjectionLifecycle.Async);

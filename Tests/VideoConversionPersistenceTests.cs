@@ -66,8 +66,8 @@ public sealed class VideoConversionPersistenceTests(ApiFixture fixture, ITestOut
         Assert.Equal("video/webm", generated.MimeType);
         var generatedFromLink = Assert.Single(generated.Links);
         Assert.Equal(sourceId.ToString(), generatedFromLink.DestinationId);
-        var generatedFrom = Assert.IsType<GeneratedFromShardLink>(generatedFromLink.Payload.Value);
-        Assert.Equal(conversionId, generatedFrom.ConversionId);
+        var generatedFrom = Assert.IsType<VideoConversionShardLink>(generatedFromLink.Payload.Value);
+        Assert.Equal(conversionId, generatedFrom.VideoConversionId);
 
         var publicationEvents = await verification.Events.QueryAllRawEvents()
             .Where(e => e.StreamKey == sourceId.ToString() || e.StreamKey == generated.Id)

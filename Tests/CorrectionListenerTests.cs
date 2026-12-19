@@ -50,7 +50,7 @@ public sealed class CorrectionListenerTests(ApiFixture fixture, ITestOutputHelpe
         Assert.Equal(2, listener.CommittedEvents.Length);
         Assert.All(listener.CommittedEvents, e => Assert.True(e.Sequence > 0));
         Assert.Equal(
-            ["artifact_created", "project_created"],
+            ["artifact_created", "project_created_v2"],
             listener.CommittedEvents.Select(e => e.EventTypeName).Order().ToArray()
         );
         Assert.Equal(

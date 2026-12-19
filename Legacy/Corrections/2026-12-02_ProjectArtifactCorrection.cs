@@ -32,7 +32,7 @@ namespace Kafe.Legacy.Corrections
         public async Task Apply(IDocumentSession db, CancellationToken ct = default)
         {
             logger.LogInformation("Aggregating legacy shards.");
-            var projects = await AggregateAll<LegacyProjectInfo, ProjectCreated>(db, ct);
+            var projects = await AggregateAll<LegacyProjectInfo, LegacyProjectCreated>(db, ct);
             if (projects.Count == 0)
             {
                 logger.LogInformation(
@@ -598,6 +598,7 @@ namespace Kafe.Legacy.Aggregates
                 ProjectGroupId = e.Data.ProjectGroupId,
                 OwnerId = e.Data.OwnerId,
                 CreationMethod = e.Data.CreationMethod,
+                Name = (e.Data as LegacyProjectCreated)?.Name,
                 CreatedAt = e.Timestamp
             };
         }

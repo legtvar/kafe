@@ -280,6 +280,45 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task SubtitlesCodecRequirement_UnsupportedCodec_ReportsDiagnostic()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var reference = AddShard(provider, shards, CreateShard(
+            new SubtitlesInfo(".vtt", "text/vtt", "en", "webvtt", null, false),
+            factory
+        ));
+
+        var diagnostics = await Validate(
+            provider,
+            new SubtitlesCodecRequirement(["subrip"], []),
+            reference);
+
+        var diagnostic = Assert.IsType<SubtitleCodecNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal("webvtt", diagnostic.Codec);
+        Assert.Equal(["subrip"], diagnostic.AllowedCodecs);
+        Assert.Equal(0, diagnostic.StreamIndex);
+    }
+
+    [Fact]
+    public async Task SubtitlesCodecRequirement_AllowedCodec_ReturnsNoDiagnostic()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var reference = AddShard(provider, shards, CreateShard(
+            new SubtitlesInfo(".srt", "application/x-subrip", "en", "subrip", null, false),
+            factory
+        ));
+
+        var diagnostics = await Validate(
+            provider,
+            new SubtitlesCodecRequirement(["subrip"], []),
+            reference);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
     public async Task ShardLinkRequirement_ValidSubtitleLink_ReturnsNoDiagnostic()
     {
         using var provider = CreateProvider(out var shards);

@@ -512,7 +512,7 @@ namespace Kafe.Legacy.Corrections
                                 max: 1,
                                 requirements: kof.WrapMany(
                                     new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Subtitles]),
-                                    new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles)
+                                    new SubtitlesCodecRequirement(["subrip", "ass"], [])
                                 )
                             ),
                             new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),
@@ -542,7 +542,7 @@ namespace Kafe.Legacy.Corrections
                                 max: 1,
                                 requirements: kof.WrapMany(
                                     new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Subtitles]),
-                                    new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles)
+                                    new SubtitlesCodecRequirement(["subrip", "ass"], [])
                                 )
                             ),
                             new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),

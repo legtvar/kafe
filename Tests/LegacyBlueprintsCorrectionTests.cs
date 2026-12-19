@@ -138,6 +138,24 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     }
 
     [Theory]
+    [InlineData(2023, LegacyBlueprintsCorrection.FilmProp)]
+    [InlineData(2023, LegacyBlueprintsCorrection.VideoAnnotationProp)]
+    [InlineData(2027, LegacyBlueprintsCorrection.FilmProp)]
+    public void LegacyBlueprintsCorrection_SubtitleLinks_UseSubtitlesCodecRequirement(
+        int year,
+        string propertyName)
+    {
+        var link = Assert.IsType<ShardLinkRequirement>(Assert.Single(
+            GetFestivalBlueprint(year).Properties[propertyName].Requirements,
+            r => r.Value is ShardLinkRequirement).Value);
+
+        Assert.IsType<SubtitlesCodecRequirement>(Assert.Single(
+            link.Requirements,
+            r => r.Value is SubtitlesCodecRequirement).Value);
+        Assert.DoesNotContain(link.Requirements, r => r.Value is MediaStreamCodecRequirement);
+    }
+
+    [Theory]
     [InlineData(2026)]
     [InlineData(2027)]
     public void LegacyBlueprintsCorrection_ModernCrewProperties_RequireRoles(int year)

@@ -117,7 +117,9 @@ public class ArtifactService(
                     $"""
                      EXISTS(
                         SELECT a.* FROM {db.DocumentStore.Options.Schema.For<ProjectInfo>(true)} AS a
-                        WHERE a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                        WHERE a.id = d.id
+                            AND a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                     )
                      """,
                     id.ToString()
                 )
@@ -149,6 +151,7 @@ public class ArtifactService(
                         SELECT a.* FROM {db.DocumentStore.Options.Schema.For<ProjectInfo>(true)} AS a
                         WHERE a.data ->> '{nameof(ProjectInfo.ProjectGroupId)}' = d.id
                             AND a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                     )
                      """,
                     id.ToString()
                 )

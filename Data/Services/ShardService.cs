@@ -338,6 +338,7 @@ public class ShardService(
                         SELECT a.* FROM {db.DocumentStore.Options.Schema.For<ProjectInfo>(true)} AS a
                         WHERE a.data ->> '{nameof(ProjectInfo.ProjectGroupId)}' = d.id
                             AND a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                     )
                      """,
                     id.ToString()
                 )

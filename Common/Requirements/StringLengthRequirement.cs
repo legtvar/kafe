@@ -47,7 +47,7 @@ public sealed class StringLengthRequirementHandler : RequirementHandlerBase<Stri
         }
 
         if (context.Requirement.Max is not null
-            && value.MaxLength < context.Requirement.Max.Value)
+            && value.MaxLength > context.Requirement.Max.Value)
         {
             context.Report(new StringTooLongDiagnostic(value, context.Requirement.Max.Value));
         }

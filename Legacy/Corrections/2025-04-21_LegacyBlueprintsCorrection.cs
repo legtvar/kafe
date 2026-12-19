@@ -246,7 +246,7 @@ namespace Kafe.Legacy.Corrections
                                 new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
                                 new StringLengthRequirement(1, 42),
-                                new LocalizedStringCultureRequirement(Const.InvariantCultureCode)
+                                new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
                             )
                         ]
                     ),
@@ -312,7 +312,8 @@ namespace Kafe.Legacy.Corrections
                         [
                             .. kof.WrapMany(
                                 new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
                             )
                         ]
                     ),
@@ -325,7 +326,8 @@ namespace Kafe.Legacy.Corrections
                         [
                             .. kof.WrapMany(
                                 new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                                new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
                             )
                         ]
                     ),
@@ -426,7 +428,8 @@ namespace Kafe.Legacy.Corrections
                             .. kof.WrapMany(
                                 new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(1, 42)
+                                new StringLengthRequirement(1, 42),
+                                new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], [])
                             )
                         ]
                     ),
@@ -440,7 +443,8 @@ namespace Kafe.Legacy.Corrections
                             .. kof.WrapMany(
                                 new RequiredRequirement(),
                                 new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(50, 200)
+                                new StringLengthRequirement(50, 200),
+                                new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], [])
                             )
                         ]
                     ),

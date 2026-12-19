@@ -39,6 +39,93 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task RequiredLanguagesRequirement_MissingAlternativeGroups_ReportsEachUnsatisfiedGroup()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "English only"
+        }));
+        var requirement = new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], []);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        var diagnostic = Assert.IsType<MissingRequiredLanguagesDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(["cs", "sk"], diagnostic.Languages);
+    }
+
+    [Fact]
+    public async Task RequiredLanguagesRequirement_AlternativeSatisfiedBySlovak_ReturnsNoDiagnostic()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "English",
+            ["sk"] = "Slovak"
+        }));
+        var requirement = new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], []);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task RequiredLanguagesRequirement_MissingBothGroups_ReportsBothGroups()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["de"] = "German"
+        }));
+        var requirement = new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], []);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.Equal(2, diagnostics.Length);
+        Assert.Equal(
+            ["en", "cs|sk"],
+            diagnostics.Select(d => string.Join("|", Assert.IsType<MissingRequiredLanguagesDiagnostic>(d.Payload).Languages)));
+    }
+
+    [Fact]
+    public async Task RequiredLanguagesRequirement_WhitespaceTranslation_DoesNotSatisfyInclude()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "   "
+        }));
+        var requirement = new RequiredLanguagesRequirement([["en"]], []);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.IsType<MissingRequiredLanguagesDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task RequiredLanguagesRequirement_BannedLanguagePresent_ReportsNotAllowed()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "English",
+            ["de"] = "German"
+        }));
+        var requirement = new RequiredLanguagesRequirement([["en"]], ["de"]);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        var diagnostic = Assert.IsType<LanguageNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal("de", diagnostic.Language);
+    }
+
+    [Fact]
     public async Task EachItemRequirement_ArrayWithInvalidElement_ValidatesEveryElement()
     {
         using var provider = CreateProvider(out var shards);

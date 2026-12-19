@@ -195,10 +195,11 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             Host.Server.Services.GetRequiredService<KafeObjectFactory>());
 
         var nameRequirements = blueprint.Properties[LegacyBlueprintsCorrection.NameProp].Requirements;
-        Assert.Contains(nameRequirements, r => r.Value is LocalizedStringCultureRequirement
-        {
-            RequiredCulture: Kafe.Const.InvariantCultureCode
-        });
+        var requiredLanguages = Assert.IsType<RequiredLanguagesRequirement>(Assert.Single(
+            nameRequirements,
+            r => r.Value is RequiredLanguagesRequirement).Value);
+        Assert.Equal([Kafe.Const.InvariantCultureCode], Assert.Single(requiredLanguages.Include));
+        Assert.Empty(requiredLanguages.Exclude);
         Assert.Contains(nameRequirements, r => r.Value is StringLengthRequirement { Min: 1, Max: 42 });
         Assert.Contains(
             blueprint.Properties[LegacyBlueprintsCorrection.DescriptionProp].Requirements,
@@ -215,6 +216,41 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         Assert.Contains(
             blueprint.Properties[LegacyBlueprintsCorrection.TexturesProp].Requirements,
             r => r.Value is ArrayLengthRequirement { Min: 0 });
+    }
+
+    [Fact]
+    public void LegacyBlueprintsCorrection_LegacyMetadataProperties_RequireEnglishAndCzechOrSlovak()
+    {
+        var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
+        var blueprints = new[]
+        {
+            LegacyBlueprintsCorrection.GetWmaBlueprint(factory),
+            GetFestivalBlueprint(2023),
+            GetFestivalBlueprint(2024),
+            GetFestivalBlueprint(2025),
+            GetFestivalBlueprint(2026),
+            GetFestivalBlueprint(2027)
+        };
+
+        foreach (var blueprint in blueprints)
+        {
+            foreach (var propertyName in new[]
+            {
+                LegacyBlueprintsCorrection.NameProp,
+                LegacyBlueprintsCorrection.DescriptionProp
+            })
+            {
+                var requirement = Assert.IsType<RequiredLanguagesRequirement>(Assert.Single(
+                    blueprint.Properties[propertyName].Requirements,
+                    r => r.Value is RequiredLanguagesRequirement).Value);
+                Assert.Equal(["en"], requirement.Include[0]);
+                Assert.Equal(["cs", "sk"], requirement.Include[1]);
+                Assert.Empty(requirement.Exclude);
+            }
+            Assert.DoesNotContain(
+                blueprint.Properties[LegacyBlueprintsCorrection.GenreProp].Requirements,
+                r => r.Value is RequiredLanguagesRequirement);
+        }
     }
 
     [Fact]

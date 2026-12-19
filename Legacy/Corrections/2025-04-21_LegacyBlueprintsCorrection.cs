@@ -387,7 +387,7 @@ namespace Kafe.Legacy.Corrections
                         [
                             .. kof.WrapMany(
                                 new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
-                                new AllRequirement(
+                                new EachItemRequirement(
                                     Requirements:
                                     [
                                         .. kof.WrapMany(
@@ -565,7 +565,7 @@ namespace Kafe.Legacy.Corrections
                             new RequiredRequirement(),
                             new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
                             new ArrayLengthRequirement(Min: 1, Max: 5),
-                            new AllRequirement(
+                            new EachItemRequirement(
                                 Requirements: kof.WrapMany(
                                     new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Image]),
                                     new ShardMimeTypeRequirement(["image/jpeg", "image/png"]),
@@ -658,7 +658,7 @@ namespace Kafe.Legacy.Corrections
                         {
                             Requirements = prev.Properties[CrewProp].Requirements.AddRange(
                                 kof.WrapMany(
-                                    new AllRequirement(kof.WrapMany(new AuthorHasRoleRequirement())),
+                                    new EachItemRequirement(kof.WrapMany(new AuthorHasRoleRequirement())),
                                     new RequiredAuthorRolesRequirement(
                                         ["director", "story", "screenwriter", "producer"]
                                     )
@@ -712,7 +712,7 @@ namespace Kafe.Legacy.Corrections
                             requirements: kof.WrapMany(
                                 new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
                                 new ArrayLengthRequirement(Min: 0, Max: 5),
-                                new AllRequirement(
+                                new EachItemRequirement(
                                     kof.WrapMany(
                                         new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Image]),
                                         new ShardMimeTypeRequirement(["image/jpeg", "image/png"]),
@@ -797,7 +797,7 @@ namespace Kafe.Legacy.Corrections
                                     Min: 0,
                                     Max: 50
                                 ),
-                                new AllRequirement(
+                                new EachItemRequirement(
                                     Requirements:
                                     [
                                         .. kof.WrapMany(
@@ -890,7 +890,7 @@ namespace Kafe.Legacy.Corrections
             var requirements = kof.WrapMany(
                 new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
                 new ArrayLengthRequirement(minimumCount, null),
-                new AllRequirement(kof.WrapMany(new ShardPayloadTypeRequirement([payloadType])))
+                new EachItemRequirement(kof.WrapMany(new ShardPayloadTypeRequirement([payloadType])))
             );
             if (minimumCount > 0)
             {

@@ -39,14 +39,14 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
-    public async Task AllRequirement_ArrayWithInvalidElement_ValidatesEveryElement()
+    public async Task EachItemRequirement_ArrayWithInvalidElement_ValidatesEveryElement()
     {
         using var provider = CreateProvider(out var shards);
         var factory = provider.GetRequiredService<KafeObjectFactory>();
         var videoRef = AddShard(provider, shards, CreateShard(MediaInfo(20_000_000), factory));
         var imageRef = AddShard(provider, shards, CreateShard(ImageInfo(1920, 1080), factory));
         var target = factory.Wrap(ImmutableArray.Create(videoRef, imageRef));
-        var requirement = new AllRequirement([
+        var requirement = new EachItemRequirement([
             factory.Wrap(new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]))
         ]);
 
@@ -81,7 +81,7 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
-    public async Task AllRequirement_MultipleAuthorsWithoutRoles_ReportsEveryAuthor()
+    public async Task EachItemRequirement_MultipleAuthorsWithoutRoles_ReportsEveryAuthor()
     {
         using var provider = CreateProvider(out _);
         var factory = provider.GetRequiredService<KafeObjectFactory>();
@@ -89,7 +89,7 @@ public sealed class RequirementValidationTests
             new AuthorReference(null, "First", []),
             new AuthorReference(null, "Second", ["director"]),
             new AuthorReference(null, "Third", [])));
-        var requirement = new AllRequirement([factory.Wrap(new AuthorHasRoleRequirement())]);
+        var requirement = new EachItemRequirement([factory.Wrap(new AuthorHasRoleRequirement())]);
 
         var diagnostics = await Validate(provider, requirement, target);
 
@@ -564,9 +564,9 @@ public sealed class RequirementValidationTests
     private static IEnumerable<IRequirement> Flatten(IRequirement requirement)
     {
         yield return requirement;
-        if (requirement is AllRequirement all)
+        if (requirement is EachItemRequirement eachItem)
         {
-            foreach (var nested in all.Requirements.SelectMany(r => Flatten((IRequirement)r.Value)))
+            foreach (var nested in eachItem.Requirements.SelectMany(r => Flatten((IRequirement)r.Value)))
             {
                 yield return nested;
             }

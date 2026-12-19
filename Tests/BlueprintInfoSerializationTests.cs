@@ -41,7 +41,7 @@ public sealed class LegacyBlueprintSerializationTests(ApiFixture fixture, ITestO
     : ApiTestBase(fixture, testOutput)
 {
     [Fact]
-    public void FestivalBlueprint_MartenJsonRoundTrip_PreservesAllRequirements()
+    public void FestivalBlueprint_MartenJsonRoundTrip_PreservesEachItemRequirements()
     {
         var registry = Host.Server.Services.GetRequiredService<KafeTypeRegistry>();
         var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();

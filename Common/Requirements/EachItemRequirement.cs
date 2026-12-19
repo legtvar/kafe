@@ -6,17 +6,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafe.Requirements;
 
-[StaticKafeType, RequirementHandler(typeof(AllRequirementHandler))]
-public record AllRequirement(
+[StaticKafeType, RequirementHandler(typeof(EachItemRequirementHandler))]
+public record EachItemRequirement(
     ImmutableArray<KafeObject> Requirements
 ) : IRequirement
 {
-    public static string Moniker => "all";
+    public static string Moniker => "every-item";
 }
 
-public sealed class AllRequirementHandler : RequirementHandlerBase<AllRequirement>
+public sealed class EachItemRequirementHandler : RequirementHandlerBase<EachItemRequirement>
 {
-    public override async ValueTask Handle(IRequirementContext<AllRequirement> context)
+    public override async ValueTask Handle(IRequirementContext<EachItemRequirement> context)
     {
         if (!context.RawTarget.Type.IsArray || context.Target is not IEnumerable targets)
         {

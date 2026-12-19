@@ -146,10 +146,10 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             .Properties[LegacyBlueprintsCorrection.CrewProp]
             .Requirements;
 
-        var all = Assert.IsType<AllRequirement>(Assert.Single(
+        var eachItem = Assert.IsType<EachItemRequirement>(Assert.Single(
             requirements,
-            r => r.Value is AllRequirement).Value);
-        Assert.Contains(all.Requirements, r => r.Value is AuthorHasRoleRequirement);
+            r => r.Value is EachItemRequirement).Value);
+        Assert.Contains(eachItem.Requirements, r => r.Value is AuthorHasRoleRequirement);
         var requiredRoles = Assert.IsType<RequiredAuthorRolesRequirement>(Assert.Single(
             requirements,
             r => r.Value is RequiredAuthorRolesRequirement).Value);
@@ -166,7 +166,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             .Properties[LegacyBlueprintsCorrection.CrewProp]
             .Requirements;
 
-        Assert.DoesNotContain(requirements, r => r.Value is AllRequirement);
+        Assert.DoesNotContain(requirements, r => r.Value is EachItemRequirement);
         Assert.DoesNotContain(requirements, r => r.Value is RequiredAuthorRolesRequirement);
     }
 

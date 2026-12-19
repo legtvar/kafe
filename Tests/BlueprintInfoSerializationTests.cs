@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Legacy.Corrections;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,8 @@ public sealed class BlueprintInfoSerializationTests
     {
         var expected = new BlueprintInfo(
             Id: LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString(),
+            CreationMethod: CreationMethod.Unknown,
+            OrganizationId: null,
             Name: LocalizedString.Create(
                 (global::Kafe.Const.InvariantCulture, "Film Festival Registration"),
                 (global::Kafe.Const.CzechCulture, "Přihláška na filmový festival")),

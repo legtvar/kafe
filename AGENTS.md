@@ -12,6 +12,10 @@
 - When the user asks a question, answer it first before making edits or running implementation commands.
 - When responding to user feedback or an analysis, explicitly say whether you agree or disagree before saying what you changed.
 
+## Git
+
+- If running in a git worktree with broken paths, use the `GIT_DIR` and `GIT_WORK_TREE` environment variables to fix the environment. Do not change the configuration itself since the error may just be a consequence of running in a sandbox.
+
 ## Code Quality
 
 ### General

@@ -202,6 +202,8 @@ namespace Kafe.Legacy.Corrections
         {
             return new BlueprintInfo(
                 Id: MateBlueprintId.ToString(),
+                CreationMethod: CreationMethod.Manual,
+                OrganizationId: null,
                 Name: LocalizedString.Create(
                     (Const.InvariantCulture, "MATE Project (legacy)"),
                     (Const.CzechCulture, "Projekt MATE (legacy)")
@@ -272,6 +274,8 @@ namespace Kafe.Legacy.Corrections
         {
             return new BlueprintInfo(
                 Id: WmaBlueprintId.ToString(),
+                CreationMethod: CreationMethod.Manual,
+                OrganizationId: null,
                 Name: LocalizedString.CreateInvariant("WMA Project (legacy)"),
                 Description: null,
                 AllowAdditionalProperties: false,
@@ -380,6 +384,8 @@ namespace Kafe.Legacy.Corrections
         {
             return new BlueprintInfo(
                 Id: FfffimuBlueprint23Id.ToString(),
+                CreationMethod: CreationMethod.Manual,
+                OrganizationId: null,
                 Name: LocalizedString.Create(
                     (Const.InvariantCulture, "FFFI MU 2023 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2023 (legacy)")

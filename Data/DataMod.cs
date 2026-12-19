@@ -125,6 +125,7 @@ public partial class DataMod : IMod
         mo.Projections.Add<AccountInfoProjection>(ProjectionLifecycle.Inline);
         mo.Projections.Add<OrganizationInfoProjection>(ProjectionLifecycle.Inline);
         mo.Projections.Add<RoleInfoProjection>(ProjectionLifecycle.Inline);
+        mo.Projections.Add<BlueprintInfoProjection>(ProjectionLifecycle.Inline);
         mo.Projections.Add(
             ActivatorUtilities.CreateInstance<ArtifactInfoProjection>(services),
             ProjectionLifecycle.Inline

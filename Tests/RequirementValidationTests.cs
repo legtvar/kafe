@@ -227,6 +227,8 @@ public sealed class RequirementValidationTests
         var factory = provider.GetRequiredService<KafeObjectFactory>();
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
+            CreationMethod: CreationMethod.Unknown,
+            OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Optional shard array"),
             Description: null,
             AllowAdditionalProperties: false,
@@ -252,6 +254,8 @@ public sealed class RequirementValidationTests
         var factory = provider.GetRequiredService<KafeObjectFactory>();
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
+            CreationMethod: CreationMethod.Unknown,
+            OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Required shard array"),
             Description: null,
             AllowAdditionalProperties: false,
@@ -287,6 +291,8 @@ public sealed class RequirementValidationTests
         };
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
+            CreationMethod: CreationMethod.Unknown,
+            OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Multiple violations"),
             Description: null,
             AllowAdditionalProperties: false,
@@ -332,6 +338,8 @@ public sealed class RequirementValidationTests
         var artifact = ArtifactInfo.Create();
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
+            CreationMethod: CreationMethod.Unknown,
+            OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Empty blueprint"),
             Description: null,
             Properties: ImmutableDictionary<string, BlueprintProperty>.Empty,

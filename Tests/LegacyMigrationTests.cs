@@ -36,7 +36,9 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         const string shardId = "migvid00001";
         const string projectName = "Legacy film";
         const string artifactName = "Director's cut";
-        await SeedProject(projectId);
+        await SeedProject(
+            projectId,
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu27Blueprint);
         await using (var session = Store.IdentitySession())
         {
             session.Events.KafeAppend(
@@ -73,8 +75,8 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.True(artifact.GetProperty<bool>(
             LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp));
         Assert.Equal(projectName, artifact.Name.Invariant);
-        var filmRefs = Assert.IsType<ImmutableArray<ShardReference>>(artifact.Properties["Film"].Value);
-        var reference = Assert.Single(filmRefs);
+        var reference = Assert.IsType<ShardReference>(artifact.Properties["Film"].Value);
+        Assert.False(artifact.Properties["Film"].Type.IsArray);
         Assert.Equal(shardId, reference.ShardId.ToString());
 
         var shard = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
@@ -84,6 +86,85 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.Equal($"{artifactName}.avi", shard.FileName);
         Assert.NotEqual(default, shard.CreatedAt);
         Assert.True(shard.Payload.IsValid);
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_SingleVideoAnnotationReference_UsesScalarShardReference()
+    {
+        const string projectId = "migprjanot0";
+        const string artifactId = "oldartanot0";
+        const string shardId = "migvidanot0";
+        await SeedProject(
+            projectId,
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu23Blueprint);
+        await SeedArtifact(
+            projectId,
+            artifactId,
+            LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot);
+        await SeedVideoShard(shardId, artifactId, includeVariant: false);
+
+        await ApplyProjectArtifactCorrection();
+
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(
+            artifactId,
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(artifact);
+        var property = artifact.Properties[LegacyBlueprintsCorrection.VideoAnnotationProp];
+        Assert.False(property.Type.IsArray);
+        var reference = Assert.IsType<ShardReference>(property.Value);
+        Assert.Equal(shardId, reference.ShardId.ToString());
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_MultipleFilmShards_PreservesArrayForValidation()
+    {
+        const string projectId = "migprjmult0";
+        const string artifactId = "oldartmult0";
+        const string firstShardId = "migvidmult0";
+        const string secondShardId = "migvidmult1";
+        await SeedProject(
+            projectId,
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu27Blueprint);
+        await SeedArtifact(projectId, artifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedVideoShard(firstShardId, artifactId, includeVariant: false);
+        await SeedVideoShard(secondShardId, artifactId, includeVariant: false);
+
+        await ApplyProjectArtifactCorrection();
+
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(
+            artifactId,
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(artifact);
+        var property = artifact.Properties[LegacyBlueprintsCorrection.FilmProp];
+        Assert.True(property.Type.IsArray);
+        var references = Assert.IsType<ImmutableArray<ShardReference>>(property.Value);
+        Assert.Equal(
+            [firstShardId, secondShardId],
+            references.Select(r => r.ShardId.ToString()));
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_WmaFilmReference_WritesSingletonVideosArray()
+    {
+        const string projectId = "migprjwma00";
+        const string artifactId = "oldartwma00";
+        const string shardId = "migvidwma00";
+        await SeedProject(projectId, blueprintFactory: LegacyBlueprintsCorrection.GetWmaBlueprint);
+        await SeedArtifact(projectId, artifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedVideoShard(shardId, artifactId, includeVariant: false);
+
+        await ApplyProjectArtifactCorrection();
+
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(
+            artifactId,
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(artifact);
+        Assert.DoesNotContain(LegacyBlueprintsCorrection.FilmProp, artifact.Properties.Keys);
+        var property = artifact.Properties[LegacyBlueprintsCorrection.VideosProp];
+        Assert.True(property.Type.IsArray);
+        var references = Assert.IsType<ImmutableArray<ShardReference>>(property.Value);
+        var reference = Assert.Single(references);
+        Assert.Equal(shardId, reference.ShardId.ToString());
     }
 
     [Fact]
@@ -337,7 +418,11 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task SeedProject(string id, LocalizedString? legacyName = null)
+    private async Task SeedProject(
+        string id,
+        LocalizedString? legacyName = null,
+        Func<KafeObjectFactory, BlueprintInfo>? blueprintFactory = null
+    )
     {
         await using var session = Store.IdentitySession();
         session.Events.KafeStartStream<ProjectInfo>(id, new LegacyProjectCreated(
@@ -348,6 +433,22 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             ArtifactId: null,
             Name: legacyName
         ));
+        if (blueprintFactory is not null)
+        {
+            var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
+            var blueprint = blueprintFactory(factory);
+            session.Events.KafeStartStream<BlueprintInfo>(
+                Hrib.Parse(blueprint.Id),
+                new BlueprintCreated(
+                    blueprint.Id,
+                    blueprint.CreationMethod,
+                    blueprint.OrganizationId,
+                    blueprint.Name),
+                new BlueprintPropertiesSet(blueprint.Id, blueprint.Properties));
+            session.Events.KafeAppend(
+                TestSeedData.Group1Hrib,
+                new ProjectGroupInfoChanged(TestSeedData.Group1Hrib, BlueprintId: blueprint.Id));
+        }
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 

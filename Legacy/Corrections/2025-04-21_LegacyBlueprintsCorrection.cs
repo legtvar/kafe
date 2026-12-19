@@ -503,6 +503,7 @@ namespace Kafe.Legacy.Corrections
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
                             new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
                             new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
                             new ShardFileLengthRequirement(Min: null, Max: 2L << 30), // 2GiB
@@ -524,6 +525,7 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Videoanotace")
                         ),
                         requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
                             new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
                             new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
                             new ShardFileLengthRequirement(Min: null, Max: 512L << 20), // 512 MiB

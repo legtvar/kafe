@@ -16,6 +16,7 @@ using Kafe.Legacy.Aggregates;
 using Kafe.Legacy.Events;
 using Kafe.Legacy.Upcasts;
 using Kafe.Media;
+using Kafe.Requirements;
 using Marten;
 using Marten.Events;
 using Marten.Events.Aggregation;
@@ -49,8 +50,15 @@ namespace Kafe.Legacy.Corrections
             var linkedSubtitleCount = 0;
             var archivedArtifactsCount = 0;
             var projectArtifactAssignments = new List<(LegacyProjectInfo Project, Hrib ArtifactId)>();
+            var projectGroups = (await db.Query<ProjectGroupInfo>().ToListAsync(ct))
+                .ToImmutableDictionary(g => g.Id);
+            var blueprints = (await db.Query<BlueprintInfo>().ToListAsync(ct))
+                .ToImmutableDictionary(b => b.Id);
             foreach (var project in projects.Values)
             {
+                var blueprint = projectGroups.GetValueOrDefault(project.ProjectGroupId)?.BlueprintId is string blueprintId
+                    ? blueprints.GetValueOrDefault(blueprintId)
+                    : null;
                 var artifactId = GetMainArtifactId(project, shardsByArtifactId);
                 var creationTimestamp = project.CreatedAt;
                 var properties = new Dictionary<string, KafeObject>();
@@ -61,7 +69,7 @@ namespace Kafe.Legacy.Corrections
                         .Select(s => (artifact: a, shard: s)))
                     .ToArray();
 
-                AddShardReferences(properties, projectShards);
+                AddShardReferences(properties, projectShards, blueprint);
                 linkedSubtitleCount += MigrateSubtitleLinks(db, projectShards);
                 RenameShardsFromArtifacts(db, projectShards, artifacts);
 
@@ -245,7 +253,8 @@ namespace Kafe.Legacy.Corrections
 
         private static void AddShardReferences(
             IDictionary<string, KafeObject> properties,
-            IEnumerable<(LegacyProjectInfo.ProjectArtifactInfo artifact, LegacyShardInfoBase shard)> projectShards
+            IEnumerable<(LegacyProjectInfo.ProjectArtifactInfo artifact, LegacyShardInfoBase shard)> projectShards,
+            BlueprintInfo? blueprint
         )
         {
             void AddReferences(
@@ -260,17 +269,39 @@ namespace Kafe.Legacy.Corrections
                     .ThenBy(s => s.Id, StringComparer.Ordinal)
                     .Select(s => new ShardReference(s.Id))
                     .ToImmutableArray();
-                if (orderedReferences.Length > 0)
+                if (orderedReferences.Length == 0)
+                {
+                    return;
+                }
+
+                var declaresSingleReference = blueprint?.Properties.TryGetValue(propertyName, out var property) == true
+                    && property.Requirements.Any(r => r.Value is TypeRequirement requirement
+                        && requirement.Include.Contains(CommonMod.Types.Scalar.ShardRef));
+                if (declaresSingleReference && orderedReferences.Length == 1)
                 {
                     properties[propertyName] = new KafeObject(
-                        CommonMod.Types.Scalar.ShardRef with { IsArray = true },
-                        orderedReferences
+                        CommonMod.Types.Scalar.ShardRef,
+                        orderedReferences[0]
                     );
+                    return;
                 }
+
+                // Keep arrays when required by the blueprint, when no type is declared, or when unexpected multiple
+                // references need to remain visible to validation as a type mismatch.
+                properties[propertyName] = new KafeObject(
+                    CommonMod.Types.Scalar.ShardRef with { IsArray = true },
+                    orderedReferences
+                );
             }
 
+            // WMA calls this property Videos and always treats it as a collection. Festival blueprints call it Film
+            // and declare a single shard reference. An absent blueprint retains the legacy festival property shape.
+            var filmPropertyName = blueprint?.Properties.ContainsKey(LegacyBlueprintsCorrection.VideosProp) == true
+                && !blueprint.Properties.ContainsKey(LegacyBlueprintsCorrection.FilmProp)
+                    ? LegacyBlueprintsCorrection.VideosProp
+                    : LegacyBlueprintsCorrection.FilmProp;
             AddReferences(
-                LegacyBlueprintsCorrection.FilmProp,
+                filmPropertyName,
                 projectShards.Where(p => p.shard.Kind == ShardKind.Video
                     && (p.artifact.BlueprintSlot is null || p.artifact.BlueprintSlot == LegacyBlueprintsCorrection.FilmBlueprintSlot))
             );

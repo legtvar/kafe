@@ -100,6 +100,43 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             r => r.Value is TypeRequirement).Value);
     }
 
+    [Theory]
+    [InlineData(2023)]
+    [InlineData(2024)]
+    [InlineData(2025)]
+    [InlineData(2026)]
+    [InlineData(2027)]
+    public void LegacyBlueprintsCorrection_FilmAndVideoAnnotationProperties_DeclareSingleShardReferences(int year)
+    {
+        var blueprint = GetFestivalBlueprint(year);
+
+        AssertSingleShardReference(LegacyBlueprintsCorrection.FilmProp);
+        if (blueprint.Properties.ContainsKey(LegacyBlueprintsCorrection.VideoAnnotationProp))
+        {
+            AssertSingleShardReference(LegacyBlueprintsCorrection.VideoAnnotationProp);
+        }
+
+        void AssertSingleShardReference(string propertyName)
+        {
+            var type = Assert.IsType<TypeRequirement>(Assert.Single(
+                blueprint.Properties[propertyName].Requirements,
+                r => r.Value is TypeRequirement).Value);
+            Assert.Contains(CommonMod.Types.Scalar.ShardRef, type.Include);
+        }
+    }
+
+    [Fact]
+    public void LegacyBlueprintsCorrection_WmaVideosProperty_DeclaresShardReferenceArray()
+    {
+        var blueprint = LegacyBlueprintsCorrection.GetWmaBlueprint(
+            Host.Server.Services.GetRequiredService<KafeObjectFactory>());
+
+        var type = Assert.IsType<TypeRequirement>(Assert.Single(
+            blueprint.Properties[LegacyBlueprintsCorrection.VideosProp].Requirements,
+            r => r.Value is TypeRequirement).Value);
+        Assert.Contains(CommonMod.Types.Scalar.ShardRef with { IsArray = true }, type.Include);
+    }
+
     [Fact]
     public void GetMateProjectBlueprint_MatchMateSettingsAndTemporaryBlueprint_ReturnsExpectedRequirements()
     {

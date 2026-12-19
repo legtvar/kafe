@@ -92,6 +92,12 @@ public partial class EntityPermissionEventProjection : EventProjection
 
     public async Task Project(ShardLinkAdded e, IDocumentOperations ops)
     {
+        if (e.LinkPayload.Value is IInheritingShardLink)
+        {
+            var destinationPerms = await RequireEntityPermissionInfo(ops, e.DestinationShardId);
+            await AddParent(ops, destinationPerms, e.SourceShardId);
+        }
+
         if (e.LinkPayload.Value is not IGeneratedShardLink)
         {
             return;
@@ -118,8 +124,14 @@ public partial class EntityPermissionEventProjection : EventProjection
         ops.Store(new EntityPermissionRedirectInfo(e.SourceShardId, targetId));
     }
 
-    public void Project(ShardLinkRemoved e, IDocumentOperations ops)
+    public async Task Project(ShardLinkRemoved e, IDocumentOperations ops)
     {
+        if (e.DestinationShardId is not null && e.LinkPayload?.Value is IInheritingShardLink)
+        {
+            var destinationPerms = await RequireEntityPermissionInfo(ops, e.DestinationShardId);
+            await RemoveDependency(ops, destinationPerms, e.SourceShardId);
+        }
+
         if (e.LinkPayload?.Value is not IGeneratedShardLink)
         {
             return;

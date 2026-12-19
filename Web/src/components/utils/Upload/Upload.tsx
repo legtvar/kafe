@@ -14,8 +14,10 @@ interface IUploadProps {
     title: string;
     projectId: string;
     shardKind: components['schemas']['ShardKind'];
-    artifactId: string;
+    artifactId?: string;
     artifactProperty?: string;
+    sourceShardId?: string;
+    linkType?: string;
     onUploaded?: (id: HRIB) => void | Promise<void>;
     repeatable?: boolean;
     maxSize?: number;
@@ -40,8 +42,14 @@ export function Upload(props: IUploadProps) {
         const artifactId = props.artifactId;
 
         try {
-            const response = await api.shards.create(files[0], props.shardKind, artifactId, props.artifactProperty, (event) =>
-                setProgress(event.progress || 0),
+            const response = await api.shards.create(
+                files[0],
+                props.shardKind,
+                artifactId,
+                props.artifactProperty,
+                props.sourceShardId,
+                props.linkType,
+                (event) => setProgress(event.progress || 0),
             );
 
             if (response.status === 200) {

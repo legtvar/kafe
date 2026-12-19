@@ -6,6 +6,7 @@ using Ardalis.ApiEndpoints;
 using Asp.Versioning;
 using Kafe.Api.Transfer;
 using Kafe.Data.Services;
+using Kafe.Media;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
@@ -63,7 +64,18 @@ public class ArtifactDetailEndpoint(
             })
             .Select(s => s.ShardId)
             .ToImmutableArray();
-        var shardsErr = await shards.LoadMany(shardIds, ct);
+        var referencedShardsErr = await shards.LoadMany(shardIds, ct);
+        if (referencedShardsErr.HasError)
+        {
+            return this.KafeErrResult(referencedShardsErr);
+        }
+
+        var linkedShardIds = referencedShardsErr.Value
+            .SelectMany(s => s.Links)
+            .Where(l => l.Payload.Value is SubtitlesShardLink)
+            .Select(l => (Hrib)l.DestinationId);
+        var allShardIds = shardIds.Concat(linkedShardIds).Distinct().ToImmutableArray();
+        var shardsErr = await shards.LoadMany(allShardIds, ct);
         if (shardsErr.HasError)
         {
             return this.KafeErrResult(shardsErr);

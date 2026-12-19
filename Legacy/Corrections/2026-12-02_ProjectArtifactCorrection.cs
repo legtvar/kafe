@@ -329,10 +329,6 @@ namespace Kafe.Legacy.Corrections
                     && p.artifact.BlueprintSlot == LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot)
             );
             AddReferences(
-                LegacyBlueprintsCorrection.SubtitlesProp,
-                projectShards.Where(p => p.shard.Kind == ShardKind.Subtitles)
-            );
-            AddReferences(
                 LegacyBlueprintsCorrection.BlendProp,
                 projectShards.Where(p => p.shard.Kind == ShardKind.Blend)
             );

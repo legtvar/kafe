@@ -30,6 +30,7 @@ public sealed class ArtifactDetailEndpointTests(ApiFixture fixture, ITestOutputH
         const string artifactId = "artdtlart01";
         const string firstShardId = "artdtlshd01";
         const string secondShardId = "artdtlshd02";
+        const string subtitlesShardId = "artdtlsub01";
         await using (var scope = Host.Server.Services.CreateAsyncScope())
         {
             var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
@@ -49,7 +50,12 @@ public sealed class ArtifactDetailEndpointTests(ApiFixture fixture, ITestOutputH
             ));
             SeedShard(session, factory, firstShardId);
             SeedShard(session, factory, secondShardId);
+            SeedSubtitles(session, factory, subtitlesShardId);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            session.Events.KafeAppend(firstShardId, new ShardLinkAdded(
+                firstShardId,
+                subtitlesShardId,
+                factory.Wrap(new SubtitlesShardLink())));
             session.Events.KafeAppend(artifactId, new ArtifactPropertiesSet(
                 artifactId,
                 new Dictionary<string, ArtifactPropertySetter>
@@ -87,10 +93,22 @@ public sealed class ArtifactDetailEndpointTests(ApiFixture fixture, ITestOutputH
         });
         var detail = await response.ReadAsJsonAsync<ArtifactDetailDto>();
         Assert.Equal(
-            [firstShardId, secondShardId],
+            [firstShardId, secondShardId, subtitlesShardId],
             detail.Shards.Select(s => s.Id.ToString())
         );
         Assert.Equal(projectId, Assert.Single(detail.ContainingProjects).Id.ToString());
+    }
+
+    private static void SeedSubtitles(IDocumentSession session, KafeObjectFactory factory, string shardId)
+    {
+        session.Events.KafeStartStream<ShardInfo>(shardId, new ShardCreated(
+            shardId,
+            $"{shardId}.srt",
+            CreationMethod.Api,
+            1,
+            "application/x-subrip",
+            factory.Wrap(new SubtitlesInfo(".srt", "application/x-subrip", "en", "subrip", null, false))
+        ));
     }
 
     private static void SeedShard(IDocumentSession session, KafeObjectFactory factory, string shardId)

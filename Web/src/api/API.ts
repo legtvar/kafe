@@ -222,6 +222,8 @@ export class API {
                 shardKind: components['schemas']['ShardKind'],
                 artifactId?: string,
                 artifactProperty?: string,
+                sourceShardId?: string,
+                linkType?: string,
                 onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
             ) {
                 const formData = new FormData();
@@ -229,6 +231,8 @@ export class API {
                 formData.append('kind', shardKind);
                 artifactId && formData.append('artifactId', artifactId);
                 artifactProperty && formData.append('artifactProperty', artifactProperty);
+                sourceShardId && formData.append('sourceShardId', sourceShardId);
+                linkType && formData.append('linkType', linkType);
 
                 return await api.upload<FormData, string>(`shard`, formData, onUploadProgress);
             },

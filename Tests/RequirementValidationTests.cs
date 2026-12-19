@@ -280,6 +280,61 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task ShardLinkRequirement_ValidSubtitleLink_ReturnsNoDiagnostic()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var subtitlesRef = AddShard(provider, shards, CreateShard(
+            new SubtitlesInfo(".srt", "application/x-subrip", "en", "subrip", null, false),
+            factory
+        ) with { MimeType = "application/x-subrip" });
+        var video = CreateShard(MediaInfo(20_000_000), factory) with
+        {
+            Links = [new ShardLink(subtitlesRef.ShardId.ToString(), factory.Wrap(new SubtitlesShardLink()))]
+        };
+        var videoRef = AddShard(provider, shards, video);
+
+        var diagnostics = await Validate(provider, SubtitlesLinkRequirement(factory), videoRef);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task ShardLinkRequirement_MissingSubtitleLink_ReportsInvalidCount()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var videoRef = AddShard(provider, shards, CreateShard(MediaInfo(20_000_000), factory));
+
+        var diagnostics = await Validate(provider, SubtitlesLinkRequirement(factory), videoRef);
+
+        var diagnostic = Assert.IsType<InvalidShardLinkCountDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(0, diagnostic.Actual);
+        Assert.Equal(1, diagnostic.Min);
+        Assert.Equal(1, diagnostic.Max);
+    }
+
+    [Fact]
+    public async Task ShardLinkRequirement_InvalidLinkedSubtitle_AppliesNestedRequirements()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var subtitlesRef = AddShard(provider, shards, CreateShard(
+            new SubtitlesInfo(".vtt", "text/vtt", "en", "webvtt", null, false),
+            factory
+        ) with { MimeType = "text/vtt" });
+        var video = CreateShard(MediaInfo(20_000_000), factory) with
+        {
+            Links = [new ShardLink(subtitlesRef.ShardId.ToString(), factory.Wrap(new SubtitlesShardLink()))]
+        };
+        var videoRef = AddShard(provider, shards, video);
+
+        var diagnostics = await Validate(provider, SubtitlesLinkRequirement(factory), videoRef);
+
+        Assert.IsType<ShardMimeTypeNotAllowedDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
     public async Task VideoSubtitlesRequirement_NonEnglishTrack_ReportsUnsupportedLanguage()
     {
         using var provider = CreateProvider(out var shards);
@@ -492,17 +547,36 @@ public sealed class RequirementValidationTests
         }
     }
 
+    private static ShardLinkRequirement SubtitlesLinkRequirement(KafeObjectFactory factory)
+    {
+        return new ShardLinkRequirement(
+            MediaMod.Types.ShardLink.Subtitles,
+            min: 1,
+            max: 1,
+            requirements:
+            [
+                factory.Wrap(new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Subtitles])),
+                factory.Wrap(new ShardMimeTypeRequirement(["application/x-subrip"]))
+            ]
+        );
+    }
+
     private static IEnumerable<IRequirement> Flatten(IRequirement requirement)
     {
         yield return requirement;
-        if (requirement is not AllRequirement all)
+        if (requirement is AllRequirement all)
         {
-            yield break;
+            foreach (var nested in all.Requirements.SelectMany(r => Flatten((IRequirement)r.Value)))
+            {
+                yield return nested;
+            }
         }
-
-        foreach (var nested in all.Requirements.SelectMany(r => Flatten((IRequirement)r.Value)))
+        if (requirement is ShardLinkRequirement link)
         {
-            yield return nested;
+            foreach (var nested in link.Requirements.SelectMany(r => Flatten((IRequirement)r.Value)))
+            {
+                yield return nested;
+            }
         }
     }
 

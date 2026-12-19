@@ -124,7 +124,6 @@ namespace Kafe.Legacy.Corrections
         public const string BtsPhotosProp = "BtsPhotos";
         public const string AiUsageDeclarationProp = "AiUsageDeclaration";
         public const string HearAboutUsProp = "HearAboutUs";
-        public const string SubtitlesProp = "Subtitles";
         public const string BlendProp = "Blend";
         public const string RenderedImagesProp = "RenderedImages";
         public const string RenderedAnimationsProp = "RenderedAnimations";
@@ -507,7 +506,15 @@ namespace Kafe.Legacy.Corrections
                             new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
                             new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
                             new ShardFileLengthRequirement(Min: null, Max: 2L << 30), // 2GiB
-                            new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles),
+                            new ShardLinkRequirement(
+                                MediaMod.Types.ShardLink.Subtitles,
+                                min: 1,
+                                max: 1,
+                                requirements: kof.WrapMany(
+                                    new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Subtitles]),
+                                    new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles)
+                                )
+                            ),
                             new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),
                             new MediaStreamCodecRequirement(["h264", "mpeg4"], [], MediaStreamKind.Video),
                             new MediaBitrateRequirement(Min: 192_000, Max: null, Kind: MediaBitrateKind.Audio),
@@ -529,7 +536,15 @@ namespace Kafe.Legacy.Corrections
                             new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media]),
                             new ShardMimeTypeRequirement(["video/mp4", "video/x-matroska", "video/matroska"]),
                             new ShardFileLengthRequirement(Min: null, Max: 512L << 20), // 512 MiB
-                            new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles),
+                            new ShardLinkRequirement(
+                                MediaMod.Types.ShardLink.Subtitles,
+                                min: 1,
+                                max: 1,
+                                requirements: kof.WrapMany(
+                                    new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Subtitles]),
+                                    new MediaStreamCodecRequirement(["subrip", "ass"], [], MediaStreamKind.Subtitles)
+                                )
+                            ),
                             new MediaStreamCodecRequirement(["aac", "mp3", "flac"], [], MediaStreamKind.Audio),
                             new MediaStreamCodecRequirement(["h264", "mpeg4"], [], MediaStreamKind.Video),
                             new MediaBitrateRequirement(Min: 192_000, Max: null, Kind: MediaBitrateKind.Audio),

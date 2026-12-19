@@ -52,6 +52,7 @@ export function ShardGroupUpload(props: IShardGroupUploadProps) {
         : artifact.blueprintSlot === 'cover-photo'
         ? 'CoverPhotos'
         : undefined;
+    const isSubtitles = kind === 'subtitles';
 
     return (
         <Box borderColor={border} bg={bgPage} borderWidth={1} borderRadius="md" p={4}>
@@ -97,8 +98,10 @@ export function ShardGroupUpload(props: IShardGroupUploadProps) {
                                     title={getPrefered(toLocalizedString(name))?.toLowerCase() ?? ""}
                                     projectId={project.id}
                                     shardKind={kind as any}
-                                    artifactId={artifact.id}
-                                    artifactProperty={artifactProperty}
+                                    artifactId={isSubtitles ? undefined : artifact.id}
+                                    artifactProperty={isSubtitles ? undefined : artifactProperty}
+                                    sourceShardId={isSubtitles ? artifact.id : undefined}
+                                    linkType={isSubtitles ? 'media:shard-link/subtitles' : undefined}
                                     maxSize={artifact.blueprintSlot === 'license-file' ? 10 * 1024 * 1024 : undefined}
                                     onUploaded={async (id) => {
                                         const response = await api.shards.getById(id);

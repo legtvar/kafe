@@ -1,7 +1,7 @@
 namespace Kafe.Media;
 
 [StaticKafeType]
-public record SubtitlesShardLink : IShardLinkPayload
+public record SubtitlesShardLink : IInheritingShardLink
 {
     public static string Moniker => "subtitles";
 }

@@ -251,6 +251,31 @@ public class ShardService(
         return true;
     }
 
+    public async Task<Err<bool>> RemoveShardLink(
+        Hrib sourceShardId,
+        Hrib destinationShardId,
+        IShardLinkPayload payload,
+        CancellationToken ct = default
+    )
+    {
+        var srcShardEventStream = await db.Events.KafeFetchForExclusiveWriting<ShardInfo>(sourceShardId, ct);
+        if (srcShardEventStream.HasError)
+        {
+            return srcShardEventStream.Diagnostic;
+        }
+
+        srcShardEventStream.Value.AppendOne(
+            new ShardLinkRemoved(
+                SourceShardId: sourceShardId.ToString(),
+                DestinationShardId: destinationShardId.ToString(),
+                LinkPayload: kafeObjectFactory.Wrap(payload)
+            )
+        );
+
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     public async Task<Err<bool>> SetShardPayload(
         Hrib shardId,
         IShardPayload payload,

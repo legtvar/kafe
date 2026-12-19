@@ -89,6 +89,32 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
+    public async Task ProjectArtifactMigration_LegacySubtitles_UsesOnlyShardLink()
+    {
+        const string projectId = "migprjsub00";
+        const string artifactId = "oldartsub00";
+        const string videoShardId = "vidshard000";
+        const string subtitlesShardId = "subshard000";
+        await SeedProject(
+            projectId,
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu23Blueprint);
+        await SeedArtifact(projectId, artifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedVideoShard(videoShardId, artifactId, includeVariant: false);
+        await SeedSubtitlesShard(subtitlesShardId, artifactId);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
+        Assert.NotNull(artifact);
+        var video = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(videoShardId, token: ct);
+        Assert.NotNull(video);
+        var link = Assert.Single(video.Links);
+        Assert.IsType<SubtitlesShardLink>(link.Payload.Value);
+        Assert.Equal(subtitlesShardId, link.DestinationId.ToString());
+    }
+
+    [Fact]
     public async Task ProjectArtifactMigration_SingleVideoAnnotationReference_UsesScalarShardReference()
     {
         const string projectId = "migprjanot0";
@@ -502,6 +528,28 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
                 new ProjectGroupInfoChanged(TestSeedData.Group1Hrib, BlueprintId: blueprint.Id));
         }
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task SeedSubtitlesShard(string id, string artifactId)
+    {
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.KafeStartStream<ShardInfo>(id, new SubtitlesShardCreated(
+                id,
+                CreationMethod.Manual,
+                artifactId,
+                new Kafe.Media.Deprecated.SubtitlesInfo(
+                    ".srt",
+                    "application/x-subrip",
+                    "en",
+                    "subrip",
+                    null,
+                    false
+                )
+            ));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        await RebuildAllProjections();
     }
 
     private async Task SeedVideoShard(string id, string artifactId, bool includeVariant)

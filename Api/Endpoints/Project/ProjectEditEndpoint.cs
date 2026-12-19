@@ -13,8 +13,8 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-
 using Kafe.Legacy.Corrections;
+using Kafe.Media;
 
 namespace Kafe.Api.Endpoints.Project;
 
@@ -25,6 +25,7 @@ namespace Kafe.Api.Endpoints.Project;
 public class ProjectEditEndpoint(
     ProjectService projectService,
     ArtifactService artifactService,
+    ShardService shardService,
     KafeObjectFactory objectFactory,
     IAuthorizationService authorizationService
 ) : EndpointBaseAsync
@@ -74,6 +75,8 @@ public class ProjectEditEndpoint(
         }
 
         var artifact = artifactErr.Value;
+        var previousFilmIds = GetShardIds(artifact, LegacyBlueprintsCorrection.FilmProp);
+        var previousVideoAnnotationIds = GetShardIds(artifact, LegacyBlueprintsCorrection.VideoAnnotationProp);
         if (request.Crew.HasValue)
         {
             artifact = artifact with
@@ -102,6 +105,16 @@ public class ProjectEditEndpoint(
             };
         }
 
+        static ImmutableArray<Hrib> GetShardIds(ArtifactInfo source, string propertyName)
+        {
+            return source.GetProperty(propertyName) switch
+            {
+                ShardReference reference => [reference.ShardId],
+                ImmutableArray<ShardReference> references => [.. references.Select(r => r.ShardId)],
+                _ => []
+            };
+        }
+
         object? WrapShardReferences(string blueprintSlot)
         {
             var ids = request.Shards?.Where(a => a.BlueprintSlot == blueprintSlot)
@@ -115,36 +128,53 @@ public class ProjectEditEndpoint(
             };
         }
 
-        artifact = artifact with
-        {
-            Properties = artifact.Properties.SetItems(
-                objectFactory.WrapProperties(
-                    (LegacyBlueprintsCorrection.NameProp, request.Name),
-                    (LegacyBlueprintsCorrection.GenreProp, request.Genre),
-                    (LegacyBlueprintsCorrection.DescriptionProp, request.Description),
-                    (LegacyBlueprintsCorrection.AiUsageDeclarationProp, request.AiUsageDeclaration),
-                    (LegacyBlueprintsCorrection.HearAboutUsProp, request.HearAboutUs),
-                    (
-                        LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp,
-                        request.IsPublishedForUnlimitedTime
-                    ),
-                    (
-                        LegacyBlueprintsCorrection.FilmProp,
-                        WrapShardReferences(LegacyBlueprintsCorrection.FilmBlueprintSlot)),
-                    (
-                        LegacyBlueprintsCorrection.VideoAnnotationProp,
-                        WrapShardReferences(LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot)
-                    ),
-                    (
-                        LegacyBlueprintsCorrection.CoverPhotosProp,
-                        WrapShardReferences(LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot)),
-                    (
-                        LegacyBlueprintsCorrection.BtsPhotosProp,
-                        WrapShardReferences(LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot)
-                    )
+        var updatedProperties = artifact.Properties.SetItems(
+            objectFactory.WrapProperties(
+                (LegacyBlueprintsCorrection.NameProp, request.Name),
+                (LegacyBlueprintsCorrection.GenreProp, request.Genre),
+                (LegacyBlueprintsCorrection.DescriptionProp, request.Description),
+                (LegacyBlueprintsCorrection.AiUsageDeclarationProp, request.AiUsageDeclaration),
+                (LegacyBlueprintsCorrection.HearAboutUsProp, request.HearAboutUs),
+                (
+                    LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp,
+                    request.IsPublishedForUnlimitedTime
                 )
             )
-        };
+        );
+        if (request.Shards is not null)
+        {
+            updatedProperties = SetShardProperty(
+                updatedProperties,
+                LegacyBlueprintsCorrection.FilmProp,
+                WrapShardReferences(LegacyBlueprintsCorrection.FilmBlueprintSlot));
+            updatedProperties = SetShardProperty(
+                updatedProperties,
+                LegacyBlueprintsCorrection.VideoAnnotationProp,
+                WrapShardReferences(LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot));
+            updatedProperties = SetShardProperty(
+                updatedProperties,
+                LegacyBlueprintsCorrection.CoverPhotosProp,
+                WrapShardReferences(LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot));
+            updatedProperties = SetShardProperty(
+                updatedProperties,
+                LegacyBlueprintsCorrection.BtsPhotosProp,
+                WrapShardReferences(LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot));
+        }
+        artifact = artifact with { Properties = updatedProperties };
+
+        ImmutableDictionary<string, KafeObject> SetShardProperty(
+            ImmutableDictionary<string, KafeObject> properties,
+            string propertyName,
+            object? value
+        )
+        {
+            return value is null
+                ? properties.Remove(propertyName)
+                : properties.SetItem(propertyName, objectFactory.Wrap(value));
+        }
+
+        var currentFilmIds = GetShardIds(artifact, LegacyBlueprintsCorrection.FilmProp);
+        var currentVideoAnnotationIds = GetShardIds(artifact, LegacyBlueprintsCorrection.VideoAnnotationProp);
 
         artifactErr = await artifactService.Upsert(artifact, ct);
         if (artifactErr.HasError)
@@ -164,6 +194,32 @@ public class ProjectEditEndpoint(
         if (result.HasError)
         {
             return this.KafeErrResult(result);
+        }
+
+        var removedVideoIds = previousFilmIds.Except(currentFilmIds)
+            .Concat(previousVideoAnnotationIds.Except(currentVideoAnnotationIds))
+            .Distinct();
+        foreach (var removedVideoId in removedVideoIds)
+        {
+            var videoErr = await shardService.Load(removedVideoId, ct);
+            if (videoErr.HasError)
+            {
+                return this.KafeErrorResult(videoErr.Diagnostic);
+            }
+
+            foreach (var link in videoErr.Value.Links.Where(l => l.Payload.Value is SubtitlesShardLink))
+            {
+                var unlinkErr = await shardService.RemoveShardLink(
+                    removedVideoId,
+                    link.DestinationId,
+                    new SubtitlesShardLink(),
+                    ct
+                );
+                if (unlinkErr.HasError)
+                {
+                    return this.KafeErrorResult(unlinkErr.Diagnostic);
+                }
+            }
         }
 
         return Ok((Hrib)@new.Id);

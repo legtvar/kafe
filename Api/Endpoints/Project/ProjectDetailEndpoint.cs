@@ -133,6 +133,11 @@ public class ProjectDetailEndpoint(
         }
 
         var cast = artifact?.GetProperty<ImmutableArray<AuthorReference>>(LegacyBlueprintsCorrection.CastProp) ?? [];
+        if (cast.IsDefault)
+        {
+            cast = [];
+        }
+
         var castAuthors = await authorService.LoadMany([.. cast.Select(a => a.AuthorId).OfType<Hrib>()], ct);
         if (castAuthors.HasError)
         {
@@ -140,6 +145,11 @@ public class ProjectDetailEndpoint(
         }
 
         var crew = artifact?.GetProperty<ImmutableArray<AuthorReference>>(LegacyBlueprintsCorrection.CrewProp) ?? [];
+        if (crew.IsDefault)
+        {
+            crew = [];
+        }
+
         var crewAuthors = await authorService.LoadMany([.. crew.Select(a => a.AuthorId).OfType<Hrib>()], ct);
         if (crewAuthors.HasError)
         {

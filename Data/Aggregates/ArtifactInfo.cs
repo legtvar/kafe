@@ -118,7 +118,7 @@ public class ArtifactInfoProjection(
         return a with { Properties = builder.ToImmutable() };
     }
 
-    public ArtifactInfo Apply(ArtifactArchived e, ArtifactInfo a)
+    public ArtifactInfo Apply(ArtifactDeleted e, ArtifactInfo a)
     {
         return a with
         {

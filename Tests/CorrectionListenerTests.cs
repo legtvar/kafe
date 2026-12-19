@@ -93,7 +93,7 @@ public sealed class CorrectionListenerTests(ApiFixture fixture, ITestOutputHelpe
         ));
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        db.Events.KafeAppend(artifactId, new ArtifactArchived("Listener test", null));
+        db.Events.KafeAppend(artifactId, new ArtifactDeleted("Listener test", null));
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var archived = Assert.Single(listener.CommittedEvents, e => e.EventTypeName == "artifact_archived");

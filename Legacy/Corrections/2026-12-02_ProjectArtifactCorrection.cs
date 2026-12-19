@@ -114,7 +114,7 @@ namespace Kafe.Legacy.Corrections
                     archivedArtifactsCount++;
                     db.Events.KafeAppend(
                         archivedArtifact.Id,
-                        new ArtifactArchived(nameof(ProjectArtifactCorrection), artifactId.ToString())
+                        new ArtifactDeleted(nameof(ProjectArtifactCorrection), artifactId.ToString())
                     );
                 }
             }

@@ -31,7 +31,7 @@ public record ArtifactPropertySetter(
     ExistingValueHandling ExistingValueHandling
 );
 
-public record ArtifactArchived(
+public record ArtifactDeleted(
     string Reason,
     [Hrib] string? SuccessorArtifactId
 ) : Archived(Reason);

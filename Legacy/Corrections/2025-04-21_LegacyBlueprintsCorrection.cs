@@ -679,7 +679,9 @@ namespace Kafe.Legacy.Corrections
                             [
                                 .. kof.WrapMany(
                                     new RequiredRequirement(),
-                                    new TypeRequirement([CommonMod.Types.Scalar.String])
+                                    new TypeRequirement([CommonMod.Types.Scalar.String]),
+                                    // NB: it needs 3+ charactes because it is in a `<Y|N> <User-suplied text>` format
+                                    new StringLengthRequirement(Min: 3, Max: 1000)
                                 )
                             ]
                         )
@@ -696,7 +698,8 @@ namespace Kafe.Legacy.Corrections
                             [
                                 .. kof.WrapMany(
                                     new RequiredRequirement(),
-                                    new TypeRequirement([CommonMod.Types.Scalar.String])
+                                    new TypeRequirement([CommonMod.Types.Scalar.String]),
+                                    new StringLengthRequirement(Min: 1, Max: 1000)
                                 )
                             ]
                         )

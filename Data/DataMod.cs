@@ -25,6 +25,7 @@ using Weasel.Core;
 using Weasel.Postgresql;
 using Weasel.Postgresql.Functions;
 using Kafe.Data.Diagnostics;
+using Kafe.Data.Events;
 
 namespace Kafe.Data;
 
@@ -111,6 +112,9 @@ public partial class DataMod : IMod
                 .WithEncoding("UTF-8")
                 .ConnectionLimit(-1);
         });
+
+        // NB: This is due to the massive !78 Artifact overhaul MR.
+        mo.Events.MapEventTypeWithSchemaVersion<ProjectCreated>(2);
 
         mo.Projections.Add<AuthorInfoProjection>(ProjectionLifecycle.Inline);
         mo.Projections.Add<NotificationInfoProjection>(ProjectionLifecycle.Inline);

@@ -87,6 +87,53 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
+    public async Task ProjectArtifactMigration_LegacyCreationName_OverwritesMainArtifactName()
+    {
+        const string projectId = "migprjname0";
+        const string artifactId = "oldartname0";
+        const string projectName = "Original project name";
+        await SeedProject(projectId, LocalizedString.CreateInvariant(projectName));
+        await SeedArtifact(
+            projectId,
+            artifactId,
+            LegacyBlueprintsCorrection.FilmBlueprintSlot,
+            artifactName: "Film"
+        );
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
+        Assert.NotNull(artifact);
+        Assert.Equal(projectName, artifact.Name.Invariant);
+    }
+
+    [Fact]
+    public async Task ProjectCreatedMapping_NewProjectCreated_IsNotUpcast()
+    {
+        const string projectId = "newprj00001";
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.KafeStartStream<ProjectInfo>(projectId, new ProjectCreated(
+                projectId,
+                OwnerId: null,
+                CreationMethod.Api,
+                TestSeedData.Group1Hrib,
+                ArtifactId: null
+            ));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var db = Store.QuerySession();
+        var created = await db.Events.QueryAllRawEvents()
+            .SingleAsync(
+                e => e.StreamKey == projectId && e.EventTypeName == "project_created_v2",
+                TestContext.Current.CancellationToken
+            );
+        Assert.IsType<ProjectCreated>(created.Data);
+    }
+
+    [Fact]
     public async Task ProjectArtifactMigration_NullFilmSlot_ReusesOriginalArtifactId()
     {
         const string projectId = "migprjnull0";
@@ -253,7 +300,12 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task SeedArtifact(string projectId, string artifactId, string? blueprintSlot)
+    private async Task SeedArtifact(
+        string projectId,
+        string artifactId,
+        string? blueprintSlot,
+        string artifactName = "Original artifact"
+    )
     {
         await using var session = Store.IdentitySession();
         session.Events.KafeAppend(
@@ -265,22 +317,23 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             new ArtifactCreated(
                 artifactId,
                 CreationMethod.Manual,
-                LocalizedString.CreateInvariant("Original artifact"),
+                LocalizedString.CreateInvariant(artifactName),
                 default
             )
         );
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task SeedProject(string id)
+    private async Task SeedProject(string id, LocalizedString? legacyName = null)
     {
         await using var session = Store.IdentitySession();
-        session.Events.KafeStartStream<ProjectInfo>(id, new ProjectCreated(
+        session.Events.KafeStartStream<ProjectInfo>(id, new LegacyProjectCreated(
             id,
             OwnerId: null,
             CreationMethod.Manual,
             TestSeedData.Group1Hrib,
-            ArtifactId: null
+            ArtifactId: null,
+            Name: legacyName
         ));
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

@@ -144,13 +144,36 @@ namespace Kafe.Legacy.Corrections
 
             logger.LogInformation("{Count} projects found. Adding blueprints.", projectCount);
 
-            db.Store(GetWmaBlueprint(kof));
-            db.Store(GetFffimu23Blueprint(kof));
-            db.Store(GetFffimu24Blueprint(kof));
-            db.Store(GetFffimu25Blueprint(kof));
-            db.Store(GetFffimu26Blueprint(kof));
-            db.Store(GetFffimu27Blueprint(kof));
-            db.Store(GetMateBlueprint(kof));
+            var blueprints = new[]
+            {
+                GetWmaBlueprint(kof),
+                GetFffimu23Blueprint(kof),
+                GetFffimu24Blueprint(kof),
+                GetFffimu25Blueprint(kof),
+                GetFffimu26Blueprint(kof),
+                GetFffimu27Blueprint(kof),
+                GetMateBlueprint(kof)
+            };
+            foreach (var blueprint in blueprints)
+            {
+                db.Events.KafeStartStream<BlueprintInfo>(
+                    Hrib.Parse(blueprint.Id),
+                    new BlueprintCreated(
+                        BlueprintId: blueprint.Id,
+                        CreationMethod: blueprint.CreationMethod,
+                        OrganizationId: blueprint.OrganizationId,
+                        Name: blueprint.Name
+                    ),
+                    new BlueprintPropertiesSet(
+                        BlueprintId: blueprint.Id,
+                        Properties: blueprint.Properties
+                    )
+                );
+            }
+
+            // NB: Marten appends to existing streams before creating new ones. Create the blueprints before
+            //     appending project-group changes that reference them.
+            await db.SaveChangesAsync(ct);
 
             var migratorGroupIds = (await db.Query<ProjectInfo>()
                     .Where(p => p.CreationMethod == CreationMethod.Migrator)

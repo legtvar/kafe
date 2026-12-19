@@ -69,6 +69,14 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         var blueprints = await db.Query<BlueprintInfo>().ToListAsync(ct);
         Assert.Contains(blueprints, b => b.Id == LegacyBlueprintsCorrection.WmaBlueprintId.ToString());
         var festival = Assert.Single(blueprints, b => b.Id == LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString());
+        var festivalEvents = await db.Events.QueryAllRawEvents()
+            .Where(e => e.StreamKey == festival.Id)
+            .OrderBy(e => e.Version)
+            .ToListAsync(ct);
+        Assert.Collection(
+            festivalEvents,
+            e => Assert.IsType<BlueprintCreated>(e.Data),
+            e => Assert.IsType<BlueprintPropertiesSet>(e.Data));
         var group = await db.Events.AggregateStreamAsync<ProjectGroupInfo>(TestSeedData.Group1Hrib, token: ct);
         Assert.Null(group?.BlueprintId);
         Assert.Equal(LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString(), festival.Id);

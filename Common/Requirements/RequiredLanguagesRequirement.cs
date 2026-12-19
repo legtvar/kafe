@@ -41,7 +41,7 @@ public sealed class RequiredLanguagesRequirementHandler : RequirementHandlerBase
                 && !string.IsNullOrWhiteSpace(translation));
             if (!satisfied)
             {
-                context.Report(new MissingRequiredLanguagesDiagnostic(alternatives));
+                context.Report(new MissingLanguageDiagnostic(alternatives));
             }
         }
 

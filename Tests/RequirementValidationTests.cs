@@ -51,7 +51,7 @@ public sealed class RequirementValidationTests
 
         var diagnostics = await Validate(provider, requirement, target);
 
-        var diagnostic = Assert.IsType<MissingRequiredLanguagesDiagnostic>(Assert.Single(diagnostics).Payload);
+        var diagnostic = Assert.IsType<MissingLanguageDiagnostic>(Assert.Single(diagnostics).Payload);
         Assert.Equal(["cs", "sk"], diagnostic.Languages);
     }
 
@@ -88,7 +88,7 @@ public sealed class RequirementValidationTests
         Assert.Equal(2, diagnostics.Length);
         Assert.Equal(
             ["en", "cs|sk"],
-            diagnostics.Select(d => string.Join("|", Assert.IsType<MissingRequiredLanguagesDiagnostic>(d.Payload).Languages)));
+            diagnostics.Select(d => string.Join("|", Assert.IsType<MissingLanguageDiagnostic>(d.Payload).Languages)));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class RequirementValidationTests
 
         var diagnostics = await Validate(provider, requirement, target);
 
-        Assert.IsType<MissingRequiredLanguagesDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.IsType<MissingLanguageDiagnostic>(Assert.Single(diagnostics).Payload);
     }
 
     [Fact]

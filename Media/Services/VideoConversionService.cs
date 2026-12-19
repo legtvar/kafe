@@ -341,7 +341,7 @@ public class VideoConversionService(
                 return err;
             }
 
-            logger.LogErr(err, "Persisted an unfinished conversion.");
+            logger.LogInformation("Persisted an unfinished conversion.");
             return conversion;
         }
 

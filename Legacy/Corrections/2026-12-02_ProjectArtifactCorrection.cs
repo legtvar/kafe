@@ -119,6 +119,22 @@ namespace Kafe.Legacy.Corrections
                 }
             }
 
+            // Legacy shard streams must point to the universal aggregate so entity loading can resolve them.
+            db.QueueSqlCommand(
+                $"""
+                UPDATE {db.DocumentStore.Options.Events.DatabaseSchemaName}.mt_streams
+                SET type = ?
+                WHERE type IN (
+                    'video_shard_info',
+                    'image_shard_info',
+                    'subtitles_shard_info',
+                    'blend_shard_info',
+                    'blob_shard_info'
+                )
+                """,
+                ((EventGraph)db.DocumentStore.Options.Events).AggregateAliasFor(typeof(ShardInfo))
+            );
+
             logger.LogInformation("Completed migration to the universal shard and artifact abstraction.");
             logger.LogInformation(
                 """

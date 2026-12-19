@@ -283,6 +283,19 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var generatedFrom = Assert.IsType<VideoConversionShardLink>(generatedLink.Payload.Value);
         Assert.Equal(conversionId, generatedFrom.VideoConversionId?.ToString());
         Assert.Equal(shardId, generatedLink.DestinationId);
+
+        await using var read = Store.QuerySession();
+        var generatedCreation = await read.Events.QueryAllRawEvents()
+            .SingleAsync(
+                e => e.StreamKey == variantLink.DestinationId && e.EventTypeName == "shard_created",
+                TestContext.Current.CancellationToken
+            );
+        var sourceLinkAdded = await read.Events.QueryAllRawEvents()
+            .SingleAsync(
+                e => e.StreamKey == shardId && e.EventTypeName == "shard_link_added",
+                TestContext.Current.CancellationToken
+            );
+        Assert.True(generatedCreation.Sequence < sourceLinkAdded.Sequence);
     }
 
     private async Task ApplyProjectArtifactCorrection()

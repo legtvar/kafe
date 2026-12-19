@@ -55,7 +55,12 @@ public class ArtifactDetailEndpoint(
         }
 
         var shardIds = artifactErr.Value.Properties.Values.Select(p => p.Value)
-            .OfType<ShardReference>()
+            .SelectMany(value => value switch
+            {
+                ShardReference reference => ImmutableArray.Create(reference),
+                ImmutableArray<ShardReference> references => references,
+                _ => ImmutableArray<ShardReference>.Empty
+            })
             .Select(s => s.ShardId)
             .ToImmutableArray();
         var shardsErr = await shards.LoadMany(shardIds, ct);

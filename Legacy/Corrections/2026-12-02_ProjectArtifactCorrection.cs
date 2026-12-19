@@ -147,6 +147,8 @@ namespace Kafe.Legacy.Corrections
                 linkedSubtitleCount,
                 archivedArtifactsCount
             );
+
+            await db.SaveChangesAsync(ct);
         }
 
         private static Hrib GetMainArtifactId(

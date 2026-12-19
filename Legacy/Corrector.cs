@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Transactions;
 using JasperFx.Core.Reflection;
 using Kafe.Data;
 using Kafe.Data.Documents;
@@ -61,7 +62,7 @@ public class Corrector : IInitialData
             .ToList();
 
         var correctionListener = new CorrectionListener();
-        await using var db = store.IdentitySession(new SessionOptions().ListenAt(correctionListener));
+        await using var db = store.IdentitySession();
         var appliedCorrections = (await db.LoadManyAsync<EventCorrectionInfo>(correctionTypes.Select(t => t.type.Name)))
             .Select(i => i.Id)
             .ToHashSet();
@@ -97,16 +98,22 @@ public class Corrector : IInitialData
         {
             var correctionType = correctionTypes[i].type;
             var correctionInstance = (IEventCorrection)ActivatorUtilities.CreateInstance(services, correctionType);
+            // Corrections may save multiple times to establish event order. Keep those saves and the marker atomic.
+            using var correctionTransaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+            var correctionSessionOptions = SessionOptions.ForCurrentTransaction();
+            correctionSessionOptions.ListenAt(correctionListener);
+            await using var correctionDb = store.IdentitySession(correctionSessionOptions);
+
             logger.LogInformation("Applying correction '{CorrectionId}'.", correctionType.Name);
-            await correctionInstance.Apply(db, ct);
+            await correctionInstance.Apply(correctionDb, ct);
             // Operations() excludes event streams, so both must be checked before writing correction info.
-            if (db.PendingChanges.Streams().Any(s => s.Events.Count > 0 || s.AlwaysEnforceConsistency)
-                || db.PendingChanges.Operations().Any())
+            if (correctionDb.PendingChanges.Streams().Any(s => s.Events.Count > 0 || s.AlwaysEnforceConsistency)
+                || correctionDb.PendingChanges.Operations().Any())
             {
-                await db.SaveChangesAsync(ct);
+                await correctionDb.SaveChangesAsync(ct);
             }
             logger.LogDebug("Saving EventCorrectionInfo for '{CorrectionId}'.", correctionType.Name);
-            db.Store(new EventCorrectionInfo(
+            correctionDb.Store(new EventCorrectionInfo(
                 Id: correctionType.Name,
                 AppliedOn: DateTimeOffset.UtcNow,
                 AffectedStreams: correctionListener.AffectedStreams
@@ -116,7 +123,8 @@ public class Corrector : IInitialData
                     .Select(e => e.Id)
                     .ToImmutableHashSet()
             });
-            await db.SaveChangesAsync(ct);
+            await correctionDb.SaveChangesAsync(ct);
+            correctionTransaction.Complete();
             correctionListener.Reset();
         }
     }

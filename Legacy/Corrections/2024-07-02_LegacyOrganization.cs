@@ -27,6 +27,9 @@ internal class LegacyOrganizationCorrection : IEventCorrection
             Name: LegacyOrganizationName
         ));
 
+        // NB: Marten writes appends to existing streams before new streams. Save the organization first.
+        await db.SaveChangesAsync(ct);
+
         var events = await db.Events.QueryAllRawEvents()
             .Where(e =>
                 e.EventTypeName == "playlist_created"
@@ -49,6 +52,8 @@ internal class LegacyOrganizationCorrection : IEventCorrection
                 ));
             }
         }
+
+        await db.SaveChangesAsync(ct);
     }
 }
 

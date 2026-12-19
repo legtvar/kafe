@@ -28,6 +28,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             db,
             shards.Values.OfType<LegacyVideoShardInfo>(),
             d => d.Variants,
+            ct,
             mapMetadata: info =>
             {
                 var mapped = LegacyPayloadMapper.Map(info);
@@ -49,6 +50,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             db,
             shards.Values.OfType<LegacyImageShardInfo>(),
             d => d.Variants,
+            ct,
             mapMetadata: info =>
             {
                 var mapped = LegacyPayloadMapper.Map(info);
@@ -60,6 +62,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             db,
             shards.Values.OfType<LegacySubtitlesShardInfo>(),
             d => d.Variants,
+            ct,
             mapMetadata: info =>
             {
                 var mapped = LegacyPayloadMapper.Map(info);
@@ -71,6 +74,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             db,
             shards.Values.OfType<LegacyBlendShardInfo>(),
             d => d.Variants,
+            ct,
             mapMetadata: info =>
             {
                 var mapped = LegacyPayloadMapper.Map(info);
@@ -78,12 +82,15 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             },
             logger: logger
         );
+
+        await db.SaveChangesAsync(ct);
     }
 
     private static async Task MigrateVariants<TDocument, TInfo>(
         IDocumentSession db,
         IEnumerable<TDocument> documents,
         Func<TDocument, IReadOnlyDictionary<string, TInfo>> getVariants,
+        CancellationToken ct,
         Func<TInfo, LegacyVariantMetadata> mapMetadata,
         Func<TDocument, string, Task<Hrib?>>? getConversionId = null,
         ILogger? logger = null
@@ -144,6 +151,9 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                         )
                     )
                 );
+                // RichEventAppender writes appends to existing streams before new streams.
+                // Save the generated shard before linking it from the existing source shard.
+                await db.SaveChangesAsync(ct);
                 db.Events.KafeAppend(document.Id, new ShardLinkAdded(
                     document.Id,
                     generatedShardId.ToString(),

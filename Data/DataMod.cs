@@ -129,6 +129,7 @@ public partial class DataMod : IMod
             ActivatorUtilities.CreateInstance<ShardInfoProjection>(services),
             ProjectionLifecycle.Inline
         );
+        mo.Projections.Add<InviteInfoProjection>(ProjectionLifecycle.Inline);
         mo.Projections.Add<EntityPermissionEventProjection>(ProjectionLifecycle.Async,
             ao =>
             {

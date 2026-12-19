@@ -625,6 +625,7 @@ namespace Kafe.Legacy.Corrections
             // - Added AiUsageDeclaration
             // - Added HearAboutUs
             // - Added BtsPhotos
+            // - Added crew-role requirements
             // - Removed video annotations
 
             var prev = GetFffimu25Blueprint(kof);
@@ -636,6 +637,20 @@ namespace Kafe.Legacy.Corrections
                     (Const.CzechCulture, "Přihláška na FFFIMU 2026 (legacy)")
                 ),
                 Properties = prev.Properties
+                    .SetItem(
+                        CrewProp,
+                        prev.Properties[CrewProp] with
+                        {
+                            Requirements = prev.Properties[CrewProp].Requirements.AddRange(
+                                kof.WrapMany(
+                                    new AllRequirement(kof.WrapMany(new AuthorHasRoleRequirement())),
+                                    new RequiredAuthorRolesRequirement(
+                                        ["director", "story", "screenwriter", "producer"]
+                                    )
+                                )
+                            )
+                        }
+                    )
                     .Remove(VideoAnnotationProp)
                     .Add(
                         AiUsageDeclarationProp,

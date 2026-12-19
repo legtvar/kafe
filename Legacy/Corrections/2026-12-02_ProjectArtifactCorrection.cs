@@ -73,7 +73,7 @@ namespace Kafe.Legacy.Corrections
                 linkedSubtitleCount += MigrateSubtitleLinks(db, projectShards);
                 RenameShardsFromArtifacts(db, projectShards, artifacts);
 
-                AddAuthorReferences(properties, project.Authors);
+                AddAuthorReferences(properties, project.Authors, blueprint);
 
                 if (artifactId.IsEmpty)
                 {
@@ -226,7 +226,8 @@ namespace Kafe.Legacy.Corrections
 
         private static void AddAuthorReferences(
             IDictionary<string, KafeObject> properties,
-            ImmutableArray<LegacyProjectInfo.ProjectAuthorInfo> authors
+            ImmutableArray<LegacyProjectInfo.ProjectAuthorInfo> authors,
+            BlueprintInfo? blueprint
         )
         {
             AddAuthorGroup(authors, ProjectAuthorKind.Cast);
@@ -241,7 +242,7 @@ namespace Kafe.Legacy.Corrections
                     .Where(a => a.Kind == kind)
                     .Select(a => new AuthorReference(a.Id, name: null, a.Roles))
                     .ToImmutableArray();
-                if (objects.Length > 0)
+                if (objects.Length > 0 || DeclaresRequiredArray(blueprint, propertyName))
                 {
                     properties[propertyName] = new KafeObject(
                         CommonMod.Types.Scalar.AuthorRef with { IsArray = true },
@@ -271,6 +272,13 @@ namespace Kafe.Legacy.Corrections
                     .ToImmutableArray();
                 if (orderedReferences.Length == 0)
                 {
+                    if (DeclaresRequiredArray(blueprint, propertyName))
+                    {
+                        properties[propertyName] = new KafeObject(
+                            CommonMod.Types.Scalar.ShardRef with { IsArray = true },
+                            ImmutableArray<ShardReference>.Empty
+                        );
+                    }
                     return;
                 }
 
@@ -347,6 +355,18 @@ namespace Kafe.Legacy.Corrections
                 LegacyBlueprintsCorrection.LicensesProp,
                 projectShards.Where(p => p.shard.Kind == ShardKind.Blob)
             );
+        }
+
+        private static bool DeclaresRequiredArray(BlueprintInfo? blueprint, string propertyName)
+        {
+            if (blueprint?.Properties.TryGetValue(propertyName, out var property) != true)
+            {
+                return false;
+            }
+
+            return property.Requirements.Any(r => r.Value is RequiredRequirement)
+                && property.Requirements.Any(r => r.Value is TypeRequirement requirement
+                    && requirement.Include.Any(t => t.IsArray));
         }
 
         private int MigrateSubtitleLinks(

@@ -168,6 +168,58 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
+    public async Task ProjectArtifactMigration_RequiredAuthorAndShardArraysWithoutValues_AreMaterializedEmpty()
+    {
+        const string projectId = "migprjempty";
+        await SeedProject(
+            projectId,
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu26Blueprint);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project?.ArtifactId);
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
+        Assert.NotNull(artifact);
+
+        var crew = artifact.Properties[LegacyBlueprintsCorrection.CrewProp];
+        Assert.True(crew.Type.IsArray);
+        Assert.Empty(Assert.IsType<ImmutableArray<AuthorReference>>(crew.Value));
+        var coverPhotos = artifact.Properties[LegacyBlueprintsCorrection.CoverPhotosProp];
+        Assert.True(coverPhotos.Type.IsArray);
+        Assert.Empty(Assert.IsType<ImmutableArray<ShardReference>>(coverPhotos.Value));
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_RequiredMateArraysWithoutValues_AreMaterializedEmpty()
+    {
+        const string projectId = "migprjematm";
+        await SeedProject(projectId, blueprintFactory: LegacyBlueprintsCorrection.GetMateBlueprint);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project?.ArtifactId);
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
+        Assert.NotNull(artifact);
+
+        foreach (var propertyName in new[]
+        {
+            LegacyBlueprintsCorrection.BlendProp,
+            LegacyBlueprintsCorrection.RenderedImagesProp
+        })
+        {
+            var property = artifact.Properties[propertyName];
+            Assert.True(property.Type.IsArray);
+            Assert.Empty(Assert.IsType<ImmutableArray<ShardReference>>(property.Value));
+        }
+        Assert.DoesNotContain(LegacyBlueprintsCorrection.RenderedAnimationsProp, artifact.Properties.Keys);
+        Assert.DoesNotContain(LegacyBlueprintsCorrection.TexturesProp, artifact.Properties.Keys);
+    }
+
+    [Fact]
     public async Task ProjectArtifactMigration_LegacyCreationName_OverwritesMainArtifactName()
     {
         const string projectId = "migprjname0";

@@ -56,6 +56,104 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task AuthorHasRoleRequirement_AuthorWithoutRole_ReportsDiagnostic()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(new AuthorReference(null, "Role-less author", []));
+
+        var diagnostics = await Validate(provider, new AuthorHasRoleRequirement(), target);
+
+        var diagnostic = Assert.IsType<AuthorHasNoRolesDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal("Role-less author", diagnostic.AuthorDisplayName);
+    }
+
+    [Fact]
+    public async Task AuthorHasRoleRequirement_AuthorWithRole_ReturnsNoDiagnostic()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(new AuthorReference(null, "Director", ["director"]));
+
+        var diagnostics = await Validate(provider, new AuthorHasRoleRequirement(), target);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task AllRequirement_MultipleAuthorsWithoutRoles_ReportsEveryAuthor()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray.Create(
+            new AuthorReference(null, "First", []),
+            new AuthorReference(null, "Second", ["director"]),
+            new AuthorReference(null, "Third", [])));
+        var requirement = new AllRequirement([factory.Wrap(new AuthorHasRoleRequirement())]);
+
+        var diagnostics = await Validate(provider, requirement, target);
+
+        Assert.Equal(2, diagnostics.Length);
+        Assert.Equal(
+            ["First", "Third"],
+            diagnostics.Select(d => Assert.IsType<AuthorHasNoRolesDiagnostic>(d.Payload).AuthorDisplayName));
+    }
+
+    [Fact]
+    public async Task RequiredAuthorRolesRequirement_MissingRoles_ReportsOnlyMissingRoles()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray.Create(
+            new AuthorReference(null, "Director", ["director"]),
+            new AuthorReference(null, "Writer", ["story"])));
+        string[] requiredRoles = ["director", "story", "screenwriter", "producer"];
+
+        var diagnostics = await Validate(
+            provider,
+            new RequiredAuthorRolesRequirement([.. requiredRoles]),
+            target);
+
+        var diagnostic = Assert.IsType<MissingRequiredAuthorRolesDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(requiredRoles, diagnostic.RequiredRoles);
+        Assert.Equal(["screenwriter", "producer"], diagnostic.MissingRoles);
+    }
+
+    [Fact]
+    public async Task RequiredAuthorRolesRequirement_EmptyAuthorArray_ReportsEveryRequiredRole()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray<AuthorReference>.Empty);
+        string[] requiredRoles = ["director", "story", "screenwriter", "producer"];
+
+        var diagnostics = await Validate(
+            provider,
+            new RequiredAuthorRolesRequirement([.. requiredRoles]),
+            target);
+
+        var diagnostic = Assert.IsType<MissingRequiredAuthorRolesDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal(requiredRoles, diagnostic.MissingRoles);
+    }
+
+    [Fact]
+    public async Task RequiredAuthorRolesRequirement_UnionContainsAllRoles_ReturnsNoDiagnostic()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var target = factory.Wrap(ImmutableArray.Create(
+            new AuthorReference(null, "First", ["director", "story"]),
+            new AuthorReference(null, "Second", ["screenwriter", "producer"])));
+
+        var diagnostics = await Validate(
+            provider,
+            new RequiredAuthorRolesRequirement(["director", "story", "screenwriter", "producer"]),
+            target);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
     public async Task ShardRequirement_ShardReferenceArray_ReportsIncompatibility()
     {
         using var provider = CreateProvider(out var shards);

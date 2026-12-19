@@ -137,6 +137,39 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         Assert.Contains(CommonMod.Types.Scalar.ShardRef with { IsArray = true }, type.Include);
     }
 
+    [Theory]
+    [InlineData(2026)]
+    [InlineData(2027)]
+    public void LegacyBlueprintsCorrection_ModernCrewProperties_RequireRoles(int year)
+    {
+        var requirements = GetFestivalBlueprint(year)
+            .Properties[LegacyBlueprintsCorrection.CrewProp]
+            .Requirements;
+
+        var all = Assert.IsType<AllRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is AllRequirement).Value);
+        Assert.Contains(all.Requirements, r => r.Value is AuthorHasRoleRequirement);
+        var requiredRoles = Assert.IsType<RequiredAuthorRolesRequirement>(Assert.Single(
+            requirements,
+            r => r.Value is RequiredAuthorRolesRequirement).Value);
+        Assert.Equal(["director", "story", "screenwriter", "producer"], requiredRoles.RequiredRoles);
+    }
+
+    [Theory]
+    [InlineData(2023)]
+    [InlineData(2024)]
+    [InlineData(2025)]
+    public void LegacyBlueprintsCorrection_LegacyCrewProperties_DoNotRequireRoles(int year)
+    {
+        var requirements = GetFestivalBlueprint(year)
+            .Properties[LegacyBlueprintsCorrection.CrewProp]
+            .Requirements;
+
+        Assert.DoesNotContain(requirements, r => r.Value is AllRequirement);
+        Assert.DoesNotContain(requirements, r => r.Value is RequiredAuthorRolesRequirement);
+    }
+
     [Fact]
     public void GetMateProjectBlueprint_MatchMateSettingsAndTemporaryBlueprint_ReturnsExpectedRequirements()
     {

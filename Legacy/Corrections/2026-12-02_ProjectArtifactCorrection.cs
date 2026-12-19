@@ -955,16 +955,27 @@ namespace Kafe.Data
     }
 }
 
+// NB: A snapshot of the shard types from the time of this correction.
 namespace Kafe.Media.Deprecated
 {
     [Obsolete("Use `Kafe.Mate.BlendInfo` instead.")]
     public record BlendInfo(
         string FileExtension,
         string MimeType,
-        string? Error = null
+        ImmutableArray<PigeonsTestInfo>? Tests,
+        string? Error
     );
 
-    [Obsolete("Blob metadata is stored directly on ShardInfo and uses the core blob payload.")]
+    [Obsolete("Use `Kafe.Mate.PigeonsTestInfo` instead.")]
+    public record PigeonsTestInfo(
+        string? Label,
+        string? State,
+        string? Datablock,
+        string? Message,
+        string? Traceback
+    );
+
+    [Obsolete("Use `Kafe.BlobShard` instead.")]
     public record BlobInfo(
         string FileExtension,
         string MimeType,
@@ -973,26 +984,26 @@ namespace Kafe.Media.Deprecated
 
     [Obsolete("Use `Kafe.Media.VideoStreamInfo` instead.")]
     public record VideoStreamInfo(
-        string Codec,
-        long Bitrate,
-        int Width,
-        int Height,
+        string? Codec,
+        long? Bitrate,
+        int? Width,
+        int? Height,
         double Framerate
     );
 
     [Obsolete("Use `Kafe.Media.AudioStreamInfo` instead.")]
     public record AudioStreamInfo(
-        string Codec,
-        long Bitrate,
-        int Channels,
-        int SampleRate
+        string? Codec,
+        long? Bitrate,
+        int? Channels,
+        int? SampleRate
     );
 
     [Obsolete("Use `Kafe.Media.SubtitleStreamInfo` instead.")]
     public record SubtitleStreamInfo(
         string? Language,
-        string Codec,
-        long Bitrate
+        string? Codec,
+        long? Bitrate
     );
 
     [Obsolete("Use `Kafe.Media.MediaInfo` instead.")]
@@ -1025,8 +1036,8 @@ namespace Kafe.Media.Deprecated
         string FileExtension,
         string MimeType,
         string? Language,
-        string Codec,
-        long Bitrate,
+        string? Codec,
+        long? Bitrate,
         bool IsCorrupted
     );
 }

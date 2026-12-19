@@ -123,7 +123,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await SeedArtifact(projectId, secondModelArtifactId, LegacyBlueprintsCorrection.BlendBlueprintSlot);
         await using (var session = Store.IdentitySession())
         {
-            var blendInfo = new Kafe.Media.Deprecated.BlendInfo(".blend", Kafe.Const.BlendMimeType);
+            var blendInfo = new Kafe.Media.Deprecated.BlendInfo(".blend", Kafe.Const.BlendMimeType, [], null);
             session.Events.KafeStartStream<ShardInfo>(
                 shardId,
                 new BlendShardCreated(shardId, CreationMethod.Manual, artifactId, blendInfo)

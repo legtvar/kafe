@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Kafe.Diagnostics;
 
@@ -43,13 +44,23 @@ public sealed class StringLengthRequirementHandler : RequirementHandlerBase<Stri
         if (context.Requirement.Min is not null
             && value.MinLength < context.Requirement.Min.Value)
         {
-            context.Report(new StringTooShortDiagnostic(value, context.Requirement.Min.Value));
+            context.Report(new StringTooShortDiagnostic(
+                value,
+                context.Requirement.Min.Value,
+                context.Target is LocalizedString
+                    ? value.GetRaw().MinBy(p => p.Value.Length).Key
+                    : null));
         }
 
         if (context.Requirement.Max is not null
             && value.MaxLength > context.Requirement.Max.Value)
         {
-            context.Report(new StringTooLongDiagnostic(value, context.Requirement.Max.Value));
+            context.Report(new StringTooLongDiagnostic(
+                value,
+                context.Requirement.Max.Value,
+                context.Target is LocalizedString
+                    ? value.GetRaw().MaxBy(p => p.Value.Length).Key
+                    : null));
         }
 
         return ValueTask.CompletedTask;

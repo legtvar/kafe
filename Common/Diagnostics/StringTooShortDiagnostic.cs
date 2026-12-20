@@ -3,7 +3,8 @@ namespace Kafe.Diagnostics;
 [StaticKafeType]
 public record StringTooShortDiagnostic(
     LocalizedString Value,
-    int MinLength
+    int MinLength,
+    string? Language
 ) : IDiagnosticPayload
 {
     public static string Moniker => "string-too-short";
@@ -17,11 +18,13 @@ public record StringTooShortDiagnostic(
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (
             Const.InvariantCulture,
-            "String '{Value}' is too short. Minimum required length is {MinLength} characters (inclusive)."
+            "String '{Value}'{Language: in language '{}'|} is too short. "
+                + "Minimum required length is {MinLength} characters (inclusive)."
         ),
         (
             Const.CzechCulture,
-            "Řetězec '{Value}' je příliš krátký. Jeho minimální povolená délka je {MinLength} znaků (včetně)."
+            "Řetězec '{Value}'{Language: v jazyce '{}'|} je příliš krátký. "
+                + "Jeho minimální povolená délka je {MinLength} znaků (včetně)."
         )
     );
 }

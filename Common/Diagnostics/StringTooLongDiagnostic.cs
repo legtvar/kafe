@@ -3,7 +3,8 @@ namespace Kafe.Diagnostics;
 [StaticKafeType]
 public record StringTooLongDiagnostic(
     LocalizedString Value,
-    int MaxLength
+    int MaxLength,
+    string? Language
 ) : IDiagnosticPayload
 {
     public static string Moniker => "string-too-long";
@@ -17,11 +18,13 @@ public record StringTooLongDiagnostic(
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (
             Const.InvariantCulture,
-            "String '{Value}' is too long. Maximum allowed length is {MaxLength} characters (inclusive)."
+            "String '{Value}'{Language: in language '{}'|} is too long. "
+                + "Maximum allowed length is {MaxLength} characters (inclusive)."
         ),
         (
             Const.CzechCulture,
-            "Řetězec '{Value}' je příliš dlouhý. Jeho maximální povolená délka je {MaxLength} znaků (včetně)."
+            "Řetězec '{Value}'{Language: v jazyce '{}'|} je příliš dlouhý. "
+                + "Jeho maximální povolená délka je {MaxLength} znaků (včetně)."
         )
     );
 }

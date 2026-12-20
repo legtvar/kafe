@@ -653,16 +653,16 @@ namespace Kafe.Legacy.Corrections
                             .AddRange(prev.Properties[FilmProp].Requirements
                                 .Select(r => r.Value)
                                 .OfType<ShardLinkRequirement>()
-                                .Select(r => r with
+                                .Select(r => kof.Wrap(r with
                                 {
                                     Requirements = r.Requirements
-                                        .RemoveAll(q => q is SubtitlesCodecRequirement)
-                                        .Add(new SubtitlesCodecRequirement(["subrip"], []))
-                                }))
+                                        .RemoveAll(q => q.Value is SubtitlesCodecRequirement)
+                                        .Add(kof.Wrap(new SubtitlesCodecRequirement(["subrip"], [])))
+                                })))
                     })
                     .SetItem(VideoAnnotationProp, prev.Properties[VideoAnnotationProp] with
                     {
-                        Requirements = prev.Properties[FilmProp].Requirements
+                        Requirements = prev.Properties[VideoAnnotationProp].Requirements
                             .RemoveAll(r => r.Value is VideoFramerateRequirement)
                             .Add(
                                 kof.Wrap(
@@ -670,15 +670,15 @@ namespace Kafe.Legacy.Corrections
                                 )
                             )
                             .RemoveAll(r => r.Value is ShardLinkRequirement)
-                            .AddRange(prev.Properties[FilmProp].Requirements
+                            .AddRange(prev.Properties[VideoAnnotationProp].Requirements
                                 .Select(r => r.Value)
                                 .OfType<ShardLinkRequirement>()
-                                .Select(r => r with
+                                .Select(r => kof.Wrap(r with
                                 {
                                     Requirements = r.Requirements
-                                        .RemoveAll(q => q is SubtitlesCodecRequirement)
-                                        .Add(new SubtitlesCodecRequirement(["subrip"], []))
-                                }))
+                                        .RemoveAll(q => q.Value is SubtitlesCodecRequirement)
+                                        .Add(kof.Wrap(new SubtitlesCodecRequirement(["subrip"], [])))
+                                })))
                     }
                 )
             };

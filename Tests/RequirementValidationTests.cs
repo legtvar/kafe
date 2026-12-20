@@ -250,6 +250,80 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task StringLengthRequirement_PlainStringTooShort_OmitsLanguage()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+
+        var diagnostics = await Validate(
+            provider,
+            new StringLengthRequirement(3, null),
+            factory.Wrap("x"));
+
+        var diagnostic = Assert.IsType<StringTooShortDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Null(diagnostic.Language);
+        Assert.DoesNotContain("language", diagnostics[0].ToLocalizedString().Invariant);
+    }
+
+    [Fact]
+    public async Task StringLengthRequirement_PlainStringTooLong_OmitsLanguage()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+
+        var diagnostics = await Validate(
+            provider,
+            new StringLengthRequirement(null, 3),
+            factory.Wrap("long"));
+
+        var diagnostic = Assert.IsType<StringTooLongDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Null(diagnostic.Language);
+        Assert.DoesNotContain("language", diagnostics[0].ToLocalizedString().Invariant);
+    }
+
+    [Fact]
+    public async Task StringLengthRequirement_LocalizedStringTooShort_ReportsShortestLanguage()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var value = LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "long",
+            ["cs"] = "x"
+        });
+
+        var diagnostics = await Validate(
+            provider,
+            new StringLengthRequirement(3, null),
+            factory.Wrap(value));
+
+        var diagnostic = Assert.IsType<StringTooShortDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal("cs", diagnostic.Language);
+        Assert.Contains("in language 'cs'", diagnostics[0].ToLocalizedString().Invariant);
+    }
+
+    [Fact]
+    public async Task StringLengthRequirement_LocalizedStringTooLong_ReportsLongestLanguage()
+    {
+        using var provider = CreateProvider(out _);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var value = LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "long",
+            ["cs"] = "x"
+        });
+
+        var diagnostics = await Validate(
+            provider,
+            new StringLengthRequirement(null, 3),
+            factory.Wrap(value));
+
+        var diagnostic = Assert.IsType<StringTooLongDiagnostic>(Assert.Single(diagnostics).Payload);
+        Assert.Equal("en", diagnostic.Language);
+        Assert.Contains("in language 'en'", diagnostics[0].ToLocalizedString().Invariant);
+    }
+
+    [Fact]
     public async Task ShardRequirement_ShardReferenceArray_ReportsIncompatibility()
     {
         using var provider = CreateProvider(out var shards);

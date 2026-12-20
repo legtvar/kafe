@@ -931,7 +931,8 @@ namespace Kafe.Legacy.Corrections
                                         .Select(r => r with
                                         {
                                             Min = 20_000_000,
-                                            Max = 100_000_000
+                                            Max = 100_000_000,
+                                            Tolerance = 1_000_000
                                         })
                                     )
                                     .RemoveAll(r => r is VideoFramerateRequirement)

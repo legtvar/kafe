@@ -7,6 +7,18 @@ namespace Kafe.Common.Tests;
 public class DiagnosticParameterPathTests
 {
     [Fact]
+    public void DiagnosticParameterPath_FromJsonPointer_RoundTripsRootTypeAndSegments()
+    {
+        var path = DiagnosticParameterPath.Create(typeof(TestRoot), "Items", "0", "Name");
+
+        var restored = DiagnosticParameterPath.FromJsonPointer(typeof(TestRoot), path.ToJsonPointer());
+
+        Assert.Equal(path.RootType, restored.RootType);
+        Assert.Equal(path.ToJsonPointer(), restored.ToJsonPointer());
+        Assert.Equal(path.Expression.ToString(), restored.Expression.ToString());
+    }
+
+    [Fact]
     public void DiagnosticParameterPath_MemberAccess_PreservesExpressionAndRootType()
     {
         Expression<Func<TestRoot, object?>> expression = root => root.Child.Name;

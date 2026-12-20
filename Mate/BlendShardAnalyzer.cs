@@ -14,7 +14,6 @@ public class BlendShardAnalyzer
             payload: new BlendInfo(
                 FileExtension: Const.BlendFileExtension,
                 MimeType: Const.BlendMimeType,
-                Tests: null,
                 Error: null
             ),
             fileExtension: Const.BlendFileExtension

@@ -13,7 +13,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Data.Diagnostics;
-using Kafe.Diagnostics;
+using Kafe.Data.Documents;
 
 namespace Kafe.Data.Services;
 
@@ -284,7 +284,7 @@ public class ProjectService(
         return true;
     }
 
-    public async Task<Err<ArtifactValidationReport>> Validate(
+    public async Task<Err<ArtifactValidationInfo>> Validate(
         Hrib id,
         CancellationToken ct = default
     )
@@ -313,6 +313,12 @@ public class ProjectService(
             return Err.Fail(new MissingBlueprintDiagnostic(projectGroup.Id));
         }
 
-        return await artifactService.Validate(project.ArtifactId, projectGroup.BlueprintId, ct);
+        var validation = await db.LoadAsync<ArtifactValidationInfo>(project.ArtifactId, ct);
+        if (validation is not null)
+        {
+            return validation;
+        }
+
+        return new Diagnostic(new ArtifactNotValidatedDiagnostic(project.ArtifactId));
     }
 }

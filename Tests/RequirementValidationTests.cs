@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -10,14 +13,20 @@ using Kafe.Diagnostics;
 using Kafe.Requirements;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
+using Kafe.Data.Options;
+using Kafe.Data.Services;
 using Kafe.Legacy.Corrections;
 using Kafe.Media;
+using Kafe.Mate;
+using Kafe.Mate.Diagnostics;
+using Kafe.Mate.Requirements;
 using Kafe.Media.Diagnostics;
 using Kafe.Media.Requirements;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Kafe.Tests;
@@ -652,6 +661,88 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public async Task PigeonsHomeworkRequirement_InvalidPayload_ReportsIncompatibility()
+    {
+        using var provider = CreateProvider(out var shards);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var reference = AddShard(provider, shards, CreateShard(ImageInfo(100, 100), factory));
+
+        var diagnostics = await Validate(
+            provider,
+            new PigeonsHomeworkRequirement("Homework 2 - Composition"),
+            reference);
+
+        Assert.IsType<IncompatibleRequirementDiagnostic>(Assert.Single(diagnostics).Payload);
+    }
+
+    [Fact]
+    public async Task PigeonsHomeworkRequirement_ValidBlend_PassesHomeworkTypeToBlendService()
+    {
+        var http = new StubHttpClientFactory();
+        using var provider = CreateProvider(out var shards, http);
+        var factory = provider.GetRequiredService<KafeObjectFactory>();
+        var options = provider.GetRequiredService<IOptions<StorageOptions>>().Value;
+        options.ShardDirectories[MateMod.Types.Shard.Blend] = "blends";
+        var blend = CreateShard(new BlendInfo(), factory);
+        var path = Path.Combine(options.ArchiveDirectory, "blends", blend.Id, "original.blend");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, "blend", TestContext.Current.CancellationToken);
+        var reference = AddShard(provider, shards, blend);
+
+        var diagnostics = await Validate(
+            provider,
+            new PigeonsHomeworkRequirement("Homework 2 - Composition"),
+            reference);
+
+        Assert.Empty(diagnostics);
+        Assert.Equal("Homework 2 - Composition", http.Request?.HomeworkType);
+    }
+
+    [Fact]
+    public void BlendService_MissingPigeonsResult_ReportsMissingTestResult()
+    {
+        var result = BlendService.ValidatePigeons(new PigeonsTestResponse(Tests: null));
+
+        Assert.True(result.HasError);
+        Assert.IsType<MissingPigeonsTestResultDiagnostic>(Assert.Single(result.Diagnostic.Value.Children).Payload);
+    }
+
+    [Fact]
+    public void BlendService_PigeonsExecutionError_ReportsFailedToRun()
+    {
+        var result = BlendService.ValidatePigeons(new PigeonsTestResponse(
+            Tests: [],
+            Error: "No valid homework type found for the provided project group."));
+
+        Assert.True(result.HasError);
+        var error = Assert.IsType<PigeonsFailedToRunDiagnostic>(Assert.Single(result.Diagnostic.Value.Children).Payload);
+        Assert.Equal("No valid homework type found for the provided project group.", error.Error);
+    }
+
+    [Fact]
+    public void BlendService_PigeonsTestStatuses_MapToDiagnosticSeverities()
+    {
+        var result = BlendService.ValidatePigeons(new PigeonsTestResponse(
+        [
+            new PigeonsTestInfo("ok", "OK", null, null, null),
+            new PigeonsTestInfo("bad", "ERROR", null, null, null)
+        ]));
+
+        Assert.True(result.HasError);
+        Assert.Equal(
+            [DiagnosticSeverity.Info, DiagnosticSeverity.Error],
+            result.Diagnostic.Value.Children.Select(c => c.Severity));
+    }
+
+    [Fact]
+    public void BlendService_ValidPigeonsTests_ReturnsNoDiagnostic()
+    {
+        var result = BlendService.ValidatePigeons(new PigeonsTestResponse(Tests: []));
+
+        Assert.False(result.HasError);
+    }
+
+    [Fact]
     public void LegacyBlueprint_AllRequirements_AreRegisteredWithHandlers()
     {
         using var provider = CreateProvider(out _);
@@ -765,7 +856,9 @@ public sealed class RequirementValidationTests
             .ValidateRequirement(requirement, target, TestContext.Current.CancellationToken);
     }
 
-    private static ServiceProvider CreateProvider(out FakeShardRepository shards)
+    private static ServiceProvider CreateProvider(
+        out FakeShardRepository shards,
+        IHttpClientFactory? httpClientFactory = null)
     {
         var registry = new KafeTypeRegistry();
         var services = new ServiceCollection();
@@ -775,14 +868,63 @@ public sealed class RequirementValidationTests
             new TestHostEnvironment());
         modRegistry.Register(new CommonMod(), services);
         modRegistry.Register(new MediaMod(), services);
+        modRegistry.Register(new MateMod(), services);
         registry.Freeze();
 
         shards = new FakeShardRepository();
         services.AddSingleton(registry);
         services.AddSingleton<KafeObjectFactory>();
+        if (httpClientFactory is null)
+        {
+            services.AddHttpClient();
+        }
+        else
+        {
+            services.AddSingleton(httpClientFactory);
+        }
+        services.AddSingleton<StorageService>();
+        services.AddSingleton<IOptions<StorageOptions>>(Options.Create(new StorageOptions
+        {
+            SecretsDirectory = "/tmp/kafe-validation",
+            TempDirectory = "/tmp/kafe-validation",
+            ArchiveDirectory = "/tmp/kafe-validation",
+            GeneratedDirectory = "/tmp/kafe-validation"
+        }));
         services.AddScoped<RequirementValidator>();
         services.AddSingleton<IReadById<IShard>>(shards);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    private sealed class StubHttpClientFactory : IHttpClientFactory
+    {
+        private readonly StubHttpMessageHandler handler = new();
+
+        public PigeonsTestRequest? Request => handler.Request;
+
+        public HttpClient CreateClient(string name)
+        {
+            return new HttpClient(handler) { BaseAddress = new Uri("http://pigeons.test") };
+        }
+    }
+
+    private sealed class StubHttpMessageHandler : HttpMessageHandler
+    {
+        public PigeonsTestRequest? Request { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            if (request.Content is not null)
+            {
+                var json = await request.Content.ReadAsStringAsync(cancellationToken);
+                Request = JsonSerializer.Deserialize<PigeonsTestRequest>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"Tests\":[],\"Error\":null}")
+            };
+        }
     }
 
     private sealed class FakeShardRepository : IReadById<IShard>

@@ -400,7 +400,6 @@ public static class TransferMaps
         return new BlendDto(
             FileExtension: data.FileExtension,
             MimeType: data.MimeType,
-            Tests: data.Tests?.Select(ToBlendTestResponseDto).ToImmutableArray(),
             Error: data.Error
         );
     }

@@ -54,6 +54,19 @@ public sealed record DiagnosticParameterPath
         return new DiagnosticParameterPath(Expr.Lambda(body, root));
     }
 
+    public static DiagnosticParameterPath FromJsonPointer(Type rootType, string pointer)
+    {
+        if (string.IsNullOrEmpty(pointer) || pointer[0] != '/')
+        {
+            throw new ArgumentException("A diagnostic parameter pointer must start with '/'.", nameof(pointer));
+        }
+
+        return Create(
+            rootType,
+            pointer.Split('/', StringSplitOptions.RemoveEmptyEntries)
+        );
+    }
+
     public string ToJsonPointer(JsonSerializerOptions? options = null)
     {
         options ??= JsonSerializerOptions.Default;

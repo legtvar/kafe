@@ -14,6 +14,7 @@ using Kafe.Data.Events;
 using Kafe.Media;
 using Kafe.Media.Requirements;
 using Kafe.Legacy.Requirements;
+using Kafe.Mate.Requirements;
 using Marten;
 using Microsoft.Extensions.Logging;
 using Kafe.Legacy.Corrections;
@@ -268,7 +269,9 @@ namespace Kafe.Legacy.Corrections
                         kof,
                         ("3D Model", "3D model", "3D model"),
                         Mate.MateMod.Types.Shard.Blend,
-                        minimumCount: 1
+                        minimumCount: 1,
+                        // NB: The only MATE group was related to HW2 so this hard-coded value is fine.
+                        additionalRequirements: kof.WrapMany(new PigeonsHomeworkRequirement("Homework 2 - Composition"))
                     ),
                     [RenderedImagesProp] = CreateShardArrayProp(
                         kof,
@@ -891,13 +894,19 @@ namespace Kafe.Legacy.Corrections
             KafeObjectFactory kof,
             (string Invariant, string Czech, string Slovak) names,
             KafeType payloadType,
-            int minimumCount
+            int minimumCount,
+            ImmutableArray<KafeObject> additionalRequirements = default
         )
         {
+            var perItemRequirements = kof.WrapMany(new ShardPayloadTypeRequirement([payloadType]));
+            if (!additionalRequirements.IsDefaultOrEmpty)
+            {
+                perItemRequirements = perItemRequirements.AddRange(additionalRequirements);
+            }
             var requirements = kof.WrapMany(
                 new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
                 new ArrayLengthRequirement(minimumCount, null),
-                new EachItemRequirement(kof.WrapMany(new ShardPayloadTypeRequirement([payloadType])))
+                new EachItemRequirement(perItemRequirements)
             );
             if (minimumCount > 0)
             {

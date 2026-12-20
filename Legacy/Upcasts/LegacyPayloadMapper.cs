@@ -78,7 +78,6 @@ internal static class LegacyPayloadMapper
             new Mate.BlendInfo(
                 info.FileExtension,
                 info.MimeType,
-                Tests: null,
                 info.Error
             )
         );

@@ -10,6 +10,7 @@ using Kafe.Media;
 using Kafe.Media.Requirements;
 using Kafe.Requirements;
 using Kafe.Legacy.Requirements;
+using Kafe.Mate.Requirements;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -204,6 +205,13 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         Assert.Contains(
             blueprint.Properties[LegacyBlueprintsCorrection.DescriptionProp].Requirements,
             r => r.Value is StringLengthRequirement { Min: 0, Max: 10000 });
+        var blendEachItem = Assert.IsType<EachItemRequirement>(Assert.Single(
+            blueprint.Properties[LegacyBlueprintsCorrection.BlendProp].Requirements,
+            r => r.Value is EachItemRequirement).Value);
+        var homework = Assert.IsType<PigeonsHomeworkRequirement>(Assert.Single(
+            blendEachItem.Requirements,
+            r => r.Value is PigeonsHomeworkRequirement).Value);
+        Assert.Equal("Homework 2 - Composition", homework.HomeworkType);
         Assert.Contains(
             blueprint.Properties[LegacyBlueprintsCorrection.BlendProp].Requirements,
             r => r.Value is ArrayLengthRequirement { Min: 1 });
@@ -224,7 +232,6 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
         var blueprints = new[]
         {
-            LegacyBlueprintsCorrection.GetWmaBlueprint(factory),
             GetFestivalBlueprint(2023),
             GetFestivalBlueprint(2024),
             GetFestivalBlueprint(2025),

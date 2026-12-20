@@ -49,13 +49,11 @@ public partial record struct Diagnostic : IFormattable, IInvalidable
 
     public DiagnosticSeverity Severity { get; init; }
 
-    [JsonIgnore]
     public DiagnosticParameterPath? ParameterPath { get; init; }
 
     /// <summary>
     /// Diagnostics nested beneath this one, independently of its payload type.
     /// </summary>
-    [JsonIgnore]
     public ImmutableArray<Diagnostic> Children { get; init; } = [];
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

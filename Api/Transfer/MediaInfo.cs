@@ -53,7 +53,6 @@ public record SubtitlesDto(
 public record BlendDto(
     string FileExtension,
     string MimeType,
-    ImmutableArray<PigeonsTestInfoDto>? Tests,
     string? Error
 );
 

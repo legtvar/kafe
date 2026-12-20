@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -16,7 +17,9 @@ public class RequirementValidator(
     public async Task<ArtifactValidationReport> ValidateArtifact(
         IArtifact artifact,
         IBlueprint blueprint,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        IReadOnlySet<string>? propertyNames = null,
+        bool validateAdditionalProperties = true
     )
     {
         var validationStarted = DateTimeOffset.UtcNow;
@@ -25,6 +28,11 @@ public class RequirementValidator(
         // TODO: Parallelize
         foreach (var property in blueprint.Properties)
         {
+            if (propertyNames is not null && !propertyNames.Contains(property.Key))
+            {
+                continue;
+            }
+
             var propertyDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
             if (!artifact.Properties.TryGetValue(property.Key, out var target))
             {
@@ -59,7 +67,7 @@ public class RequirementValidator(
             }
         }
 
-        if (!blueprint.AllowAdditionalProperties)
+        if (validateAdditionalProperties && !blueprint.AllowAdditionalProperties)
         {
             var additionalProperties = artifact.Properties.Keys.Except(blueprint.Properties.Keys)
                 .Order(StringComparer.InvariantCulture).ToImmutableArray();

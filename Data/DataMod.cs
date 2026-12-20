@@ -26,6 +26,7 @@ using Weasel.Postgresql;
 using Weasel.Postgresql.Functions;
 using Kafe.Data.Diagnostics;
 using Kafe.Data.Events;
+using Kafe.Diagnostics;
 
 namespace Kafe.Data;
 
@@ -63,6 +64,8 @@ public partial class DataMod : IMod
         services.AddScoped<OrganizationService>();
         services.AddScoped<RoleService>();
         services.AddScoped<BlueprintService>();
+        services.AddSingleton<ArtifactValidationDaemon>();
+        services.AddHostedService(s => s.GetRequiredService<ArtifactValidationDaemon>());
 
         services.AddOptions<StorageOptions>()
             .BindConfiguration("Storage")
@@ -158,6 +161,9 @@ public partial class DataMod : IMod
                 o.Converters.Add(new LocalizedStringJsonConverter());
                 o.Converters.Add(new KafeTypeJsonConverter(typeRegistry));
                 o.Converters.Add(new KafeObjectJsonConverterFactory(typeRegistry));
+                o.Converters.Add(new DiagnosticPayloadJsonConverter(typeRegistry));
+                o.Converters.Add(new DiagnosticParameterPathJsonConverter(typeRegistry));
+                o.Converters.Add(new ReflectionTypeJsonConverter(typeRegistry));
                 o.Converters.Add(new FloatToIntJsonConverter());
             }
         );

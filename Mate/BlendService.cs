@@ -17,26 +17,10 @@ using Marten.Linq;
 namespace Kafe.Mate;
 
 public class BlendService(
-    StorageService storageService,
-    ArtifactService artifactService,
-    ShardService shardService,
     IHttpClientFactory httpClientFactory
 )
 {
     public const string TestEndpoint = "/test";
-
-    public async Task<ImmutableArray<ShardInfo>> GetUntestedBlends(CancellationToken ct)
-    {
-        var query = shardService.Query(
-            new ShardService.ShardFilter(
-                ShardPayloadType: typeof(BlendInfo)
-            )
-        );
-        query = (IMartenQueryable<ShardInfo>)query.Where(s =>
-            ((BlendInfo)s.Payload.Value).Error == null && ((BlendInfo)s.Payload.Value).Tests == null
-        );
-        return [..await query.ToListAsync(ct)];
-    }
 
     public async Task<Err<PigeonsTestResponse>> TestBlend(PigeonsTestRequest testRequest, CancellationToken ct)
     {
@@ -63,21 +47,26 @@ public class BlendService(
     }
 
 
-    private static Err<bool> ValidatePigeons(BlendInfo blend)
+    public static Err<bool> ValidatePigeons(PigeonsTestResponse response)
     {
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
-        if (blend.Error is not null)
+        if (response.Error is not null)
         {
-            diagnostics.Add(Diagnostic.Fail(new PigeonsFailedToRunDiagnostic(blend.Error)));
+            diagnostics.Add(Diagnostic.Fail(new PigeonsFailedToRunDiagnostic(response.Error)));
+        }
+        else if (response.Tests is null)
+        {
+            diagnostics.Add(Diagnostic.Fail(new MissingPigeonsTestResultDiagnostic()));
         }
 
-        diagnostics.AddRange((blend.Tests ?? []).Select(t => Diagnostic.Fail(
+        diagnostics.AddRange((response.Tests ?? []).Select(t => new Diagnostic(
             new PigeonsTestDiagnostic(
                 Label: t.Label,
                 Datablock: t.Datablock,
                 InnerMessage: t.Message,
                 Traceback: t.Traceback
-            )
+            ),
+            severityOverride: StatusToDiagnosticKind(t.State ?? string.Empty)
         )));
         if (diagnostics.Count > 0)
         {

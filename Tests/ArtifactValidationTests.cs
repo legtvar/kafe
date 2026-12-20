@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Threading.Tasks;
+using Kafe.Data;
+using Kafe.Data.Aggregates;
+using Kafe.Data.Diagnostics;
+using Kafe.Data.Documents;
+using Kafe.Data.Events;
+using Kafe.Data.Services;
+using Kafe.Diagnostics;
+using Kafe.Legacy.Corrections;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Kafe.Tests;
+
+[Collection(Const.Collections.Api)]
+public sealed class ArtifactValidationTests(ApiFixture fixture, ITestOutputHelper testOutput)
+    : ApiTestBase(fixture, testOutput)
+{
+    [Fact]
+    public async Task ArtifactValidation_UpdatedProperty_RevalidatesOnlyChangedPropertyAndReplacesDocument()
+    {
+        var (projectId, artifactId, blueprintId, artifact) = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var daemon = scope.ServiceProvider.GetRequiredService<ArtifactValidationDaemon>();
+        var db = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+        var ct = TestContext.Current.CancellationToken;
+
+        await daemon.ValidatePendingArtifacts(ct);
+
+        var initial = await db.LoadAsync<ArtifactValidationInfo>(artifactId.ToString(), ct);
+        Assert.NotNull(initial);
+        var latestSequence = await db.Events.QueryAllRawEvents()
+            .Where(e => e.StreamKey == artifactId.ToString())
+            .MaxAsync(e => e.Sequence, ct);
+        Assert.Equal(latestSequence, initial.EventId);
+        Assert.Contains(initial.Diagnostics, d => d.Payload is MissingLanguageDiagnostic);
+
+        var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+        var description = LocalizedString.Create((IReadOnlyDictionary<string, string>)new Dictionary<string, string>
+        {
+            ["en"] = "Short",
+            ["cs"] = "Krátko"
+        });
+        var updated = artifact with
+        {
+            Properties = artifact.Properties.SetItem(
+                LegacyBlueprintsCorrection.DescriptionProp,
+                factory.Wrap(description))
+        };
+        await using (var edit = Store.IdentitySession())
+        {
+            edit.Events.KafeAppend(artifactId, new ArtifactPropertiesSet(
+                artifactId.ToString(),
+                new Dictionary<string, ArtifactPropertySetter>
+                {
+                    [LegacyBlueprintsCorrection.DescriptionProp] = new(
+                        factory.Wrap(description),
+                        ExistingValueHandling.OverwriteExisting)
+                }.ToImmutableDictionary()
+            ));
+            await edit.SaveChangesAsync(ct);
+        }
+
+        var requirementValidator = scope.ServiceProvider.GetRequiredService<RequirementValidator>();
+        var blueprintService = scope.ServiceProvider.GetRequiredService<BlueprintService>();
+        var updatedEventId = latestSequence + 1;
+        var result = await daemon.ValidateArtifact(
+            updated,
+            blueprintId,
+            updatedEventId,
+            new HashSet<string> { LegacyBlueprintsCorrection.DescriptionProp },
+            requirementValidator,
+            blueprintService,
+            db,
+            ct
+        );
+
+        Assert.Equal(updatedEventId, result.EventId);
+        Assert.Contains(result.Diagnostics, d => d.Payload is StringTooShortDiagnostic);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Payload is MissingArtifactPropertyDiagnostic missing
+            && missing.PropertyKey == LegacyBlueprintsCorrection.DescriptionProp);
+        Assert.Contains(result.Diagnostics, d => d.Payload is MissingLanguageDiagnostic);
+        Assert.Contains(result.Diagnostics, d => d.Payload is MissingArtifactPropertyDiagnostic missing
+            && missing.PropertyKey == LegacyBlueprintsCorrection.FilmProp);
+        Assert.Single(await db.Query<ArtifactValidationInfo>().Where(v => v.Id == artifactId.ToString()).ToListAsync(ct));
+
+        var stale = await daemon.ValidateArtifact(
+            updated,
+            blueprintId,
+            updatedEventId - 1,
+            new HashSet<string> { LegacyBlueprintsCorrection.DescriptionProp },
+            requirementValidator,
+            blueprintService,
+            db,
+            ct
+        );
+        Assert.Equal(result.EventId, stale.EventId);
+        Assert.Equal(result.Diagnostics.Length, stale.Diagnostics.Length);
+        var registry = scope.ServiceProvider.GetRequiredService<KafeTypeRegistry>();
+        Assert.Contains(result.Diagnostics, d => d.ToLocalizedString(registry).Invariant.Contains("required"));
+    }
+
+    [Fact]
+    public async Task ProjectValidation_MissingValidationInfo_ReturnsWarning()
+    {
+        var (projectId, artifactId, _, _) = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+        var ct = TestContext.Current.CancellationToken;
+        db.Delete<ArtifactValidationInfo>(artifactId.ToString());
+        await db.SaveChangesAsync(ct);
+
+        var projects = scope.ServiceProvider.GetRequiredService<ProjectService>();
+        var result = await projects.Validate(projectId, ct);
+
+        Assert.False(result.HasError);
+        var diagnostic = Assert.Single(result.Value.Diagnostics);
+        Assert.IsType<ArtifactNotValidatedDiagnostic>(diagnostic.Payload);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+    }
+
+    private async Task<(Hrib ProjectId, Hrib ArtifactId, Hrib BlueprintId, ArtifactInfo Artifact)> SeedArtifact()
+    {
+        var projectId = Hrib.Create();
+        var artifactId = Hrib.Create();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+        var blueprint = LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory);
+        var blueprintId = Hrib.Parse(blueprint.Id);
+        await using var session = Store.IdentitySession();
+        session.Events.KafeStartStream<BlueprintInfo>(
+            blueprintId,
+            new BlueprintCreated(
+                blueprint.Id,
+                blueprint.CreationMethod,
+                blueprint.OrganizationId,
+                blueprint.Name),
+            new BlueprintPropertiesSet(blueprint.Id, blueprint.Properties));
+        session.Events.KafeStartStream<ProjectInfo>(projectId, new ProjectCreated(
+            projectId.ToString(),
+            OwnerId: null,
+            CreationMethod.Api,
+            TestSeedData.Group1Hrib,
+            ArtifactId: null));
+        session.Events.KafeStartStream<ArtifactInfo>(artifactId, new ArtifactCreated(
+            artifactId.ToString(),
+            CreationMethod.Api,
+            LocalizedString.CreateInvariant("Validation test"),
+            default));
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        session.Events.KafeAppend(TestSeedData.Group1Hrib, new ProjectGroupInfoChanged(
+            TestSeedData.Group1Hrib,
+            BlueprintId: blueprint.Id));
+        session.Events.KafeAppend(projectId, new ProjectArtifactSet(projectId.ToString(), artifactId.ToString()));
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var artifact = await session.LoadAsync<ArtifactInfo>(artifactId.ToString(), TestContext.Current.CancellationToken);
+        Assert.NotNull(artifact);
+        return (projectId, artifactId, blueprintId, artifact);
+    }
+}

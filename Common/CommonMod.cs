@@ -8,6 +8,7 @@ public sealed partial class CommonMod : IMod
 
     public void Configure(ModContext c)
     {
+        c.AddEntity<IArtifact>(new EntityRegistrationOptions { Moniker = "artifact" });
         c.AddDiagnosticPayload<GenericErrorDiagnostic>();
         c.AddDiagnosticPayload<UninitializedErrDiagnostic>();
         c.AddDiagnosticPayload<BadHribDiagnostic>();

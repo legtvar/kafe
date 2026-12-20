@@ -2,6 +2,7 @@
 using Asp.Versioning;
 using Kafe.Api.Transfer;
 using Kafe.Data.Services;
+using Kafe.Data.Diagnostics;
 using Kafe.Diagnostics;
 using Kafe.Legacy.Corrections;
 using System.Collections.Generic;
@@ -96,6 +97,7 @@ public class ProjectValidationEndpoint(
                 or $"/{LegacyBlueprintsCorrection.VideoAnnotationProp}"
                 or $"/{LegacyBlueprintsCorrection.CoverPhotosProp}"
                 or $"/{LegacyBlueprintsCorrection.BtsPhotosProp}" => "file",
+            _ when diagnostic.Payload is ArtifactNotValidatedDiagnostic => "info",
             _ => null
         };
         return [new ProjectDiagnosticDto(diagnostic.Severity, message, stage)];

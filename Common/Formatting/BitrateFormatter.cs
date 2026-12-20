@@ -43,7 +43,7 @@ public class BitrateFormatter : IKafeFormatter
             var log = (int)(Math.Log10(number) / 3);
             log = Math.Clamp(log, 0, Units.Length);
             unit = Units[log];
-            format = format[Units.Length..].TrimStart();
+            format = format[Specifier.Length..].TrimStart();
             scaledDown = number / Math.Pow(1000, log);
         }
 

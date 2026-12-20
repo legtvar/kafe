@@ -97,16 +97,13 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
         var messageBuilder = ImmutableDictionary.CreateBuilder<string, string>();
         foreach (var language in MessageFormat.Keys)
         {
-            var localizedMessage = typeRegistry is null
-                ? Smart.Format(MessageFormat[language], payload)
-                : Smart.Format(
-                    CreateFormatProvider(
-                        typeRegistry,
-                        language == Const.InvariantCultureCode
-                            ? Const.InvariantCulture
-                            : CultureInfo.GetCultureInfo(language)),
-                    MessageFormat[language],
-                    payload);
+            var culture = language == Const.InvariantCultureCode
+                ? Const.InvariantCulture
+                : CultureInfo.GetCultureInfo(language);
+            var localizedMessage = Smart.Format(
+                CreateFormatProvider(typeRegistry, culture),
+                MessageFormat[language],
+                payload);
             messageBuilder[language] = localizedMessage;
         }
 
@@ -126,9 +123,10 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
             throw new ArgumentException($"Payload must be of type '{PayloadType}'.", nameof(payload));
         }
 
-        var message = typeRegistry is null
-            ? Smart.Format(MessageFormat[culture], payload)
-            : Smart.Format(CreateFormatProvider(typeRegistry, culture), MessageFormat[culture], payload);
+        var message = Smart.Format(
+            CreateFormatProvider(typeRegistry, culture),
+            MessageFormat[culture],
+            payload);
         return new DiagnosticMessage
         {
             Severity = Severity,
@@ -141,10 +139,19 @@ public readonly record struct DiagnosticDescriptor : IInvalidable
     }
 
     private static AggregateFormatProvider CreateFormatProvider(
-        KafeTypeRegistry typeRegistry,
+        KafeTypeRegistry? typeRegistry,
         CultureInfo culture)
     {
-        return new AggregateFormatProvider(culture, [new KafeTypeFormatter(typeRegistry)]);
+        return new AggregateFormatProvider(
+            culture,
+            typeRegistry is null
+                ? [new FileLengthFormatter(), new BitrateFormatter(), new EnumerableFormatter()]
+                : [
+                    new KafeTypeFormatter(typeRegistry),
+                    new FileLengthFormatter(),
+                    new BitrateFormatter(),
+                    new EnumerableFormatter()
+                ]);
     }
 
 }

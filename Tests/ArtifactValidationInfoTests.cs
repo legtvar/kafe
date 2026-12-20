@@ -20,6 +20,7 @@ public sealed class ArtifactValidationInfoTests
         var restored = info.ToReport();
 
         Assert.Equal(42, info.EventId);
+        Assert.Equal(ArtifactValidationInfo.CurrentGeneration, info.Generation);
         Assert.Equal(report.ArtifactId, restored.ArtifactId);
         Assert.Equal(report.BlueprintId, restored.BlueprintId);
         Assert.Equal(report.ValidatedOn, restored.ValidatedOn);

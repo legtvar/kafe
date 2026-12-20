@@ -314,11 +314,27 @@ public class ProjectService(
         }
 
         var validation = await db.LoadAsync<ArtifactValidationInfo>(project.ArtifactId, ct);
-        if (validation is not null)
+        if (validation is null)
         {
-            return validation;
+            return new ArtifactValidationInfo(
+                project.ArtifactId,
+                projectGroup.BlueprintId,
+                0,
+                ArtifactValidationInfo.CurrentGeneration,
+                default,
+                [new Diagnostic(new ArtifactNotValidatedDiagnostic(project.ArtifactId))]
+            );
         }
 
-        return new Diagnostic(new ArtifactNotValidatedDiagnostic(project.ArtifactId));
+        if (validation.Generation != ArtifactValidationInfo.CurrentGeneration)
+        {
+            return validation with
+            {
+                Diagnostics = validation.Diagnostics.Add(
+                    new Diagnostic(new ArtifactValidationOutdatedDiagnostic(project.ArtifactId)))
+            };
+        }
+
+        return validation;
     }
 }

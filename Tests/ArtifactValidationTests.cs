@@ -124,13 +124,96 @@ public sealed class ArtifactValidationTests(ApiFixture fixture, ITestOutputHelpe
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
     }
 
+    [Fact]
+    public async Task ProjectValidation_OlderGeneration_ReturnsWarningWithoutPersistingIt()
+    {
+        var (projectId, artifactId, _, _) = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var daemon = scope.ServiceProvider.GetRequiredService<ArtifactValidationDaemon>();
+        var db = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+        var ct = TestContext.Current.CancellationToken;
+        await daemon.ValidatePendingArtifacts(ct);
+
+        var validation = await db.LoadAsync<ArtifactValidationInfo>(artifactId.ToString(), ct);
+        Assert.NotNull(validation);
+        db.Store(validation with { Generation = "older-generation" });
+        await db.SaveChangesAsync(ct);
+
+        var projects = scope.ServiceProvider.GetRequiredService<ProjectService>();
+        var result = await projects.Validate(projectId, ct);
+
+        Assert.False(result.HasError);
+        var warning = Assert.Single(result.Value.Diagnostics,
+            d => d.Payload is ArtifactValidationOutdatedDiagnostic);
+        Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
+        Assert.Equal(validation.Diagnostics.Length + 1, result.Value.Diagnostics.Length);
+
+        var persisted = await db.LoadAsync<ArtifactValidationInfo>(artifactId.ToString(), ct);
+        Assert.NotNull(persisted);
+        Assert.DoesNotContain(persisted.Diagnostics,
+            d => d.Payload is ArtifactValidationOutdatedDiagnostic);
+    }
+
+    [Fact]
+    public async Task ArtifactValidation_OlderGeneration_RevalidatesAfterNeverValidatedArtifacts()
+    {
+        var first = await SeedArtifact();
+        var second = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var daemon = scope.ServiceProvider.GetRequiredService<ArtifactValidationDaemon>();
+        var ct = TestContext.Current.CancellationToken;
+        await daemon.ValidatePendingArtifacts(ct);
+
+        ArtifactValidationInfo? firstInfo;
+        ArtifactValidationInfo? secondInfo;
+        await using (var read = Store.IdentitySession())
+        {
+            firstInfo = await read.LoadAsync<ArtifactValidationInfo>(first.ArtifactId.ToString(), ct);
+            secondInfo = await read.LoadAsync<ArtifactValidationInfo>(second.ArtifactId.ToString(), ct);
+        }
+        Assert.NotNull(firstInfo);
+        Assert.NotNull(secondInfo);
+
+        await using (var edit = Store.IdentitySession())
+        {
+            edit.Delete<ArtifactValidationInfo>(firstInfo.Id);
+            edit.Store(secondInfo with
+            {
+                Generation = "older-generation",
+                Diagnostics =
+                [
+                    new Diagnostic(new ArtifactValidationOutdatedDiagnostic(second.ArtifactId))
+                ]
+            });
+            await edit.SaveChangesAsync(ct);
+        }
+
+        await daemon.ValidatePendingArtifacts(ct);
+
+        await using var verify = Store.IdentitySession();
+        var firstResult = await verify.LoadAsync<ArtifactValidationInfo>(first.ArtifactId.ToString(), ct);
+        var secondResult = await verify.LoadAsync<ArtifactValidationInfo>(second.ArtifactId.ToString(), ct);
+        Assert.NotNull(firstResult);
+        Assert.NotNull(secondResult);
+        Assert.Equal(ArtifactValidationInfo.CurrentGeneration, firstResult.Generation);
+        Assert.Equal(ArtifactValidationInfo.CurrentGeneration, secondResult.Generation);
+        Assert.Equal(secondInfo.EventId, secondResult.EventId);
+        Assert.True(firstResult.ValidatedOn <= secondResult.ValidatedOn,
+            "The artifact without a validation document should be validated before the older generation.");
+        Assert.DoesNotContain(secondResult.Diagnostics,
+            d => d.Payload is ArtifactValidationOutdatedDiagnostic);
+    }
+
     private async Task<(Hrib ProjectId, Hrib ArtifactId, Hrib BlueprintId, ArtifactInfo Artifact)> SeedArtifact()
     {
         var projectId = Hrib.Create();
         var artifactId = Hrib.Create();
         await using var scope = Host.Server.Services.CreateAsyncScope();
         var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
-        var blueprint = LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory);
+        var blueprint = LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory) with
+        {
+            Id = Hrib.Create().ToString()
+        };
         var blueprintId = Hrib.Parse(blueprint.Id);
         await using var session = Store.IdentitySession();
         session.Events.KafeStartStream<BlueprintInfo>(

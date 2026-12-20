@@ -97,7 +97,8 @@ public class ProjectValidationEndpoint(
                 or $"/{LegacyBlueprintsCorrection.VideoAnnotationProp}"
                 or $"/{LegacyBlueprintsCorrection.CoverPhotosProp}"
                 or $"/{LegacyBlueprintsCorrection.BtsPhotosProp}" => "file",
-            _ when diagnostic.Payload is ArtifactNotValidatedDiagnostic => "info",
+            _ when diagnostic.Payload is ArtifactNotValidatedDiagnostic
+                or ArtifactValidationOutdatedDiagnostic => "info",
             _ => null
         };
         return [new ProjectDiagnosticDto(diagnostic.Severity, message, stage)];

@@ -55,6 +55,7 @@ public sealed class ArtifactValidationDaemon(
         var artifacts = await db.Query<ArtifactInfo>()
             .Where(a => !a.IsArchived)
             .ToListAsync(ct);
+        var pending = new List<PendingArtifact>();
         foreach (var artifact in artifacts)
         {
             var latest = await db.Events.QueryAllRawEvents()
@@ -67,11 +68,24 @@ public sealed class ArtifactValidationDaemon(
             }
 
             var previous = await db.LoadAsync<ArtifactValidationInfo>(artifact.Id, ct);
-            if (previous?.EventId >= latest.Sequence)
+            var generationChanged = previous is not null
+                && previous.Generation != ArtifactValidationInfo.CurrentGeneration;
+            if (previous?.EventId >= latest.Sequence && !generationChanged)
             {
                 continue;
             }
 
+            var priority = previous is null
+                ? 0
+                : previous.EventId < latest.Sequence ? 1 : 2;
+            pending.Add(new PendingArtifact(artifact, previous, latest.Sequence, priority));
+        }
+
+        foreach (var candidate in pending.OrderBy(a => a.Priority))
+        {
+            var artifact = candidate.Artifact;
+            var previous = candidate.Previous;
+            var latestSequence = candidate.EventId;
             var project = await db.Query<ProjectInfo>()
                 .Where(p => p.ArtifactId == artifact.Id)
                 .FirstOrDefaultAsync(ct);
@@ -87,14 +101,15 @@ public sealed class ArtifactValidationDaemon(
             }
 
             var changedProperties = previous is null
+                || previous.Generation != ArtifactValidationInfo.CurrentGeneration
                 ? null
-                : await GetChangedProperties(db, artifact.Id, previous.EventId, latest.Sequence, ct);
+                : await GetChangedProperties(db, artifact.Id, previous.EventId, latestSequence, ct);
             try
             {
                 await ValidateArtifact(
                     artifact,
                     group.Value.BlueprintId,
-                    latest.Sequence,
+                    latestSequence,
                     changedProperties,
                     validation,
                     blueprintService,
@@ -121,11 +136,15 @@ public sealed class ArtifactValidationDaemon(
     )
     {
         var previous = await db.LoadAsync<ArtifactValidationInfo>(artifact.Id, ct);
-        if (previous?.EventId >= eventId)
+        if (ShouldSkipValidation(previous, eventId))
         {
-            return previous;
+            return previous!;
         }
 
+        if (previous is null || previous.Generation != ArtifactValidationInfo.CurrentGeneration)
+        {
+            changedProperties = null;
+        }
 
         var blueprint = (await blueprintService.Load(blueprintId, ct)).Unwrap();
         var report = await requirementValidator.ValidateArtifact(
@@ -143,9 +162,9 @@ public sealed class ArtifactValidationDaemon(
                 .Concat(report.Diagnostics)
                 .ToImmutableArray();
         var current = await db.LoadAsync<ArtifactValidationInfo>(artifact.Id, ct);
-        if (current?.EventId >= eventId)
+        if (ShouldSkipValidation(current, eventId))
         {
-            return current;
+            return current!;
         }
 
         var result = ArtifactValidationInfo.FromReport(report, eventId) with
@@ -155,6 +174,14 @@ public sealed class ArtifactValidationDaemon(
         db.Store(result);
         await db.SaveChangesAsync(ct);
         return result;
+    }
+
+    private static bool ShouldSkipValidation(ArtifactValidationInfo? validation, long eventId)
+    {
+        return validation is not null
+            && (validation.EventId > eventId
+                || validation.EventId == eventId
+                    && validation.Generation == ArtifactValidationInfo.CurrentGeneration);
     }
 
     private static bool ShouldRetain(Diagnostic diagnostic, IReadOnlySet<string>? changedProperties)
@@ -183,6 +210,13 @@ public sealed class ArtifactValidationDaemon(
 
         return pointer[prefix.Length..].Split('/')[0];
     }
+
+    private sealed record PendingArtifact(
+        ArtifactInfo Artifact,
+        ArtifactValidationInfo? Previous,
+        long EventId,
+        int Priority
+    );
 
     private static async Task<IReadOnlySet<string>?> GetChangedProperties(
         IDocumentSession db,

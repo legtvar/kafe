@@ -11,16 +11,22 @@ public record ArtifactValidationInfo(
     string Id,
     Hrib BlueprintId,
     long EventId,
+    string? Generation,
     DateTimeOffset ValidatedOn,
     ImmutableArray<Diagnostic> Diagnostics
 )
 {
+    public static string CurrentGeneration { get; } =
+        typeof(ArtifactValidationInfo).Assembly.GetName().Version?.ToString()
+        ?? throw new InvalidOperationException("The Data assembly has no version.");
+
     public static ArtifactValidationInfo FromReport(ArtifactValidationReport report, long eventId)
     {
         return new ArtifactValidationInfo(
             report.ArtifactId.ToString(),
             report.BlueprintId,
             eventId,
+            CurrentGeneration,
             report.ValidatedOn,
             report.Diagnostics
         );

@@ -9,6 +9,7 @@ using Kafe.Data.Aggregates;
 using Kafe.Data.Documents;
 using Kafe.Data.Events;
 using Kafe.Data.Services;
+using Kafe.Legacy.Corrections;
 using Kafe.Media;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,39 @@ public class WorkflowPermissionTests(ApiFixture fixture, ITestOutputHelper testO
             new[] { OtherProjectId, ProjectId }.Order(StringComparer.Ordinal),
             sharedArtifactPerms.GetParents().Order(StringComparer.Ordinal));
         await AssertPermission(ShardId, TestSeedData.UserHrib, ExpectedUserPermission);
+    }
+
+    [Fact]
+    public async Task ProjectWorkflow_ArtifactReference_InheritsProjectPermissions()
+    {
+        await CreateProjectWithArtifact(ProjectId, ArtifactId, TestSeedData.UserHrib);
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+        var artifacts = scope.ServiceProvider.GetRequiredService<ArtifactService>();
+        var ct = TestContext.Current.CancellationToken;
+        (await artifacts.Upsert(ArtifactInfo.Create() with { Id = OtherArtifactId }, ct)).Unwrap();
+        var artifact = (await artifacts.Load(ArtifactId, ct)).Unwrap();
+        (await artifacts.Upsert(artifact with
+        {
+            Properties = artifact.Properties.SetItem(
+                LegacyBlueprintsCorrection.VideosProp,
+                factory.Wrap(ImmutableArray.Create(new ArtifactReference(OtherArtifactId)))
+            )
+        }, ct)).Unwrap();
+        await WaitForProjections();
+
+        await AssertPermission(OtherArtifactId, TestSeedData.UserHrib, ExpectedUserPermission);
+        var referencedPerms = await LoadPermissionInfo(OtherArtifactId);
+        Assert.Contains(ArtifactId, referencedPerms.GetParents());
+        Assert.Contains(ProjectId, referencedPerms.GetGrantors());
+
+        artifact = (await artifacts.Load(ArtifactId, ct)).Unwrap();
+        (await artifacts.Upsert(artifact with
+        {
+            Properties = artifact.Properties.Remove(LegacyBlueprintsCorrection.VideosProp)
+        }, ct)).Unwrap();
+        await WaitForProjections();
+        await AssertPermission(OtherArtifactId, TestSeedData.UserHrib, Permission.None);
     }
 
     private const Permission ExpectedUserPermission =

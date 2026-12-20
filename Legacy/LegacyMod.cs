@@ -36,7 +36,9 @@ public sealed partial class LegacyMod : IMod
             options.Events.AddEventType<ProjectArtifactRemoved>();
 
             options.Events.MapEventType<LegacyProjectCreated>("project_created");
+            options.Events.MapEventType<LegacyPlaylistEntriesSet>("playlist_entries_set");
             options.Events.Upcast<LegacyProjectCreatedUpcaster>();
+            options.Events.Upcast<LegacyPlaylistEntriesSetUpcaster>();
             options.Events.Upcast<AccountCapabilityAddedUpcaster>();
             options.Events.Upcast<AccountCapabilityRemovedUpcaster>();
             options.Events.Upcast<PlaylistVideoAddedUpcaster>();

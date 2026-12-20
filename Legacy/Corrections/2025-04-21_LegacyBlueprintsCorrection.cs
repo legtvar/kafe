@@ -92,6 +92,7 @@ namespace Kafe.Legacy.Corrections
     ) : IEventCorrection
     {
         public static readonly Hrib WmaBlueprintId = Hrib.Parse("lgc-wma-prj");
+        public static readonly Hrib WmaFilmBlueprintId = Hrib.Parse("lgc-wma-fil");
         public static readonly Hrib MateBlueprintId = Hrib.Parse("lgc-mate-bp");
         public static readonly Hrib FfffimuBlueprint23Id = Hrib.Parse("lgc-fffi-23");
         public static readonly Hrib FfffimuBlueprint24Id = Hrib.Parse("lgc-fffi-24");
@@ -147,6 +148,7 @@ namespace Kafe.Legacy.Corrections
             var blueprints = new[]
             {
                 GetWmaBlueprint(kof),
+                GetLegacyWmaFilmBlueprint(kof),
                 GetFffimu23Blueprint(kof),
                 GetFffimu24Blueprint(kof),
                 GetFffimu25Blueprint(kof),
@@ -391,15 +393,70 @@ namespace Kafe.Legacy.Corrections
                         requirements:
                         [
                             .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef with { IsArray = true }]),
+                                new TypeRequirement([CommonMod.Types.Scalar.ArtifactRef with { IsArray = true }]),
                                 new EachItemRequirement(
                                     Requirements:
                                     [
                                         .. kof.WrapMany(
-                                            new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
+                                            new BlueprintRequirement(WmaFilmBlueprintId.ToString())
                                         )
                                     ]
                                 )
+                            )
+                        ]
+                    ),
+                    [FilmProp] = new(
+                        name: LocalizedString.Create(
+                            (Const.InvariantCulture, "Main film file"),
+                            (Const.CzechCulture, "Hlavní filmový soubor")
+                        ),
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
+                                new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
+                            )
+                        ]
+                    )
+                }.ToImmutableDictionary()
+            );
+        }
+
+        public static BlueprintInfo GetLegacyWmaFilmBlueprint(KafeObjectFactory kof)
+        {
+            return new BlueprintInfo(
+                Id: WmaFilmBlueprintId.ToString(),
+                CreationMethod: CreationMethod.Manual,
+                OrganizationId: null,
+                Name: LocalizedString.CreateInvariant("WMA Film (legacy)"),
+                Description: null,
+                AllowAdditionalProperties: false,
+                Properties: new Dictionary<string, BlueprintProperty>
+                {
+                    [NameProp] = new(
+                        name: LocalizedString.Create(
+                            (Const.InvariantCulture, "Film title"),
+                            (Const.CzechCulture, "Název filmu")
+                        ),
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new RequiredRequirement(),
+                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
+                            )
+                        ]
+                    ),
+                    [FilmProp] = new(
+                        name: LocalizedString.Create(
+                            (Const.InvariantCulture, "Film file"),
+                            (Const.CzechCulture, "Soubor s filmem")
+                        ),
+                        requirements:
+                        [
+                            .. kof.WrapMany(
+                                new RequiredRequirement(),
+                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
+                                new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
                             )
                         ]
                     )

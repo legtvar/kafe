@@ -42,7 +42,7 @@ public class PlaylistCreationEndpoint(
         var playlist = await playlistService.Create(
             @new: PlaylistInfo.Create(dto.OrganizationId, dto.Name) with
             {
-                EntryIds = dto.EntryIds ?? ImmutableArray<string>.Empty,
+                EntryIds = dto.EntryIds ?? ImmutableArray<PlaylistEntry>.Empty,
                 Description = dto.Description,
                 GlobalPermissions = dto.GlobalPermissions is not null
                     ? TransferMaps.FromPermissionArray(dto.GlobalPermissions)

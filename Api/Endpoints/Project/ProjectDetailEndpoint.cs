@@ -113,6 +113,9 @@ public class ProjectDetailEndpoint(
                 LegacyBlueprintsCorrection.FilmProp,
                 LegacyBlueprintsCorrection.FilmBlueprintSlot),
             AddCompatArtifacts(
+                LegacyBlueprintsCorrection.VideosProp,
+                LegacyBlueprintsCorrection.FilmBlueprintSlot),
+            AddCompatArtifacts(
                 LegacyBlueprintsCorrection.VideoAnnotationProp,
                 LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot),
             AddCompatArtifacts(
@@ -193,6 +196,49 @@ public class ProjectDetailEndpoint(
         var prop = artifact.GetProperty(propertyKey);
         if (prop is not null)
         {
+            if (prop is ArtifactReference or ImmutableArray<ArtifactReference>)
+            {
+                var references = prop is ArtifactReference singleReference
+                    ? [singleReference]
+                    : ((ImmutableArray<ArtifactReference>)prop).ToArray();
+                var artifactsErr = await artifactService.LoadMany(
+                    references.Select(r => r.ArtifactId).ToImmutableArray(),
+                    ct
+                );
+                if (artifactsErr.HasError)
+                {
+                    return artifactsErr.Diagnostic;
+                }
+
+                var referencedArtifacts = ImmutableArray.CreateBuilder<ProjectArtifactDto>();
+                foreach (var referencedArtifact in artifactsErr.Value)
+                {
+                    if (referencedArtifact.GetProperty(LegacyBlueprintsCorrection.FilmProp)
+                        is not ShardReference filmReference)
+                    {
+                        return Err.Fail(new PropertyNotFoundDiagnostic(
+                            referencedArtifact.Id,
+                            LegacyBlueprintsCorrection.FilmProp
+                        ));
+                    }
+                    var shardErr = await shardService.Load(filmReference.ShardId, ct);
+                    if (shardErr.HasError)
+                    {
+                        return shardErr.Diagnostic;
+                    }
+
+                    referencedArtifacts.Add(new ProjectArtifactDto(
+                        Id: referencedArtifact.Id,
+                        Name: referencedArtifact.Name,
+                        AddedOn: referencedArtifact.AddedOn,
+                        BlueprintSlot: blueprintSlot,
+                        Shards: [TransferMaps.ToShardListDto(shardErr.Value)]
+                    ));
+                }
+
+                return referencedArtifacts.ToImmutable();
+            }
+
             ImmutableArray<ShardInfo> shards;
             if (prop is ShardReference shardRef)
             {

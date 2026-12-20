@@ -9,6 +9,7 @@ using JasperFx.Events.Projections;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
+using Kafe.Diagnostics;
 using Kafe.Legacy;
 using Kafe.Legacy.Corrections;
 using Kafe.Media;
@@ -170,7 +171,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
-    public async Task ProjectArtifactMigration_WmaFilmReference_WritesSingletonVideosArray()
+    public async Task ProjectArtifactMigration_WmaMainVideo_UsesFilmPropertyAndEmptyVideosArray()
     {
         const string projectId = "migprjwma00";
         const string artifactId = "oldartwma00";
@@ -185,12 +186,69 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             artifactId,
             TestContext.Current.CancellationToken);
         Assert.NotNull(artifact);
-        Assert.DoesNotContain(LegacyBlueprintsCorrection.FilmProp, artifact.Properties.Keys);
-        var property = artifact.Properties[LegacyBlueprintsCorrection.VideosProp];
-        Assert.True(property.Type.IsArray);
-        var references = Assert.IsType<ImmutableArray<ShardReference>>(property.Value);
-        var reference = Assert.Single(references);
-        Assert.Equal(shardId, reference.ShardId.ToString());
+        var film = Assert.IsType<ShardReference>(artifact.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
+        Assert.Equal(shardId, film.ShardId.ToString());
+        var videos = Assert.IsType<ImmutableArray<ArtifactReference>>(
+            artifact.Properties[LegacyBlueprintsCorrection.VideosProp].Value);
+        Assert.Empty(videos);
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_WmaMultipleVideos_CreatesArtifactReferences()
+    {
+        const string projectId = "migprjwma01";
+        const string mainArtifactId = "oldartwma10";
+        const string secondArtifactId = "oldartwma11";
+        const string mainShardId = "migvidwma10";
+        const string secondShardId = "migvidwma11";
+        await SeedProject(
+            projectId,
+            legacyName: LocalizedString.CreateInvariant("WMA project"),
+            blueprintFactory: LegacyBlueprintsCorrection.GetWmaBlueprint);
+        await using (var session = Store.IdentitySession())
+        {
+            var filmBlueprintFactory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
+            var blueprint = LegacyBlueprintsCorrection.GetLegacyWmaFilmBlueprint(filmBlueprintFactory);
+            session.Events.KafeStartStream<BlueprintInfo>(
+                Hrib.Parse(blueprint.Id),
+                new BlueprintCreated(
+                    blueprint.Id,
+                    blueprint.CreationMethod,
+                    blueprint.OrganizationId,
+                    blueprint.Name),
+                new BlueprintPropertiesSet(blueprint.Id, blueprint.Properties));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        await SeedArtifact(projectId, mainArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedArtifact(projectId, secondArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedVideoShard(mainShardId, mainArtifactId, includeVariant: false);
+        await SeedVideoShard(secondShardId, secondArtifactId, includeVariant: false);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var main = await Store.QuerySession().LoadAsync<ArtifactInfo>(mainArtifactId, ct);
+        Assert.NotNull(main);
+        var videos = Assert.IsType<ImmutableArray<ArtifactReference>>(
+            main.Properties[LegacyBlueprintsCorrection.VideosProp].Value);
+        var reference = Assert.Single(videos);
+        Assert.Equal(secondArtifactId, reference.ArtifactId.ToString());
+        var second = await Store.QuerySession().LoadAsync<ArtifactInfo>(secondArtifactId, ct);
+        Assert.NotNull(second);
+        Assert.False(second.IsArchived);
+        var film = Assert.IsType<ShardReference>(second.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
+        Assert.Equal(secondShardId, film.ShardId.ToString());
+
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+        var validator = scope.ServiceProvider.GetRequiredService<RequirementValidator>();
+        var report = await validator.ValidateArtifact(
+            main,
+            LegacyBlueprintsCorrection.GetWmaBlueprint(factory),
+            ct,
+            propertyNames: ImmutableHashSet.Create(LegacyBlueprintsCorrection.VideosProp)
+        );
+        Assert.Empty(report.Diagnostics);
     }
 
     [Fact]
@@ -382,14 +440,22 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
                     default
                 )
             );
-            session.Store(PlaylistInfo.Create(
-                TestSeedData.Org1Hrib,
-                LocalizedString.CreateInvariant("Linked artifacts")
-            ) with
-            {
-                Id = playlistId,
-                EntryIds = [removedArtifactId, standaloneArtifactId]
-            });
+            session.Events.KafeStartStream<PlaylistInfo>(
+                playlistId,
+                new PlaylistCreated(
+                    playlistId,
+                    CreationMethod.Manual,
+                    TestSeedData.Org1Hrib,
+                    LocalizedString.CreateInvariant("Linked artifacts")
+                ),
+                new PlaylistEntriesSet(
+                    playlistId,
+                    [
+                        new PlaylistEntry(removedArtifactId, PlaylistEntry.DefaultPropertyName),
+                        new PlaylistEntry(standaloneArtifactId, PlaylistEntry.DefaultPropertyName)
+                    ]
+                )
+            );
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -399,6 +465,58 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await using var db = Store.QuerySession();
         var artifacts = await db.LoadManyAsync<ArtifactInfo>([removedArtifactId, standaloneArtifactId], ct);
         Assert.All(artifacts, artifact => Assert.False(artifact.IsArchived));
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_PlaylistOnlyVideo_AssignsFilmProperty()
+    {
+        const string projectId = "migprjplv00";
+        const string artifactId = "oldartplv00";
+        const string shardId = "migvidplv00";
+        const string playlistId = "playlistplv";
+        await SeedProject(projectId);
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.StartStream<ArtifactInfo>(
+                artifactId,
+                new ArtifactCreated(
+                    artifactId,
+                    CreationMethod.Manual,
+                    LocalizedString.CreateInvariant("Playlist-only video"),
+                    default
+                )
+            );
+            session.Events.KafeStartStream<PlaylistInfo>(
+                playlistId,
+                new PlaylistCreated(
+                    playlistId,
+                    CreationMethod.Manual,
+                    TestSeedData.Org1Hrib,
+                    LocalizedString.CreateInvariant("Playlist")
+                ),
+                new PlaylistEntriesSet(
+                    playlistId,
+                    [new PlaylistEntry(artifactId, PlaylistEntry.DefaultPropertyName)]
+                )
+            );
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        await SeedVideoShard(shardId, artifactId, includeVariant: false);
+        var playlist = await Store.QuerySession().LoadAsync<PlaylistInfo>(
+            playlistId,
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(playlist);
+        Assert.Equal(artifactId, playlist.EntryIds.Single().ArtifactId.ToString());
+
+        await ApplyProjectArtifactCorrection();
+
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(
+            artifactId,
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(artifact);
+        Assert.False(artifact.IsArchived);
+        var film = Assert.IsType<ShardReference>(artifact.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
+        Assert.Equal(shardId, film.ShardId.ToString());
     }
 
     [Fact]

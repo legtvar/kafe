@@ -14,7 +14,7 @@ public record PlaylistInfo(
 
     [Hrib] string OrganizationId,
 
-    [KafeType(typeof(ImmutableArray<Hrib>))] ImmutableArray<string> EntryIds,
+    [KafeType(typeof(ImmutableArray<PlaylistEntry>))] ImmutableArray<PlaylistEntry> EntryIds,
 
     [property:LocalizedString]
     [property:Sortable]
@@ -33,7 +33,7 @@ public record PlaylistInfo(
         Id: Hrib.InvalidValue,
         CreationMethod: CreationMethod.Unknown,
         OrganizationId: Hrib.InvalidValue,
-        EntryIds: ImmutableArray<string>.Empty,
+        EntryIds: ImmutableArray<PlaylistEntry>.Empty,
         Name: LocalizedString.CreateInvariant(Const.InvalidName),
         Description: null,
         GlobalPermissions: Permission.None
@@ -90,7 +90,7 @@ public class PlaylistInfoProjection : SingleStreamProjection<PlaylistInfo, strin
     {
         return p with
         {
-            EntryIds = p.EntryIds.Add(e.ArtifactId)
+            EntryIds = p.EntryIds.Add(new PlaylistEntry(e.ArtifactId, e.PropertyName))
         };
     }
 
@@ -98,7 +98,7 @@ public class PlaylistInfoProjection : SingleStreamProjection<PlaylistInfo, strin
     {
         return p with
         {
-            EntryIds = p.EntryIds.Remove(e.ArtifactId)
+            EntryIds = p.EntryIds.Remove(new PlaylistEntry(e.ArtifactId, e.PropertyName))
         };
     }
 

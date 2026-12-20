@@ -394,6 +394,11 @@ public partial class EntityPermissionEventProjection : EventProjection
             var shardPerms = await RequireEntityPermissionInfo(ops, shardId);
             await AddParent(ops, shardPerms, e.ArtifactId);
         }
+        foreach (var referencedArtifactId in GetArtifactIds(artifact))
+        {
+            var referencedPerms = await RequireEntityPermissionInfo(ops, referencedArtifactId);
+            await AddParent(ops, referencedPerms, e.ArtifactId);
+        }
     }
 
     public async Task Project(ArtifactPropertiesSet e, IEvent metadata, IDocumentOperations ops)
@@ -426,6 +431,19 @@ public partial class EntityPermissionEventProjection : EventProjection
         {
             var shardPerms = await RequireEntityPermissionInfo(ops, addedShardId);
             await AddParent(ops, shardPerms, e.ArtifactId);
+        }
+
+        var previousArtifactIds = GetArtifactIds(previousErr.Value);
+        var currentArtifactIds = GetArtifactIds(currentErr.Value);
+        foreach (var removedArtifactId in previousArtifactIds.Except(currentArtifactIds))
+        {
+            var referencedPerms = await RequireEntityPermissionInfo(ops, removedArtifactId);
+            await RemoveDependency(ops, referencedPerms, e.ArtifactId);
+        }
+        foreach (var addedArtifactId in currentArtifactIds.Except(previousArtifactIds))
+        {
+            var referencedPerms = await RequireEntityPermissionInfo(ops, addedArtifactId);
+            await AddParent(ops, referencedPerms, e.ArtifactId);
         }
     }
 
@@ -492,6 +510,16 @@ public partial class EntityPermissionEventProjection : EventProjection
             IEnumerable<Kafe.ShardReference> references => references.Select(r => r.ShardId.ToString()),
             _ => []
         };
+    }
+
+    private static ImmutableHashSet<string> GetArtifactIds(IArtifact artifact)
+    {
+        return artifact.Properties.Values.SelectMany(property => property.Value switch
+        {
+            Kafe.ArtifactReference reference => [reference.ArtifactId.ToString()],
+            IEnumerable<Kafe.ArtifactReference> references => references.Select(r => r.ArtifactId.ToString()),
+            _ => []
+        }).ToImmutableHashSet();
     }
 
     private static async Task OnGlobalPermissionChanged(

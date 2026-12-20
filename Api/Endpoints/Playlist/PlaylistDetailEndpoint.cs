@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -46,16 +47,36 @@ public class PlaylistDetailEndpoint(
         var data = dataErr.Value;
         var dto = TransferMaps.ToPlaylistDetailDto(data);
 
-        var artifactsErr = await artifactService.LoadMany([..data.EntryIds.Select(i => (Hrib)i)], ct);
-        if (artifactsErr.HasError)
+        var entries = new List<PlaylistEntryDto>();
+        foreach (var entry in data.EntryIds)
         {
-            return this.KafeErrResult(artifactsErr);
+            var resolution = await playlistService.ResolveEntry(entry, ct);
+            var entryAuth = await authorizationService.AuthorizeAsync(User, entry.ArtifactId, EndpointPolicy.Read);
+            if (resolution.HasError || !entryAuth.Succeeded)
+            {
+                entries.Add(new PlaylistEntryDto(
+                    entry.ArtifactId,
+                    LocalizedString.CreateInvariant("Video unavailable"),
+                    entry.PropertyName,
+                    IsAvailable: false,
+                    Error: resolution.HasError
+                        ? resolution.Diagnostic.ToString()
+                        : "You do not have permission to read this artifact."
+                ));
+                continue;
+            }
+
+            entries.Add(new PlaylistEntryDto(
+                entry.ArtifactId,
+                resolution.Value.Artifact.Name,
+                entry.PropertyName,
+                IsAvailable: true
+            ));
         }
 
-        var artifacts = artifactsErr.Value;
         dto = dto with
         {
-            Entries = [..artifacts.Select(a => new PlaylistEntryDto(a.Id, a.Name))]
+            Entries = [..entries]
         };
 
         return Ok(dto);

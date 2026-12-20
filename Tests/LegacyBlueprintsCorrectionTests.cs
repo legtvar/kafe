@@ -127,7 +127,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     }
 
     [Fact]
-    public void LegacyBlueprintsCorrection_WmaVideosProperty_DeclaresShardReferenceArray()
+    public void LegacyBlueprintsCorrection_WmaVideosProperty_DeclaresArtifactReferenceArray()
     {
         var blueprint = LegacyBlueprintsCorrection.GetWmaBlueprint(
             Host.Server.Services.GetRequiredService<KafeObjectFactory>());
@@ -135,7 +135,12 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
         var type = Assert.IsType<TypeRequirement>(Assert.Single(
             blueprint.Properties[LegacyBlueprintsCorrection.VideosProp].Requirements,
             r => r.Value is TypeRequirement).Value);
-        Assert.Contains(CommonMod.Types.Scalar.ShardRef with { IsArray = true }, type.Include);
+        Assert.Contains(CommonMod.Types.Scalar.ArtifactRef with { IsArray = true }, type.Include);
+        var eachItem = Assert.IsType<EachItemRequirement>(Assert.Single(
+            blueprint.Properties[LegacyBlueprintsCorrection.VideosProp].Requirements,
+            r => r.Value is EachItemRequirement).Value);
+        var blueprintRequirement = Assert.IsType<BlueprintRequirement>(eachItem.Requirements.Single().Value);
+        Assert.Equal(LegacyBlueprintsCorrection.WmaFilmBlueprintId.ToString(), blueprintRequirement.BlueprintId);
     }
 
     [Theory]
@@ -308,7 +313,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             TestSeedData.Group1Hrib,
             token: ct);
         Assert.Equal(LegacyBlueprintsCorrection.WmaBlueprintId.ToString(), group?.BlueprintId);
-        Assert.Equal(7, await db.Query<BlueprintInfo>().CountAsync(ct));
+        Assert.Equal(8, await db.Query<BlueprintInfo>().CountAsync(ct));
     }
 
     [Theory]

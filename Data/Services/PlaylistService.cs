@@ -1,6 +1,7 @@
 ﻿using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;
+using Kafe.Diagnostics;
 using Marten;
 using Marten.Linq;
 using System;
@@ -16,7 +17,9 @@ public class PlaylistService(
     IDocumentSession db,
     OrganizationService organizationService,
     AccountService accountService,
-    EntityMetadataProvider entityMetadataProvider
+    EntityMetadataProvider entityMetadataProvider,
+    ArtifactService artifactService,
+    ShardService shardService
 )
 {
     /// <summary>
@@ -128,9 +131,7 @@ public class PlaylistService(
 
         if (!@new.EntryIds.IsDefaultOrEmpty)
         {
-            var existanceCheck = await CheckArtifactsExist(
-                @new.EntryIds.Select(i => (Hrib)i).ToImmutableArray(),
-                token);
+            var existanceCheck = await CheckEntriesExist(@new.EntryIds, token);
             if (existanceCheck.HasError)
             {
                 return existanceCheck.Diagnostic;
@@ -191,9 +192,7 @@ public class PlaylistService(
 
         if (!@new.EntryIds.SequenceEqual(old.EntryIds))
         {
-            var existanceCheck = await CheckArtifactsExist(
-                @new.EntryIds.Select(i => (Hrib)i).ToImmutableArray(),
-                token);
+            var existanceCheck = await CheckEntriesExist(@new.EntryIds, token);
             if (existanceCheck.HasError)
             {
                 return existanceCheck.Diagnostic;
@@ -223,17 +222,54 @@ public class PlaylistService(
         return await db.Events.KafeAggregateRequiredStream<PlaylistInfo>(@old.Id, token: token);
     }
 
-    private async Task<Err<bool>> CheckArtifactsExist(
-        ImmutableArray<Hrib> artifactIds,
+    private async Task<Err<bool>> CheckEntriesExist(
+        ImmutableArray<PlaylistEntry> entries,
         CancellationToken token = default
     )
     {
-        var artifacts = await db.KafeLoadManyAsync<ArtifactInfo>(artifactIds, token);
-        if (artifacts.HasError)
+        foreach (var entry in entries)
         {
-            return artifacts.Diagnostic;
+            var resolved = await ResolveEntry(entry, token);
+            if (resolved.HasError)
+            {
+                return resolved.Diagnostic;
+            }
         }
 
         return true;
+    }
+
+    public async Task<Err<(ArtifactInfo Artifact, ShardInfo Shard)>> ResolveEntry(
+        PlaylistEntry entry,
+        CancellationToken token = default
+    )
+    {
+        var artifactErr = await artifactService.Load(entry.ArtifactId, token);
+        if (artifactErr.HasError)
+        {
+            return artifactErr.Diagnostic;
+        }
+
+        var artifact = artifactErr.Value;
+        if (artifact.IsArchived)
+        {
+            return Err.Fail<(ArtifactInfo, ShardInfo)>(
+                new EntityNotFoundDiagnostic(typeof(ArtifactInfo), [entry.ArtifactId])
+            );
+        }
+        if (artifact.GetProperty(entry.PropertyName) is not ShardReference reference)
+        {
+            return Err.Fail<(ArtifactInfo, ShardInfo)>(
+                new PropertyNotFoundDiagnostic(entry.ArtifactId, entry.PropertyName)
+            );
+        }
+
+        var shardErr = await shardService.Load(reference.ShardId, token);
+        if (shardErr.HasError)
+        {
+            return shardErr.Diagnostic;
+        }
+
+        return (artifact, shardErr.Value);
     }
 }

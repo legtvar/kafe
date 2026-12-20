@@ -24,16 +24,19 @@ public record PlaylistInfoChanged(
 
 public record PlaylistEntryAppended(
     [Hrib] string PlaylistId,
-    [Hrib] string ArtifactId
+    [Hrib] string ArtifactId,
+    string PropertyName = PlaylistEntry.DefaultPropertyName
 );
 
 public record PlaylistEntryRemovedFirst(
     [Hrib] string PlaylistId,
-    [Hrib] string ArtifactId);
+    [Hrib] string ArtifactId,
+    string PropertyName = PlaylistEntry.DefaultPropertyName
+);
 
 public record PlaylistEntriesSet(
     [Hrib] string PlaylistId,
-    ImmutableArray<string> EntryIds);
+    ImmutableArray<PlaylistEntry> EntryIds);
 
 public record PlaylistGlobalPermissionsChanged(
     [Hrib] string PlaylistId,

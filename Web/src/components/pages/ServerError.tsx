@@ -20,6 +20,7 @@ export function ServerError(props: IServerErrorProps) {
             severity: 'error',
             language: 'iv',
             arguments: {},
+            children: [],
         },
     };
     useTitle(t('title.error', { error: title }));

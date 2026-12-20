@@ -178,7 +178,15 @@ export function PlaylistAddNewFileWrapper({ isOpen, onClose, groups, projects }:
                                                         isChecked={files.some((file) => file.id === artifact.id)}
                                                         onChange={(e) => {
                                                             if (e.target.checked) {
-                                                                setFiles([...files, artifact]);
+                                                                setFiles([
+                                                                    ...files,
+                                                                    {
+                                                                        id: artifact.id,
+                                                                        name: artifact.name,
+                                                                        propertyName: 'Film',
+                                                                        isAvailable: true,
+                                                                    },
+                                                                ]);
                                                             } else {
                                                                 setFiles(
                                                                     files.filter((file) => file.id !== artifact.id),

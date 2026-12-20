@@ -55,18 +55,21 @@ namespace Kafe.Legacy.Corrections
                 .ToImmutableDictionary(g => g.Key, g => g.ToImmutableHashSet());
             var playlistArtifactIds = (await db.Query<PlaylistInfo>().ToListAsync(ct))
                 .SelectMany(p => p.EntryIds)
+                .Select(e => e.ArtifactId.ToString())
                 .ToImmutableHashSet();
             var shards = await AggregateAllShards(db, ct);
             var shardsByArtifactId = shards.Values
                 .GroupBy(s => s.ArtifactId)
                 .ToImmutableDictionary(g => g.Key, g => (IReadOnlyList<LegacyShardInfoBase>)g.ToArray());
-            var linkedSubtitleCount = 0;
-            var deletedArtifactsCount = 0;
             var projectArtifactAssignments = new List<(LegacyProjectInfo Project, Hrib ArtifactId)>();
             var projectGroups = (await db.Query<ProjectGroupInfo>().ToListAsync(ct))
                 .ToImmutableDictionary(g => g.Id);
             var blueprints = (await db.Query<BlueprintInfo>().ToListAsync(ct))
                 .ToImmutableDictionary(b => b.Id);
+
+            var filmArtifactIds = new HashSet<string>();
+            var linkedSubtitleCount = 0;
+            var deletedArtifactsCount = 0;
             foreach (var project in projects.Values)
             {
                 var blueprint = projectGroups.GetValueOrDefault(project.ProjectGroupId)?.BlueprintId is string blueprintId
@@ -82,7 +85,24 @@ namespace Kafe.Legacy.Corrections
                         .Select(s => (artifact: a, shard: s)))
                     .ToArray();
 
-                AddShardReferences(properties, projectShards, blueprint);
+                var isWma = blueprint?.Id == LegacyBlueprintsCorrection.WmaBlueprintId.ToString();
+                if (isWma)
+                {
+                    AddWmaVideoReferences(
+                        db,
+                        properties,
+                        project,
+                        artifactId,
+                        artifacts,
+                        artifactIdsByProjectId,
+                        shardsByArtifactId,
+                        filmArtifactIds
+                    );
+                }
+                else
+                {
+                    AddShardReferences(properties, projectShards, blueprint);
+                }
                 linkedSubtitleCount += MigrateSubtitleLinks(db, projectShards);
                 RenameShardsFromArtifacts(db, projectShards, artifacts);
 
@@ -119,12 +139,23 @@ namespace Kafe.Legacy.Corrections
 
             }
 
+            AddPlaylistFilmReferences(
+                db,
+                playlistArtifactIds.Except(filmArtifactIds),
+                shardsByArtifactId
+            );
+
             // New main artifacts must exist before permission processing sees their project assignments.
             await db.SaveChangesAsync(ct);
 
             var mainArtifactIds = projectArtifactAssignments
                 .Select(a => a.ArtifactId.ToString())
                 .ToImmutableHashSet();
+            var keepArtifactIds = await GetReachableArtifactIds(
+                db,
+                mainArtifactIds.Concat(playlistArtifactIds),
+                ct
+            );
             var deletedArtifactIds = new HashSet<string>();
             foreach (var (project, artifactId) in projectArtifactAssignments)
             {
@@ -137,7 +168,7 @@ namespace Kafe.Legacy.Corrections
                 var artifactIdsToDelete = artifactIdsByProjectId.GetValueOrDefault(project.Id, [])
                     .Concat(project.Artifacts.Select(a => a.Id))
                     .Distinct()
-                    .Where(id => !mainArtifactIds.Contains(id) && !playlistArtifactIds.Contains(id));
+                    .Where(id => !keepArtifactIds.Contains(id));
                 foreach (var deletedArtifactId in artifactIdsToDelete)
                 {
                     if (!deletedArtifactIds.Add(deletedArtifactId))
@@ -153,12 +184,10 @@ namespace Kafe.Legacy.Corrections
                 }
             }
 
-            // Artifacts that were never attached to a project or playlist have no meaningful successor.
+            // Artifacts that are unreachable from a project or playlist have no meaningful successor.
             foreach (var artifactId in artifacts.Keys.Select(id => id.ToString()))
             {
-                if (mainArtifactIds.Contains(artifactId)
-                    || playlistArtifactIds.Contains(artifactId)
-                    || !deletedArtifactIds.Add(artifactId))
+                if (keepArtifactIds.Contains(artifactId) || !deletedArtifactIds.Add(artifactId))
                 {
                     continue;
                 }
@@ -267,6 +296,121 @@ namespace Kafe.Legacy.Corrections
             }
         }
 
+        private void AddWmaVideoReferences(
+            IDocumentSession db,
+            IDictionary<string, KafeObject> properties,
+            LegacyProjectInfo project,
+            Hrib mainArtifactId,
+            IReadOnlyDictionary<Hrib, LegacyArtifactInfo> artifacts,
+            IReadOnlyDictionary<string, ImmutableHashSet<string>> artifactIdsByProjectId,
+            IReadOnlyDictionary<string, IReadOnlyList<LegacyShardInfoBase>> shardsByArtifactId,
+            ISet<string> filmArtifactIds
+        )
+        {
+            var videoArtifacts = artifactIdsByProjectId.GetValueOrDefault(project.Id, [])
+                .Concat(project.Artifacts.Select(a => a.Id))
+                .Distinct()
+                .Select(id => (
+                    Artifact: artifacts.GetValueOrDefault(id),
+                    Shards: shardsByArtifactId.GetValueOrDefault(id, [])
+                        .Where(s => s.Kind == ShardKind.Video)
+                        .OrderBy(s => s.CreatedAt)
+                        .ThenBy(s => s.Id, StringComparer.Ordinal)
+                        .ToArray()
+                ))
+                .Where(x => x.Artifact is not null && x.Shards.Length > 0)
+                .OrderBy(x => x.Artifact.AddedOn)
+                .ThenBy(x => x.Artifact.Id, StringComparer.Ordinal)
+                .ToArray();
+
+            properties[LegacyBlueprintsCorrection.VideosProp] = new KafeObject(
+                CommonMod.Types.Scalar.ArtifactRef with { IsArray = true },
+                videoArtifacts
+                    .Where(x => x.Artifact.Id != mainArtifactId.ToString())
+                    .Select(x => new ArtifactReference(x.Artifact.Id))
+                    .ToImmutableArray()
+            );
+
+            foreach (var (artifact, shards) in videoArtifacts)
+            {
+                filmArtifactIds.Add(artifact.Id);
+                var shard = shards.Single();
+                db.Events.KafeAppend(artifact.Id, new ArtifactPropertiesSet(
+                    artifact.Id,
+                    new Dictionary<string, ArtifactPropertySetter>
+                    {
+                        [LegacyBlueprintsCorrection.FilmProp] = new(
+                            objectFactory.Wrap(new ShardReference(shard.Id)),
+                            ExistingValueHandling.OverwriteExisting
+                        )
+                    }.ToImmutableDictionary()
+                ));
+            }
+        }
+
+        private void AddPlaylistFilmReferences(
+            IDocumentSession db,
+            IEnumerable<string> playlistArtifactIds,
+            IReadOnlyDictionary<string, IReadOnlyList<LegacyShardInfoBase>> shardsByArtifactId
+        )
+        {
+            foreach (var artifactId in playlistArtifactIds)
+            {
+                var shard = shardsByArtifactId.GetValueOrDefault(artifactId, [])
+                    .Where(s => s.Kind == ShardKind.Video)
+                    .SingleOrDefault();
+                if (shard is null)
+                {
+                    continue;
+                }
+
+                db.Events.KafeAppend(artifactId, new ArtifactPropertiesSet(
+                    artifactId,
+                    new Dictionary<string, ArtifactPropertySetter>
+                    {
+                        [LegacyBlueprintsCorrection.FilmProp] = new(
+                            objectFactory.Wrap(new ShardReference(shard.Id)),
+                            ExistingValueHandling.OverwriteExisting
+                        )
+                    }.ToImmutableDictionary()
+                ));
+            }
+        }
+
+        private static async Task<ImmutableHashSet<string>> GetReachableArtifactIds(
+            IDocumentSession db,
+            IEnumerable<string> rootArtifactIds,
+            CancellationToken ct
+        )
+        {
+            var reached = new HashSet<string>(rootArtifactIds);
+            var queue = new Queue<string>(reached);
+            while (queue.TryDequeue(out var artifactId))
+            {
+                var artifact = await db.LoadAsync<ArtifactInfo>(artifactId, ct);
+                if (artifact is null)
+                {
+                    continue;
+                }
+
+                var references = artifact.Properties.Values.SelectMany(property => property.Value switch
+                {
+                    ArtifactReference reference => [reference.ArtifactId.ToString()],
+                    IEnumerable<ArtifactReference> references => references.Select(r => r.ArtifactId.ToString()),
+                    _ => []
+                });
+                foreach (var reference in references)
+                {
+                    if (reached.Add(reference))
+                    {
+                        queue.Enqueue(reference);
+                    }
+                }
+            }
+
+            return reached.ToImmutableHashSet();
+        }
+
         private static void AddAuthorReferences(
             IDictionary<string, KafeObject> properties,
             ImmutableArray<LegacyProjectInfo.ProjectAuthorInfo> authors,
@@ -345,14 +489,8 @@ namespace Kafe.Legacy.Corrections
                 );
             }
 
-            // WMA calls this property Videos and always treats it as a collection. Festival blueprints call it Film
-            // and declare a single shard reference. An absent blueprint retains the legacy festival property shape.
-            var filmPropertyName = blueprint?.Properties.ContainsKey(LegacyBlueprintsCorrection.VideosProp) == true
-                && !blueprint.Properties.ContainsKey(LegacyBlueprintsCorrection.FilmProp)
-                    ? LegacyBlueprintsCorrection.VideosProp
-                    : LegacyBlueprintsCorrection.FilmProp;
             AddReferences(
-                filmPropertyName,
+                LegacyBlueprintsCorrection.FilmProp,
                 projectShards.Where(p => p.shard.Kind == ShardKind.Video
                     && (p.artifact.BlueprintSlot is null || p.artifact.BlueprintSlot == LegacyBlueprintsCorrection.FilmBlueprintSlot))
             );

@@ -118,6 +118,7 @@ public partial class DataMod : IMod
 
         // NB: This is due to the massive !78 Artifact overhaul MR.
         mo.Events.MapEventTypeWithSchemaVersion<ProjectCreated>(2);
+        mo.Events.MapEventTypeWithSchemaVersion<PlaylistEntriesSet>(2);
 
         mo.Projections.Add<AuthorInfoProjection>(ProjectionLifecycle.Inline);
         mo.Projections.Add<NotificationInfoProjection>(ProjectionLifecycle.Inline);

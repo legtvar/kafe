@@ -361,6 +361,47 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
+    public async Task ProjectArtifactMigration_PlaylistLinkedArtifacts_AreNotDeleted()
+    {
+        const string projectId = "migprjpls00";
+        const string mainArtifactId = "oldartpls00";
+        const string removedArtifactId = "oldartpls01";
+        const string standaloneArtifactId = "oldartpls02";
+        const string playlistId = "playlist001";
+        await SeedProject(projectId);
+        await SeedArtifact(projectId, mainArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedRemovedArtifact(projectId, removedArtifactId);
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.StartStream<ArtifactInfo>(
+                standaloneArtifactId,
+                new ArtifactCreated(
+                    standaloneArtifactId,
+                    CreationMethod.Manual,
+                    LocalizedString.CreateInvariant("Playlist-only artifact"),
+                    default
+                )
+            );
+            session.Store(PlaylistInfo.Create(
+                TestSeedData.Org1Hrib,
+                LocalizedString.CreateInvariant("Linked artifacts")
+            ) with
+            {
+                Id = playlistId,
+                EntryIds = [removedArtifactId, standaloneArtifactId]
+            });
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = Store.QuerySession();
+        var artifacts = await db.LoadManyAsync<ArtifactInfo>([removedArtifactId, standaloneArtifactId], ct);
+        Assert.All(artifacts, artifact => Assert.False(artifact.IsArchived));
+    }
+
+    [Fact]
     public async Task ProjectArtifactMigration_NullFilmSlot_ReusesOriginalArtifactId()
     {
         const string projectId = "migprjnull0";

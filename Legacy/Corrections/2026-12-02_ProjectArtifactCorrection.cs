@@ -53,6 +53,9 @@ namespace Kafe.Legacy.Corrections
                     e => ((ProjectArtifactAdded)e.Data).ArtifactId
                 )
                 .ToImmutableDictionary(g => g.Key, g => g.ToImmutableHashSet());
+            var playlistArtifactIds = (await db.Query<PlaylistInfo>().ToListAsync(ct))
+                .SelectMany(p => p.EntryIds)
+                .ToImmutableHashSet();
             var shards = await AggregateAllShards(db, ct);
             var shardsByArtifactId = shards.Values
                 .GroupBy(s => s.ArtifactId)
@@ -130,11 +133,11 @@ namespace Kafe.Legacy.Corrections
                     new ProjectArtifactSet(project.Id, artifactId.ToString())
                 );
 
-                // Delete every artifact ever attached to the project, except any project's main artifact.
+                // Delete every artifact ever attached to the project, except main and playlist-linked artifacts.
                 var artifactIdsToDelete = artifactIdsByProjectId.GetValueOrDefault(project.Id, [])
                     .Concat(project.Artifacts.Select(a => a.Id))
                     .Distinct()
-                    .Where(id => !mainArtifactIds.Contains(id));
+                    .Where(id => !mainArtifactIds.Contains(id) && !playlistArtifactIds.Contains(id));
                 foreach (var deletedArtifactId in artifactIdsToDelete)
                 {
                     if (!deletedArtifactIds.Add(deletedArtifactId))
@@ -150,10 +153,12 @@ namespace Kafe.Legacy.Corrections
                 }
             }
 
-            // Artifacts that were never attached to a project have no meaningful successor.
+            // Artifacts that were never attached to a project or playlist have no meaningful successor.
             foreach (var artifactId in artifacts.Keys.Select(id => id.ToString()))
             {
-                if (mainArtifactIds.Contains(artifactId) || !deletedArtifactIds.Add(artifactId))
+                if (mainArtifactIds.Contains(artifactId)
+                    || playlistArtifactIds.Contains(artifactId)
+                    || !deletedArtifactIds.Add(artifactId))
                 {
                     continue;
                 }

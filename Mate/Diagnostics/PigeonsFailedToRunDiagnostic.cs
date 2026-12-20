@@ -1,5 +1,6 @@
 namespace Kafe.Mate.Diagnostics;
 
+[StaticKafeType]
 public record PigeonsFailedToRunDiagnostic(
     string Error
 ) : IDiagnosticPayload

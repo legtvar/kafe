@@ -1,5 +1,6 @@
 namespace Kafe.Mate.Diagnostics;
 
+[StaticKafeType]
 public record PigeonsValidationFailedDiagnostic : IDiagnosticPayload
 {
     public static string Moniker => "pigeons-validation-failed";

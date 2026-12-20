@@ -699,6 +699,24 @@ public sealed class RequirementValidationTests
     }
 
     [Fact]
+    public void PigeonsDiagnostics_StaticRegistration_RegistersPayloadTypes()
+    {
+        using var provider = CreateProvider(out _);
+        var registry = provider.GetRequiredService<KafeTypeRegistry>();
+
+        foreach (var type in new[]
+        {
+            typeof(PigeonsFailedToRunDiagnostic),
+            typeof(PigeonsTestDiagnostic),
+            typeof(PigeonsValidationFailedDiagnostic)
+        })
+        {
+            var kafeType = registry.RequireType(type);
+            registry.RequireDiagnosticDescriptor(kafeType);
+        }
+    }
+
+    [Fact]
     public void BlendService_MissingPigeonsResult_ReportsMissingTestResult()
     {
         var result = BlendService.ValidatePigeons(new PigeonsTestResponse(Tests: null));

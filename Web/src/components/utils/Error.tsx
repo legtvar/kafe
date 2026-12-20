@@ -5,7 +5,7 @@ import { Brand } from '../brand/Brand';
 import { ErrorContent } from './ErrorContent';
 
 interface IErrorProps {
-    error: Error | components['schemas']['KafeProblemDetails'];
+    error: Error | components['schemas']['KafeProblemDetails'] | null | undefined;
 }
 
 export function Error(props: IErrorProps) {

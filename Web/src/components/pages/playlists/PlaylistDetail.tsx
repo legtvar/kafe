@@ -72,7 +72,7 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                                             if (videoShard) {
                                                 return api.shards.getById(videoShard.id);
                                             }
-                                            return { data: null } as ApiResponse<null>;
+                                            return { data: null, status: 200 } as ApiResponse<null>;
                                         })
                                     }
                                 >
@@ -257,7 +257,7 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                                                                                 >
                                                                                     {(
                                                                                         shards[i]?.variants as any
-                                                                                    ).original?.duration?.split(
+                                                                                    )?.original?.duration?.split(
                                                                                         '.',
                                                                                     )[0] || 'unknown'}
                                                                                 </Box>

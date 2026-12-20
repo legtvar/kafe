@@ -3,7 +3,7 @@ import { t } from 'i18next';
 import { components } from '../../schemas/api';
 
 interface IErrorContentProps {
-    error: Error | components['schemas']['KafeProblemDetails'];
+    error: Error | components['schemas']['KafeProblemDetails'] | null | undefined;
 }
 
 export function ErrorContent(props: IErrorContentProps) {
@@ -11,7 +11,7 @@ export function ErrorContent(props: IErrorContentProps) {
     let description: string | null = null;
     let suberrors: { id: string; message: string; stackTrace?: string | null }[] = [];
 
-    if ('diagnostic' in props.error) {
+    if (props.error && 'diagnostic' in props.error) {
         const kpd = props.error;
         title = kpd.title ?? title;
         description = kpd.detail ?? description;
@@ -25,13 +25,15 @@ export function ErrorContent(props: IErrorContentProps) {
     } else {
         title = t('error.client').toString();
         const jsError = props.error;
-        suberrors = [
-            {
-                id: jsError.name,
-                message: jsError.message,
-                stackTrace: jsError.stack,
-            },
-        ];
+        if (jsError) {
+            suberrors = [
+                {
+                    id: jsError.name,
+                    message: jsError.message,
+                    stackTrace: jsError.stack,
+                },
+            ];
+        }
     }
 
     return (

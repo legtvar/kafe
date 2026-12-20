@@ -293,6 +293,74 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
+    public async Task ProjectArtifactMigration_RemovedArtifact_DeletesWithProjectRootAsSuccessor()
+    {
+        const string projectId = "migprjdel00";
+        const string mainArtifactId = "oldartmain0";
+        const string removedArtifactId = "oldartdel00";
+        await SeedProject(projectId);
+        await SeedArtifact(projectId, mainArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedRemovedArtifact(projectId, removedArtifactId);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var removed = await Store.QuerySession().LoadAsync<ArtifactInfo>(removedArtifactId, ct);
+        Assert.NotNull(removed);
+        Assert.True(removed.IsArchived);
+        Assert.Equal(mainArtifactId, removed.SuccessorArtifactId);
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_OnlyRemovedArtifacts_CreatesRootAndDeletesRemovedArtifacts()
+    {
+        const string projectId = "migprjdel01";
+        const string removedArtifactId = "oldartdel01";
+        await SeedProject(projectId);
+        await SeedRemovedArtifact(projectId, removedArtifactId);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project?.ArtifactId);
+        Assert.NotEqual(removedArtifactId, project.ArtifactId);
+        var removed = await Store.QuerySession().LoadAsync<ArtifactInfo>(removedArtifactId, ct);
+        Assert.NotNull(removed);
+        Assert.True(removed.IsArchived);
+        Assert.Equal(project.ArtifactId, removed.SuccessorArtifactId);
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_UnattachedArtifact_DeletesWithoutSuccessor()
+    {
+        const string projectId = "migprjdel02";
+        const string artifactId = "oldartdel02";
+        await SeedProject(projectId);
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.StartStream<ArtifactInfo>(
+                artifactId,
+                new ArtifactCreated(
+                    artifactId,
+                    CreationMethod.Manual,
+                    LocalizedString.CreateInvariant("Unattached artifact"),
+                    default
+                )
+            );
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
+        Assert.NotNull(artifact);
+        Assert.True(artifact.IsArchived);
+        Assert.Null(artifact.SuccessorArtifactId);
+    }
+
+    [Fact]
     public async Task ProjectArtifactMigration_NullFilmSlot_ReusesOriginalArtifactId()
     {
         const string projectId = "migprjnull0";
@@ -493,6 +561,14 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
                 default
             )
         );
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task SeedRemovedArtifact(string projectId, string artifactId)
+    {
+        await SeedArtifact(projectId, artifactId, LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot);
+        await using var session = Store.IdentitySession();
+        session.Events.KafeAppend(projectId, new ProjectArtifactRemoved(projectId, artifactId));
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 

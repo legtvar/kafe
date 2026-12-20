@@ -43,12 +43,22 @@ namespace Kafe.Legacy.Corrections
             }
 
             var artifacts = await AggregateAll<LegacyArtifactInfo, ArtifactCreated>(db, ct);
+            var artifactIdsByProjectId = (await db.Events.QueryAllRawEvents()
+                    .Where(x => x.EventTypesAre(typeof(ProjectArtifactAdded)))
+                    .ToListAsync(ct))
+                .GroupBy(
+                    e => e.StreamKey ?? throw new InvalidOperationException(
+                        "An event without a StreamKey was encountered. This should never happen in KAFE."
+                    ),
+                    e => ((ProjectArtifactAdded)e.Data).ArtifactId
+                )
+                .ToImmutableDictionary(g => g.Key, g => g.ToImmutableHashSet());
             var shards = await AggregateAllShards(db, ct);
             var shardsByArtifactId = shards.Values
                 .GroupBy(s => s.ArtifactId)
                 .ToImmutableDictionary(g => g.Key, g => (IReadOnlyList<LegacyShardInfoBase>)g.ToArray());
             var linkedSubtitleCount = 0;
-            var archivedArtifactsCount = 0;
+            var deletedArtifactsCount = 0;
             var projectArtifactAssignments = new List<(LegacyProjectInfo Project, Hrib ArtifactId)>();
             var projectGroups = (await db.Query<ProjectGroupInfo>().ToListAsync(ct))
                 .ToImmutableDictionary(g => g.Id);
@@ -109,6 +119,10 @@ namespace Kafe.Legacy.Corrections
             // New main artifacts must exist before permission processing sees their project assignments.
             await db.SaveChangesAsync(ct);
 
+            var mainArtifactIds = projectArtifactAssignments
+                .Select(a => a.ArtifactId.ToString())
+                .ToImmutableHashSet();
+            var deletedArtifactIds = new HashSet<string>();
             foreach (var (project, artifactId) in projectArtifactAssignments)
             {
                 db.Events.KafeAppend(
@@ -116,15 +130,39 @@ namespace Kafe.Legacy.Corrections
                     new ProjectArtifactSet(project.Id, artifactId.ToString())
                 );
 
-                // NB: archive all of the project's artifacts (other than the main one)
-                foreach (var archivedArtifact in project.Artifacts.Where(a => a.Id != artifactId))
+                // Delete every artifact ever attached to the project, except any project's main artifact.
+                var artifactIdsToDelete = artifactIdsByProjectId.GetValueOrDefault(project.Id, [])
+                    .Concat(project.Artifacts.Select(a => a.Id))
+                    .Distinct()
+                    .Where(id => !mainArtifactIds.Contains(id));
+                foreach (var deletedArtifactId in artifactIdsToDelete)
                 {
-                    archivedArtifactsCount++;
+                    if (!deletedArtifactIds.Add(deletedArtifactId))
+                    {
+                        continue;
+                    }
+
+                    deletedArtifactsCount++;
                     db.Events.KafeAppend(
-                        archivedArtifact.Id,
+                        deletedArtifactId,
                         new ArtifactDeleted(nameof(ProjectArtifactCorrection), artifactId.ToString())
                     );
                 }
+            }
+
+            // Artifacts that were never attached to a project have no meaningful successor.
+            foreach (var artifactId in artifacts.Keys.Select(id => id.ToString()))
+            {
+                if (mainArtifactIds.Contains(artifactId) || !deletedArtifactIds.Add(artifactId))
+                {
+                    continue;
+                }
+
+                deletedArtifactsCount++;
+                db.Events.KafeAppend(
+                    artifactId,
+                    new ArtifactDeleted(nameof(ProjectArtifactCorrection), SuccessorArtifactId: null)
+                );
             }
 
             // Legacy shard streams must point to the universal aggregate so entity loading can resolve them.
@@ -149,11 +187,11 @@ namespace Kafe.Legacy.Corrections
                 Stats:
                     - {ProjectCount} old projects were wrapped into artifacts,
                     - {SubtitleLinkCount} subtitle shards were linked to their video shards,
-                    - {ArchivedArtifactCount} artifacts were archived.
+                    - {DeletedArtifactCount} artifacts were deleted.
                 """,
                 projects.Count,
                 linkedSubtitleCount,
-                archivedArtifactsCount
+                deletedArtifactsCount
             );
 
             await db.SaveChangesAsync(ct);

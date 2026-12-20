@@ -68,6 +68,18 @@ public partial class EntityPermissionEventProjection : EventProjection
         return perms;
     }
 
+    public async Task<EntityPermissionInfo> Create(BlueprintCreated e, IDocumentOperations ops)
+    {
+        var perms = EntityPermissionInfo.Create(e.BlueprintId);
+        perms = await AddSystem(ops, perms);
+        if (e.OrganizationId is not null)
+        {
+            perms = await AddParent(ops, perms, e.OrganizationId);
+        }
+
+        return perms;
+    }
+
     public async Task<EntityPermissionInfo> Create(AuthorCreated e, IEvent metadata, IDocumentOperations ops)
     {
         var perms = EntityPermissionInfo.Create(e.AuthorId);

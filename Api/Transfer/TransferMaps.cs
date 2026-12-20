@@ -135,6 +135,27 @@ public static class TransferMaps
         );
     }
 
+    public static BlueprintListDto ToBlueprintListDto(BlueprintInfo data)
+    {
+        return new BlueprintListDto(
+            Id: data.Id,
+            OrganizationId: data.OrganizationId is null ? null : (Hrib)data.OrganizationId,
+            Name: data.Name
+        );
+    }
+
+    public static BlueprintDetailDto ToBlueprintDetailDto(BlueprintInfo data)
+    {
+        return new BlueprintDetailDto(
+            Id: data.Id,
+            OrganizationId: data.OrganizationId is null ? null : (Hrib)data.OrganizationId,
+            Name: data.Name,
+            Description: data.Description,
+            Properties: data.Properties,
+            AllowAdditionalProperties: data.AllowAdditionalProperties
+        );
+    }
+
     public static AuthorListDto ToAuthorListDto(AuthorInfo data)
     {
         return new AuthorListDto(

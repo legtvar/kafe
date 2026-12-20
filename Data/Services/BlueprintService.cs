@@ -109,7 +109,21 @@ public class BlueprintService(
         return await db.KafeLoadManyAsync<BlueprintInfo>(ids, token);
     }
 
+    /// <summary>
+    /// Filter of blueprints.
+    /// </summary>
+    /// <param name="AccessingAccountId">
+    /// <list type="bullet">
+    /// <item> If null, doesn't filter by account access at all.</item>
+    /// <item>
+    ///     If <see cref="Hrib.Empty"/> assumes the account is an anonymous user
+    ///     and filters only by global permissions.
+    /// </item>
+    /// <item> If <see cref="Hrib.Invalid"/>, throws an exception. </item>
+    /// </list>
+    /// </param>
     public record BlueprintFilter(
+        Hrib? AccessingAccountId = null,
         Hrib? OrganizationId = null,
         LocalizedString? Name = null
     );
@@ -121,6 +135,15 @@ public class BlueprintService(
     )
     {
         var query = db.Query<BlueprintInfo>();
+        if (filter?.AccessingAccountId is not null)
+        {
+            query = (IMartenQueryable<BlueprintInfo>)query
+                .WhereAccountHasPermission(
+                    db.DocumentStore.Options.Schema,
+                    Permission.Read,
+                    filter.AccessingAccountId);
+        }
+
         if (filter?.OrganizationId == Hrib.System)
         {
             query = (IMartenQueryable<BlueprintInfo>)query.Where(b => b.OrganizationId == null);

@@ -91,6 +91,9 @@ namespace Kafe.Legacy.Corrections
         KafeObjectFactory kof
     ) : IEventCorrection
     {
+        public static readonly Hrib LemmaOrgId = Hrib.Parse("lemmafimuni");
+        public static readonly Hrib MateOrgId = Hrib.Parse("mate-fimuni");
+
         public static readonly Hrib WmaBlueprintId = Hrib.Parse("lgc-wma-prj");
         public static readonly Hrib WmaFilmBlueprintId = Hrib.Parse("lgc-wma-fil");
         public static readonly Hrib MateBlueprintId = Hrib.Parse("lgc-mate-bp");
@@ -187,7 +190,7 @@ namespace Kafe.Legacy.Corrections
             {
                 var groupName = ((LocalizedString)group.Name).ToString(Const.CzechCultureName);
                 Hrib blueprintId;
-                if (group.OrganizationId == "mate-fimuni")
+                if (group.OrganizationId == MateOrgId.ToString())
                 {
                     blueprintId = MateBlueprintId;
                 }
@@ -228,7 +231,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: MateBlueprintId.ToString(),
                 CreationMethod: CreationMethod.Manual,
-                OrganizationId: null,
+                OrganizationId: MateOrgId.ToString(),
                 Name: LocalizedString.Create(
                     (Const.InvariantCulture, "MATE Project (legacy)"),
                     (Const.CzechCulture, "Projekt MATE (legacy)")
@@ -302,7 +305,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: WmaBlueprintId.ToString(),
                 CreationMethod: CreationMethod.Manual,
-                OrganizationId: null,
+                OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.CreateInvariant("WMA Project (legacy)"),
                 Description: null,
                 AllowAdditionalProperties: false,
@@ -427,7 +430,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: WmaFilmBlueprintId.ToString(),
                 CreationMethod: CreationMethod.Manual,
-                OrganizationId: null,
+                OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.CreateInvariant("WMA Film (legacy)"),
                 Description: null,
                 AllowAdditionalProperties: false,
@@ -469,7 +472,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: FfffimuBlueprint23Id.ToString(),
                 CreationMethod: CreationMethod.Manual,
-                OrganizationId: null,
+                OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.Create(
                     (Const.InvariantCulture, "FFFI MU 2023 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2023 (legacy)")

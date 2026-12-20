@@ -589,10 +589,8 @@ namespace Kafe.Legacy.Corrections
         public static BlueprintInfo GetFffimu24Blueprint(KafeObjectFactory kof)
         {
             // Changes:
-            // - None
+            // - Add bitrate tolerance to Film and VideoAnnotation
 
-            // TODO: Check git if there were no other changes. If not, just use the previous BP
-            //       and rename it accordingly.
             var prev = GetFffimu23Blueprint(kof);
             return prev with
             {
@@ -600,7 +598,30 @@ namespace Kafe.Legacy.Corrections
                 Name = LocalizedString.Create(
                     (Const.InvariantCulture, "FFFI MU 2024 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2024 (legacy)")
-                )
+                ),
+                Properties = prev.Properties
+                    .SetItem(FilmProp, prev.Properties[FilmProp] with
+                    {
+                        Requirements = prev.Properties[FilmProp].Requirements
+                            .RemoveAll(r => r.Value is MediaBitrateRequirement { Kind: MediaBitrateKind.Total })
+                            .Add(kof.Wrap(new MediaBitrateRequirement(
+                                Min: 10_000_000,
+                                Max: 20_000_000,
+                                Kind: MediaBitrateKind.Total,
+                                Tolerance: 1_000_000
+                            )))
+                    })
+                    .SetItem(VideoAnnotationProp, prev.Properties[VideoAnnotationProp] with
+                    {
+                        Requirements = prev.Properties[VideoAnnotationProp].Requirements
+                            .RemoveAll(r => r.Value is MediaBitrateRequirement { Kind: MediaBitrateKind.Total })
+                            .Add(kof.Wrap(new MediaBitrateRequirement(
+                                Min: 10_000_000,
+                                Max: 20_000_000,
+                                Kind: MediaBitrateKind.Total,
+                                Tolerance: 1_000_000
+                            )))
+                    })
             };
         }
 
@@ -618,25 +639,47 @@ namespace Kafe.Legacy.Corrections
                     (Const.InvariantCulture, "FFFI MU 2025 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2025 (legacy)")
                 ),
-                Properties = prev.Properties.SetItems(
-                    [
-                        new KeyValuePair<string, BlueprintProperty>(
-                            FilmProp,
-                            prev.Properties[FilmProp] with
-                            {
-                                Requirements = prev.Properties[FilmProp].Requirements
-                                    .RemoveAll(r => r.Value is VideoFramerateRequirement
-                                        or MediaStreamCodecRequirement { Kind: MediaStreamKind.Subtitles }
-                                    )
-                                    .AddRange(
-                                        kof.WrapMany(
-                                            new VideoFramerateRequirement([24.0, 25.0], []),
-                                            new MediaStreamCodecRequirement(["subrip"], [], MediaStreamKind.Subtitles)
-                                        )
-                                    )
-                            }
-                        )
-                    ]
+                Properties = prev.Properties
+                    .SetItem(FilmProp, prev.Properties[FilmProp] with
+                    {
+                        Requirements = prev.Properties[FilmProp].Requirements
+                            .RemoveAll(r => r.Value is VideoFramerateRequirement)
+                            .Add(
+                                kof.Wrap(
+                                    new VideoFramerateRequirement([24.0, 25.0], [])
+                                )
+                            )
+                            .RemoveAll(r => r.Value is ShardLinkRequirement)
+                            .AddRange(prev.Properties[FilmProp].Requirements
+                                .Select(r => r.Value)
+                                .OfType<ShardLinkRequirement>()
+                                .Select(r => r with
+                                {
+                                    Requirements = r.Requirements
+                                        .RemoveAll(q => q is SubtitlesCodecRequirement)
+                                        .Add(new SubtitlesCodecRequirement(["subrip"], []))
+                                }))
+                    })
+                    .SetItem(VideoAnnotationProp, prev.Properties[VideoAnnotationProp] with
+                    {
+                        Requirements = prev.Properties[FilmProp].Requirements
+                            .RemoveAll(r => r.Value is VideoFramerateRequirement)
+                            .Add(
+                                kof.Wrap(
+                                    new VideoFramerateRequirement([24.0, 25.0], [])
+                                )
+                            )
+                            .RemoveAll(r => r.Value is ShardLinkRequirement)
+                            .AddRange(prev.Properties[FilmProp].Requirements
+                                .Select(r => r.Value)
+                                .OfType<ShardLinkRequirement>()
+                                .Select(r => r with
+                                {
+                                    Requirements = r.Requirements
+                                        .RemoveAll(q => q is SubtitlesCodecRequirement)
+                                        .Add(new SubtitlesCodecRequirement(["subrip"], []))
+                                }))
+                    }
                 )
             };
         }
@@ -649,6 +692,7 @@ namespace Kafe.Legacy.Corrections
             // - Added BtsPhotos
             // - Added crew-role requirements
             // - Removed video annotations
+            // - Remove the genre length requirement because it was turned into a selection box
 
             var prev = GetFffimu25Blueprint(kof);
             return prev with
@@ -659,6 +703,14 @@ namespace Kafe.Legacy.Corrections
                     (Const.CzechCulture, "Přihláška na FFFIMU 2026 (legacy)")
                 ),
                 Properties = prev.Properties
+                    .SetItem(
+                        GenreProp,
+                        prev.Properties[GenreProp] with
+                        {
+                            Requirements = prev.Properties[GenreProp].Requirements
+                                .RemoveAll(r => r.Value is StringLengthRequirement)
+                        }
+                    )
                     .SetItem(
                         CrewProp,
                         prev.Properties[CrewProp] with
@@ -837,9 +889,9 @@ namespace Kafe.Legacy.Corrections
                                             )
                                             .OfType<MediaStreamCodecRequirement>()
                                             .Select(r => r with
-                                                {
-                                                    Include = r.Include.Remove("mpeg4").Add("hevc")
-                                                }
+                                            {
+                                                Include = r.Include.Remove("mpeg4").Add("hevc")
+                                            }
                                             )
                                     )
                                     .RemoveAll(r => r is ShardMimeTypeRequirement)
@@ -848,9 +900,9 @@ namespace Kafe.Legacy.Corrections
                                             .Where(r => r is ShardMimeTypeRequirement)
                                             .OfType<ShardMimeTypeRequirement>()
                                             .Select(r => r with
-                                                {
-                                                    Include = r.Include.Add("video/quicktime")
-                                                }
+                                            {
+                                                Include = r.Include.Add("video/quicktime")
+                                            }
                                             )
                                     )
                                     .RemoveAll(r => r is MediaStreamCodecRequirement { Kind: MediaStreamKind.Audio })
@@ -871,10 +923,10 @@ namespace Kafe.Legacy.Corrections
                                             Max = 8L << 30 // 8 GiB
                                         })
                                     )
-                                    .RemoveAll(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Audio})
-                                    .RemoveAll(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Total})
+                                    .RemoveAll(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Audio })
+                                    .RemoveAll(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Total })
                                     .AddRange(prevFilmReqs
-                                        .Where(r => r is MediaBitrateRequirement { Kind:MediaBitrateKind.Total})
+                                        .Where(r => r is MediaBitrateRequirement { Kind: MediaBitrateKind.Total })
                                         .OfType<MediaBitrateRequirement>()
                                         .Select(r => r with
                                         {

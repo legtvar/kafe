@@ -12,6 +12,7 @@ public record MediaBitrateRequirement(
     int? Min,
     int? Max,
     MediaBitrateKind Kind,
+    int Tolerance = 0,
     int? StreamIndex = null
 ) : IRequirement
 {
@@ -22,6 +23,8 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
 {
     public override ValueTask Handle(IShardRequirementContext<MediaBitrateRequirement> context)
     {
+        var tolerance = context.Requirement.Tolerance;
+
         if (context.Requirement.Min is null && context.Requirement.Max is null)
         {
             // TODO: warn about the uselessness of the user's doing.
@@ -37,7 +40,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
         switch (context.Requirement.Kind)
         {
             case MediaBitrateKind.Total:
-                if (context.Requirement.Min.HasValue && mediaInfo.Bitrate < context.Requirement.Min)
+                if (context.Requirement.Min.HasValue && mediaInfo.Bitrate < context.Requirement.Min - tolerance)
                 {
                     context.Report(new MediaBitrateTooLowDiagnostic(
                         ShardName: context.Shard.FileName,
@@ -47,7 +50,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
                     ));
                     return ValueTask.CompletedTask;
                 }
-                if (context.Requirement.Max.HasValue && mediaInfo.Bitrate > context.Requirement.Max)
+                if (context.Requirement.Max.HasValue && mediaInfo.Bitrate > context.Requirement.Max + tolerance)
                 {
                     context.Report(new MediaBitrateTooHighDiagnostic(
                         ShardName: context.Shard.FileName,
@@ -124,7 +127,9 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
     )
         where T : IMediaStreamInfo
     {
-        if (context.Requirement.Min.HasValue && mediaStream.Bitrate < context.Requirement.Min)
+        var tolerance = context.Requirement.Tolerance;
+
+        if (context.Requirement.Min.HasValue && mediaStream.Bitrate < context.Requirement.Min - tolerance)
         {
             context.Report(CreateBitrateTooLowDiagnostic(
                 context.Shard,
@@ -135,7 +140,7 @@ public class MediaBitrateRequirementHandler : ShardRequirementHandlerBase<MediaB
             ));
             return;
         }
-        if (context.Requirement.Max.HasValue && mediaStream.Bitrate > context.Requirement.Max)
+        if (context.Requirement.Max.HasValue && mediaStream.Bitrate > context.Requirement.Max + tolerance)
         {
             context.Report(CreateBitrateTooHighDiagnostic(
                 context.Shard,

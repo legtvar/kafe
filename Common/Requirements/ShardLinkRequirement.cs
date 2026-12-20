@@ -25,13 +25,13 @@ public sealed record ShardLinkRequirement : IRequirement
         Requirements = requirements.IsDefaultOrEmpty ? [] : requirements;
     }
 
-    public KafeType LinkType { get; }
+    public KafeType LinkType { get; init; }
 
-    public int? Min { get; }
+    public int? Min { get; init; }
 
-    public int? Max { get; }
+    public int? Max { get; init; }
 
-    public ImmutableArray<KafeObject> Requirements { get; }
+    public ImmutableArray<KafeObject> Requirements { get; init; }
 
     public static string Moniker => "shard-link";
 }

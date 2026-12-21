@@ -84,7 +84,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             shardId,
             token: TestContext.Current.CancellationToken);
         Assert.NotNull(shard);
-        Assert.Equal($"{artifactName}.avi", shard.FileName);
+        Assert.Equal("Legacy_film.avi", shard.FileName);
         Assert.NotEqual(default, shard.CreatedAt);
         Assert.True(shard.Payload.IsValid);
     }
@@ -140,6 +140,68 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.False(property.Type.IsArray);
         var reference = Assert.IsType<ShardReference>(property.Value);
         Assert.Equal(shardId, reference.ShardId.ToString());
+    }
+
+    [Fact]
+    public async Task ProjectArtifactMigration_LegacyNames_AreRenamedAndSanitized()
+    {
+        const string projectId = "migprjnam00";
+        const string filmArtifactId = "oldartnam00";
+        const string annotationArtifactId = "oldartnam01";
+        const string coverArtifactId = "oldartnam02";
+        const string filmShardId = "migvidnam00";
+        const string annotationShardId = "migvidnam01";
+        const string firstCoverShardId = "migimgnam00";
+        const string secondCoverShardId = "migimgnam01";
+        var projectName = LocalizedString.Create(
+            (Kafe.Const.InvariantCulture, "Příliš   žluťoučký kůň (2024)"),
+            (Kafe.Const.CzechCulture, "Film"),
+            (Kafe.Const.SlovakCulture, "Film")
+        );
+        await SeedProject(
+            projectId,
+            projectName,
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu23Blueprint);
+        await SeedArtifact(projectId, filmArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedArtifact(
+            projectId,
+            annotationArtifactId,
+            LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot);
+        await SeedArtifact(
+            projectId,
+            coverArtifactId,
+            LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+            artifactName: "Cover photo");
+        await SeedVideoShard(filmShardId, filmArtifactId, includeVariant: false);
+        await SeedVideoShard(annotationShardId, annotationArtifactId, includeVariant: false);
+        await SeedImageShard(firstCoverShardId, coverArtifactId);
+        await SeedImageShard(secondCoverShardId, coverArtifactId);
+
+        await ApplyProjectArtifactCorrection();
+
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = Store.QuerySession();
+        var film = await db.LoadAsync<ArtifactInfo>(filmArtifactId, ct);
+        Assert.NotNull(film);
+        Assert.Equal(projectName, film.Name);
+        var annotation = await db.LoadAsync<ArtifactInfo>(annotationArtifactId, ct);
+        Assert.NotNull(annotation);
+        Assert.Equal("Příliš   žluťoučký kůň (2024) (Video-Annotation)", annotation.Name.Invariant);
+        Assert.Equal("Film (Videoanotace)", annotation.Name[Kafe.Const.CzechCulture]);
+        Assert.Equal("Film (Video-Annotation)", annotation.Name[Kafe.Const.SlovakCulture]);
+        var cover = await db.LoadAsync<ArtifactInfo>(coverArtifactId, ct);
+        Assert.NotNull(cover);
+        Assert.Equal("Příliš   žluťoučký kůň (2024) (Cover photos)", cover.Name.Invariant);
+        Assert.Equal("Film (Titulní fotografie)", cover.Name[Kafe.Const.CzechCulture]);
+
+        var filmShard = await db.Events.AggregateStreamAsync<ShardInfo>(filmShardId, token: ct);
+        Assert.Equal("Prilis_zlutoucky_kun_2024.avi", filmShard?.FileName);
+        var annotationShard = await db.Events.AggregateStreamAsync<ShardInfo>(annotationShardId, token: ct);
+        Assert.Equal("Prilis_zlutoucky_kun_2024_VideoAnnotation.avi", annotationShard?.FileName);
+        var firstCoverShard = await db.Events.AggregateStreamAsync<ShardInfo>(firstCoverShardId, token: ct);
+        Assert.Equal("Prilis_zlutoucky_kun_2024_Cover_photos_1.jpg", firstCoverShard?.FileName);
+        var secondCoverShard = await db.Events.AggregateStreamAsync<ShardInfo>(secondCoverShardId, token: ct);
+        Assert.Equal("Prilis_zlutoucky_kun_2024_Cover_photos_2.jpg", secondCoverShard?.FileName);
     }
 
     [Fact]
@@ -220,7 +282,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         await SeedArtifact(projectId, mainArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
-        await SeedArtifact(projectId, secondArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
+        await SeedArtifact(projectId, secondArtifactId, blueprintSlot: null);
         await SeedVideoShard(mainShardId, mainArtifactId, includeVariant: false);
         await SeedVideoShard(secondShardId, secondArtifactId, includeVariant: false);
 
@@ -236,6 +298,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var second = await Store.QuerySession().LoadAsync<ArtifactInfo>(secondArtifactId, ct);
         Assert.NotNull(second);
         Assert.False(second.IsArchived);
+        Assert.Equal("WMA project (Main film file)", second.Name.Invariant);
         var film = Assert.IsType<ShardReference>(second.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
         Assert.Equal(secondShardId, film.ShardId.ToString());
 
@@ -356,7 +419,10 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         const string projectId = "migprjdel00";
         const string mainArtifactId = "oldartmain0";
         const string removedArtifactId = "oldartdel00";
-        await SeedProject(projectId);
+        await SeedProject(
+            projectId,
+            LocalizedString.CreateInvariant("Removed slot project"),
+            blueprintFactory: LegacyBlueprintsCorrection.GetFffimu23Blueprint);
         await SeedArtifact(projectId, mainArtifactId, LegacyBlueprintsCorrection.FilmBlueprintSlot);
         await SeedRemovedArtifact(projectId, removedArtifactId);
 
@@ -367,6 +433,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.NotNull(removed);
         Assert.True(removed.IsArchived);
         Assert.Equal(mainArtifactId, removed.SuccessorArtifactId);
+        Assert.Equal("Removed slot project (Cover photos)", removed.Name.Invariant);
     }
 
     [Fact]
@@ -517,6 +584,10 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.False(artifact.IsArchived);
         var film = Assert.IsType<ShardReference>(artifact.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
         Assert.Equal(shardId, film.ShardId.ToString());
+        var shard = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
+            shardId,
+            token: TestContext.Current.CancellationToken);
+        Assert.Equal("Playlistonly_video.avi", shard?.FileName);
     }
 
     [Fact]
@@ -779,6 +850,28 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
                     "en",
                     "subrip",
                     null,
+                    false
+                )
+            ));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        await RebuildAllProjections();
+    }
+
+    private async Task SeedImageShard(string id, string artifactId)
+    {
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.KafeStartStream<ShardInfo>(id, new ImageShardCreated(
+                id,
+                CreationMethod.Manual,
+                artifactId,
+                new Kafe.Media.Deprecated.ImageInfo(
+                    ".jpg",
+                    "image/jpeg",
+                    "jpeg",
+                    800,
+                    600,
                     false
                 )
             ));

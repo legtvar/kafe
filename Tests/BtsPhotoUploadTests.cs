@@ -115,6 +115,10 @@ public class BtsPhotoUploadTests(ApiFixture fixture, ITestOutputHelper testOutpu
         );
 
         var ct = TestContext.Current.CancellationToken;
+        // LegacyBlueprintsCorrection skips blueprints whose organization does not exist, and the
+        // festival blueprint belongs to lemmafimuni. Seed the legacy orgs so the correction
+        // creates the blueprint and assigns it to the renamed group below.
+        await TestOrganizationSeeding.EnsureLegacyOrganizationsAsync(Store, ct);
         await using (var db = Store.IdentitySession())
         {
             db.Events.KafeAppend(

@@ -808,32 +808,46 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Func<KafeObjectFactory, BlueprintInfo>? blueprintFactory = null
     )
     {
-        await using var session = Store.IdentitySession();
-        session.Events.KafeStartStream<ProjectInfo>(id, new LegacyProjectCreated(
-            id,
-            OwnerId: null,
-            CreationMethod.Manual,
-            TestSeedData.Group1Hrib,
-            ArtifactId: null,
-            Name: legacyName
-        ));
+        var ct = TestContext.Current.CancellationToken;
+        BlueprintInfo? blueprint = null;
         if (blueprintFactory is not null)
         {
-            var factory = Host.Server.Services.GetRequiredService<KafeObjectFactory>();
-            var blueprint = blueprintFactory(factory);
-            session.Events.KafeStartStream<BlueprintInfo>(
-                Hrib.Parse(blueprint.Id),
-                new BlueprintCreated(
-                    blueprint.Id,
-                    blueprint.CreationMethod,
-                    blueprint.OrganizationId,
-                    blueprint.Name),
-                new BlueprintPropertiesSet(blueprint.Id, blueprint.Properties));
-            session.Events.KafeAppend(
-                TestSeedData.Group1Hrib,
-                new ProjectGroupInfoChanged(TestSeedData.Group1Hrib, BlueprintId: blueprint.Id));
+            blueprint = blueprintFactory(
+                Host.Server.Services.GetRequiredService<KafeObjectFactory>());
+            if (blueprint.OrganizationId is string organizationId)
+            {
+                // The permission projection resolves a blueprint's parent organization when it
+                // processes BlueprintCreated, so the org must be committed before the blueprint.
+                await TestOrganizationSeeding.EnsureAsync(Store, organizationId, ct);
+            }
         }
-        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await using (var session = Store.IdentitySession())
+        {
+            session.Events.KafeStartStream<ProjectInfo>(id, new LegacyProjectCreated(
+                id,
+                OwnerId: null,
+                CreationMethod.Manual,
+                TestSeedData.Group1Hrib,
+                ArtifactId: null,
+                Name: legacyName
+            ));
+            if (blueprint is not null)
+            {
+                session.Events.KafeStartStream<BlueprintInfo>(
+                    Hrib.Parse(blueprint.Id),
+                    new BlueprintCreated(
+                        blueprint.Id,
+                        blueprint.CreationMethod,
+                        blueprint.OrganizationId,
+                        blueprint.Name),
+                    new BlueprintPropertiesSet(blueprint.Id, blueprint.Properties));
+                session.Events.KafeAppend(
+                    TestSeedData.Group1Hrib,
+                    new ProjectGroupInfoChanged(TestSeedData.Group1Hrib, BlueprintId: blueprint.Id));
+            }
+            await session.SaveChangesAsync(ct);
+        }
     }
 
     private async Task SeedSubtitlesShard(string id, string artifactId)

@@ -46,6 +46,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     public async Task LegacyBlueprintsCorrection_ExistingProjects_UpsertsBlueprintsAndAssignsEligibleGroups()
     {
         var ct = TestContext.Current.CancellationToken;
+        await SeedLegacyOrganizations();
         const string projectId = "legacyproj1";
         await using (var setup = Store.IdentitySession())
         {
@@ -269,6 +270,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     public async Task LegacyBlueprintsCorrection_MateGroup_AssignsMateBlueprint()
     {
         var ct = TestContext.Current.CancellationToken;
+        await SeedLegacyOrganizations();
         await using (var setup = Store.IdentitySession())
         {
             setup.Events.KafeAppend(
@@ -291,6 +293,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     public async Task LegacyBlueprintsCorrection_MigratorOwnedProjectGroup_AssignsWmaBlueprint()
     {
         var ct = TestContext.Current.CancellationToken;
+        await SeedLegacyOrganizations();
         const string projectId = "wmamigr0001";
         await using (var setup = Store.IdentitySession())
         {
@@ -325,6 +328,7 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
     public async Task LegacyBlueprintsCorrection_FestivalDeadlineYear_AssignsMatchingBlueprint(int year)
     {
         var ct = TestContext.Current.CancellationToken;
+        await SeedLegacyOrganizations();
         const string projectId = "festival001";
         await using (var setup = Store.IdentitySession())
         {
@@ -495,6 +499,16 @@ public class LegacyBlueprintsCorrectionTests(ApiFixture fixture, ITestOutputHelp
             2026 => LegacyBlueprintsCorrection.GetFffimu26Blueprint(factory),
             _ => LegacyBlueprintsCorrection.GetFffimu27Blueprint(factory)
         };
+    }
+
+    /// <summary>
+    /// The correction skips blueprints whose organization does not exist, so the orgs the
+    /// legacy blueprints belong to must be present for them to be created.
+    /// </summary>
+    private async Task SeedLegacyOrganizations()
+    {
+        await TestOrganizationSeeding.EnsureLegacyOrganizationsAsync(
+            Store, TestContext.Current.CancellationToken);
     }
 
     private LegacyBlueprintsCorrection CreateCorrection()

@@ -99,7 +99,7 @@ namespace Kafe.Legacy.Corrections
                 var isWma = blueprint?.Id == LegacyBlueprintsCorrection.WmaBlueprintId.ToString();
                 if (isWma)
                 {
-                    AddWmaVideoReferences(db, properties, project, artifactId, model, filmArtifactIds);
+                    filmArtifactIds.UnionWith(AddWmaVideoReferences(db, properties, project, artifactId, model));
                 }
                 else
                 {
@@ -298,13 +298,12 @@ namespace Kafe.Legacy.Corrections
             }
         }
 
-        private void AddWmaVideoReferences(
+        private IEnumerable<Hrib> AddWmaVideoReferences(
             IDocumentSession db,
             IDictionary<string, KafeObject> properties,
             LegacyProjectInfo project,
             Hrib mainArtifactId,
-            LegacyArtifactDataModel model,
-            ISet<Hrib> filmArtifactIds
+            LegacyArtifactDataModel model
         )
         {
             var videoArtifacts = model.ProjectArtifacts.GetValueOrDefault(project.Id, [])
@@ -320,21 +319,20 @@ namespace Kafe.Legacy.Corrections
                         .ToArray()
                 ))
                 .Where(x => x.Artifact is not null && x.Shards.Length > 0)
-                .OrderBy(x => x.Artifact.AddedOn)
-                .ThenBy(x => x.Artifact.Id, StringComparer.Ordinal)
+                .OrderBy(x => x.Artifact!.AddedOn)
+                .ThenBy(x => x.Artifact!.Id, StringComparer.Ordinal)
                 .ToArray();
 
             properties[LegacyBlueprintsCorrection.VideosProp] = new KafeObject(
                 CommonMod.Types.Scalar.ArtifactRef with { IsArray = true },
                 videoArtifacts
-                    .Where(x => x.Artifact.Id != mainArtifactId.ToString())
+                    .Where(x => x.Artifact!.Id != mainArtifactId.ToString())
                     .Select(x => new ArtifactReference(x.Artifact.Id))
                     .ToImmutableArray()
             );
 
             foreach (var (artifact, shards) in videoArtifacts)
             {
-                filmArtifactIds.Add(artifact.Id);
                 var shard = shards.Single();
                 model.SetArtifactProperty(
                     db,
@@ -343,6 +341,8 @@ namespace Kafe.Legacy.Corrections
                     new ShardReference(shard.Id)
                 );
             }
+
+            return videoArtifacts.Select(x => (Hrib)x.Artifact!.Id);
         }
 
         private void AddPlaylistFilmReferences(

@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Kafe.Tests;
 
-[Collection(Const.Collections.Api)]
+[Collection(Const.Collections.TricklingApi)]
 public sealed class TricklingPermissionEventProjectionTests(
     TricklingApiFixture fixture,
     ITestOutputHelper testOutput

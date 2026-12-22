@@ -13,7 +13,8 @@ public record ShardTooSmallDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Shard Too Small"),
-        (Const.CzechCulture, "Příliš malý střípek")
+        (Const.CzechCulture, "Příliš malý střípek"),
+        (Const.SlovakCulture, "Príliš malý čriepok")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -23,7 +24,11 @@ public record ShardTooSmallDiagnostic(
         ),
         (
             Const.CzechCulture,
-            "Střípek '{ShardName}' je příliš malý. Jeho minimalní požadovaná velikost na disku je {MinLength:FS F2}."
+            "Střípek '{ShardName}' je příliš malý. Jeho minimální požadovaná velikost na disku je {MinLength:FS F2}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Čriepok '{ShardName}' je príliš malý. Jeho minimálna požadovaná veľkosť na disku je {MinLength:FS F2}."
         )
     );
 }

@@ -17,7 +17,8 @@ public record AudioBitrateTooHighDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Audio Bitrate Too High"),
-        (Const.CzechCulture, "Audio má příliš vysoký bitrate")
+        (Const.CzechCulture, "Audio má příliš vysoký bitrate"),
+        (Const.SlovakCulture, "Audio má príliš vysoký bitrate")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -30,6 +31,11 @@ public record AudioBitrateTooHighDiagnostic(
             Const.CzechCulture,
             "Bitrate Audio proudu #{StreamIndex} střípku '{ShardName}' je příliš vysoký. "
                 + "Je roven {Bitrate:bps}, ale maximální povolený bitrate audia je {Max:bps}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Bitrate audio prúdu #{StreamIndex} čriepka '{ShardName}' je príliš vysoký. "
+                + "Je roven {Bitrate:bps}, ale maximálny povolený bitrate audia je {Max:bps}."
         )
     );
 }

@@ -15,7 +15,8 @@ public record MissingVideoStreamDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Missing a Required Video Stream"),
-        (Const.CzechCulture, "Povinný video proud chybí")
+        (Const.CzechCulture, "Povinný video proud chybí"),
+        (Const.SlovakCulture, "Povinný video prúd chýba")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -26,6 +27,10 @@ public record MissingVideoStreamDiagnostic(
         (
             Const.CzechCulture,
             "Video proud #{StreamIndex} střípku '{ShardName}' je povinný, ale chybí."
+        ),
+        (
+            Const.SlovakCulture,
+            "Video prúd #{StreamIndex} čriepka '{ShardName}' je povinný, ale chýba."
         )
     );
 }

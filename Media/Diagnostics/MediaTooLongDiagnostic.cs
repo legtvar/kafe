@@ -15,11 +15,13 @@ public record MediaTooLongDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Too Long"),
-        (Const.CzechCulture, "Příliš dluhé médium")
+        (Const.CzechCulture, "Příliš dlouhé médium"),
+        (Const.SlovakCulture, "Príliš dlhé médium")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Shard '{ShardName}' is too long. Maximum allowed duration is '{MaxDuration:c}'."),
-        (Const.CzechCulture, "Střípek '{ShardName}' je příliš dlouhý. Maximální povolená délka je '{MaxDuration:c}'.")
+        (Const.CzechCulture, "Střípek '{ShardName}' je příliš dlouhý. Maximální povolená délka je '{MaxDuration:c}'."),
+        (Const.SlovakCulture, "Čriepok '{ShardName}' je príliš dlhý. Maximálna povolená dĺžka je '{MaxDuration:c}'.")
     );
 }

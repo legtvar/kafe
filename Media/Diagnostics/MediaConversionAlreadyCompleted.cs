@@ -12,7 +12,8 @@ public class MediaConversionAlreadyCompleted(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Conversion Is Already Completed"),
-        (Const.CzechCulture, "Konverze média již úspěšně proběhla")
+        (Const.CzechCulture, "Konverze média již úspěšně proběhla"),
+        (Const.SlovakCulture, "Konverzia média už úspešne prebehla")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -23,6 +24,10 @@ public class MediaConversionAlreadyCompleted(
         (
             Const.CzechCulture,
             "Konverzi média '{ConversionId}' nelze provést, jelikož již úspěšně proběhla."
+        ),
+        (
+            Const.SlovakCulture,
+            "Konverziu média '{ConversionId}' nie je možné vykonať, keďže už úspešne prebehla."
         )
     );
 }

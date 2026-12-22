@@ -17,7 +17,8 @@ public record VideoFramerateNotAllowedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Video Framerate Not Allowed"),
-        (Const.CzechCulture, "Nepovolená snímková frekvence videa")
+        (Const.CzechCulture, "Nepovolená snímková frekvence videa"),
+        (Const.SlovakCulture, "Nepovolená snímková frekvencia videa")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -30,6 +31,11 @@ public record VideoFramerateNotAllowedDiagnostic(
             Const.CzechCulture,
             "Video proud #{StreamIndex} střípku '{ShardName}' má zakázanou snímkovou frekvenci {Framerate:F3} FPS. "
                 + "Použijte místo ní jednu z následujících snímkových frekvencí: {AllowedFramerates}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Video prúd #{StreamIndex} čriepka '{ShardName}' má zakázanú snímkovú frekvenciu {Framerate:F3} FPS. "
+                + "Použite namiesto nej jednu z nasledujúcich snímkových frekvencií: {AllowedFramerates}."
         )
     );
 }

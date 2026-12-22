@@ -13,7 +13,8 @@ public record ShardTooLargeDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Shard Too Large"),
-        (Const.CzechCulture, "Příliš velký střípek")
+        (Const.CzechCulture, "Příliš velký střípek"),
+        (Const.SlovakCulture, "Príliš veľký čriepok")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -24,6 +25,10 @@ public record ShardTooLargeDiagnostic(
         (
             Const.CzechCulture,
             "Střípek '{ShardName}' je příliš velký. Jeho maximální povolená velikost na disku je {MaxLength:FS F2}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Čriepok '{ShardName}' je príliš veľký. Jeho maximálna povolená veľkosť na disku je {MaxLength:FS F2}."
         )
     );
 }

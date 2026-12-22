@@ -12,13 +12,16 @@ public record PermissionRedirectedEntityDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Permissions Are Managed Elsewhere"),
-        (Const.CzechCulture, "Oprávnění se spravují jinde")
+        (Const.CzechCulture, "Oprávnění se spravují jinde"),
+        (Const.SlovakCulture, "Oprávnenia sa spravujú inde")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture,
             "Permissions for entity '{EntityId}' cannot be changed directly. Edit permissions for '{TargetId}' instead."),
         (Const.CzechCulture,
-            "Oprávnění entity '{EntityId}' nelze měnit přímo. Místo toho upravte oprávnění entity '{TargetId}'.")
+            "Oprávnění entity '{EntityId}' nelze měnit přímo. Místo toho upravte oprávnění entity '{TargetId}'."),
+        (Const.SlovakCulture,
+            "Oprávnenia entity '{EntityId}' nie je možné meniť priamo. Namiesto toho upravte oprávnenia entity '{TargetId}'.")
     );
 }

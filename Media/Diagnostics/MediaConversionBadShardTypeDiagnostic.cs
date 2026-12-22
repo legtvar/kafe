@@ -13,7 +13,8 @@ public class MediaConversionBadShardTypeDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Conversion of Unsupported Shard Type"),
-        (Const.CzechCulture, "Konverze média ve střípku nepododporovaného typu")
+        (Const.CzechCulture, "Konverze média ve střípku nepodporovaného typu"),
+        (Const.SlovakCulture, "Konverzia média v čriepku nepodporovaného typu")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -24,6 +25,10 @@ public class MediaConversionBadShardTypeDiagnostic(
         (
             Const.CzechCulture,
             "Střípek '{ShardId}' nelze zkonvertovat, jelikož konverze médií nepodporuje střípky typu '{ShardPayloadType}'."
+        ),
+        (
+            Const.SlovakCulture,
+            "Čriepok '{ShardId}' nie je možné konvertovať, keďže konverzia médií nepodporuje čriepky typu '{ShardPayloadType}'."
         )
     );
 }

@@ -12,7 +12,8 @@ public record MissingArtifactPropertyDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Missing Artifact Property"),
-        (Const.CzechCulture, "Chybí vlastnost artefaktu")
+        (Const.CzechCulture, "Chybí vlastnost artefaktu"),
+        (Const.SlovakCulture, "Chýba vlastnosť artefaktu")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -25,6 +26,11 @@ public record MissingArtifactPropertyDiagnostic(
             Const.CzechCulture,
             "Artefakt '{ArtifactId}' neobsahuje požadovanou vlastnost '{PropertyKey}' "
             + "podle blueprintu '{BlueprintId}'."
+        ),
+        (
+            Const.SlovakCulture,
+            "Artefakt '{ArtifactId}' neobsahuje požadovanú vlastnosť '{PropertyKey}' "
+            + "podľa blueprintu '{BlueprintId}'."
         )
     );
 }

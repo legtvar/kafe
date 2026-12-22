@@ -15,7 +15,8 @@ public record MediaBitrateTooLowDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Bitrate Too Low"),
-        (Const.CzechCulture, "Médium má příliš nízký bitrate")
+        (Const.CzechCulture, "Médium má příliš nízký bitrate"),
+        (Const.SlovakCulture, "Médium má príliš nízky bitrate")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -26,6 +27,10 @@ public record MediaBitrateTooLowDiagnostic(
         (
             Const.CzechCulture,
             "Celkový bitrate střípku '{ShardName}' je příliš nízký. Minimální požadovaný bitrate je {Min:bps}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Celkový bitrate čriepka '{ShardName}' je príliš nízky. Minimálny požadovaný bitrate je {Min:bps}."
         )
     );
 }

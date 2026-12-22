@@ -8,7 +8,8 @@ public sealed record UninitializedErrDiagnostic : IDiagnosticPayload
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Uninitialized Result"),
-        (Const.CzechCulture, "Neinicializovaný výsledek")
+        (Const.CzechCulture, "Neinicializovaný výsledek"),
+        (Const.SlovakCulture, "Neinicializovaný výsledok")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -21,6 +22,11 @@ public sealed record UninitializedErrDiagnostic : IDiagnosticPayload
             Const.CzechCulture,
             "Operace nevrátila hodnotu a neurčila chybu. "
                 + "Obvykle to znamená neinicializovaný výsledek."
+        ),
+        (
+            Const.SlovakCulture,
+            "Operácia nevrátila hodnotu a neurčila chybu. "
+                + "Obvykle to znamená neinicializovaný výsledok."
         )
     );
 }

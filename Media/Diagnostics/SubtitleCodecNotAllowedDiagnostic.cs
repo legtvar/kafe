@@ -17,7 +17,8 @@ public record SubtitleCodecNotAllowedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Subtitles Codec Not Allowed"),
-        (Const.CzechCulture, "Nepovolený titulkový kodek")
+        (Const.CzechCulture, "Nepovolený titulkový kodek"),
+        (Const.SlovakCulture, "Nepovolený titulkový kodek")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -30,6 +31,11 @@ public record SubtitleCodecNotAllowedDiagnostic(
             Const.CzechCulture,
             "Titulkový proud #{StreamIndex} střípku '{ShardName}' má zakázaný titulkový kodek '{Codec}'. "
                 + "Použijte místo něj jeden z následujících titulkových kodeků: {AllowedCodecs}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Titulkový prúd #{StreamIndex} čriepka '{ShardName}' má zakázaný titulkový kodek '{Codec}'. "
+                + "Použite namiesto neho jeden z nasledujúcich titulkových kodekov: {AllowedCodecs}."
         )
     );
 }

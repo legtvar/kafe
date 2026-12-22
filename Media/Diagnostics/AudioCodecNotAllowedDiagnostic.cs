@@ -17,7 +17,8 @@ public record AudioCodecNotAllowedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Audio Codec Not Allowed"),
-        (Const.CzechCulture, "Nepovolený audio kodek")
+        (Const.CzechCulture, "Nepovolený audio kodek"),
+        (Const.SlovakCulture, "Nepovolený audio kodek")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -30,6 +31,11 @@ public record AudioCodecNotAllowedDiagnostic(
             Const.CzechCulture,
             "Audio proud #{StreamIndex} střípku '{ShardName}' má zakázaný audio kodek '{Codec}'. "
                 + "Použijte místo něj jeden z následujících audio kodeků: {AllowedCodecs}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Audio prúd #{StreamIndex} čriepka '{ShardName}' má zakázaný audio kodek '{Codec}'. "
+                + "Použite namiesto neho jeden z nasledujúcich audio kodekov: {AllowedCodecs}."
         )
     );
 }

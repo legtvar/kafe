@@ -11,11 +11,13 @@ public record MissingBlueprintDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Missing Blueprint"),
-        (Const.CzechCulture, "Chybí blueprint")
+        (Const.CzechCulture, "Chybí blueprint"),
+        (Const.SlovakCulture, "Chýba blueprint")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Project group '{ProjectGroupId}' does not have a blueprint set."),
-        (Const.CzechCulture, "Projektová skupina '{ProjectGroupId}' nemá nastavený blueprint.")
+        (Const.CzechCulture, "Projektová skupina '{ProjectGroupId}' nemá nastavený blueprint."),
+        (Const.SlovakCulture, "Projektová skupina '{ProjectGroupId}' nemá nastavený blueprint.")
     );
 }

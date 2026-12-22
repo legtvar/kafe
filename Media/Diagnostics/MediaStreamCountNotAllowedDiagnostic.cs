@@ -16,7 +16,8 @@ public record MediaStreamCountNotAllowedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Invalid Media Stream Count"),
-        (Const.CzechCulture, "Neplatný počet mediálních proudů")
+        (Const.CzechCulture, "Neplatný počet mediálních proudů"),
+        (Const.SlovakCulture, "Neplatný počet mediálnych prúdov")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -27,6 +28,10 @@ public record MediaStreamCountNotAllowedDiagnostic(
         (
             Const.CzechCulture,
             "Střípek '{ShardName}' obsahuje {Actual} proudů typu {Kind}, ale musí jich obsahovat mezi {Min} a {Max}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Čriepok '{ShardName}' obsahuje {Actual} prúdov typu {Kind}, ale musí ich obsahovať medzi {Min} a {Max}."
         )
     );
 }

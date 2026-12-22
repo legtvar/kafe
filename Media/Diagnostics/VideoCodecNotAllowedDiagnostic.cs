@@ -17,7 +17,8 @@ public record VideoCodecNotAllowedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Video Codec Not Allowed"),
-        (Const.CzechCulture, "Nepovolený video kodek")
+        (Const.CzechCulture, "Nepovolený video kodek"),
+        (Const.SlovakCulture, "Nepovolený video kodek")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -30,6 +31,11 @@ public record VideoCodecNotAllowedDiagnostic(
             Const.CzechCulture,
             "Video proud #{StreamIndex} střípku '{ShardName}' má zakázaný video kodek '{Codec}'. "
                 + "Použijte místo něj jeden z následujících video kodeků: {AllowedCodecs}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Video prúd #{StreamIndex} čriepka '{ShardName}' má zakázaný video kodek '{Codec}'. "
+                + "Použite namiesto neho jeden z nasledujúcich video kodekov: {AllowedCodecs}."
         )
     );
 }

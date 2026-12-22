@@ -15,7 +15,8 @@ public record MediaBitrateTooHighDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Bitrate Too High"),
-        (Const.CzechCulture, "Médium má příliš vysoký bitrate")
+        (Const.CzechCulture, "Médium má příliš vysoký bitrate"),
+        (Const.SlovakCulture, "Médium má príliš vysoký bitrate")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -26,6 +27,10 @@ public record MediaBitrateTooHighDiagnostic(
         (
             Const.CzechCulture,
             "Celkový bitrate střípku '{ShardName}' je příliš vysoký. Maximální povolený bitrate je {Max:bps}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Celkový bitrate čriepka '{ShardName}' je príliš vysoký. Maximálny povolený bitrate je {Max:bps}."
         )
     );
 }

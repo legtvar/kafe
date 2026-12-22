@@ -15,7 +15,8 @@ public record MissingSubtitleStreamDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Missing a Required Subtitle Stream"),
-        (Const.CzechCulture, "Povinný titulkový proud chybí")
+        (Const.CzechCulture, "Povinný titulkový proud chybí"),
+        (Const.SlovakCulture, "Povinný titulkový prúd chýba")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -26,6 +27,10 @@ public record MissingSubtitleStreamDiagnostic(
         (
             Const.CzechCulture,
             "Proud titulků #{StreamIndex} střípku '{ShardName}' je povinný, ale chybí."
+        ),
+        (
+            Const.SlovakCulture,
+            "Prúd titulkov #{StreamIndex} čriepka '{ShardName}' je povinný, ale chýba."
         )
     );
 }

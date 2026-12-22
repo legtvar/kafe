@@ -11,11 +11,13 @@ public sealed record MediaAnalysisFailedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Analysis Failed"),
-        (Const.CzechCulture, "Analýza média selhala")
+        (Const.CzechCulture, "Analýza média selhala"),
+        (Const.SlovakCulture, "Analýza média zlyhala")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media analysis failed{ErrorMessage:: {ErrorMessage}|}"),
-        (Const.CzechCulture, "Analýza média selhala{ErrorMessage:: {ErrorMessage}|}")
+        (Const.CzechCulture, "Analýza média selhala{ErrorMessage:: {ErrorMessage}|}"),
+        (Const.SlovakCulture, "Analýza média zlyhala{ErrorMessage:: {ErrorMessage}|}")
     );
 }

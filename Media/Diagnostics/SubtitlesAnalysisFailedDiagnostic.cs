@@ -11,7 +11,8 @@ public sealed record SubtitlesAnalysisFailedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Subtitle Analysis Failed"),
-        (Const.CzechCulture, "Analýza titulků selhala")
+        (Const.CzechCulture, "Analýza titulků selhala"),
+        (Const.SlovakCulture, "Analýza titulkov zlyhala")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -22,6 +23,10 @@ public sealed record SubtitlesAnalysisFailedDiagnostic(
         (
             Const.CzechCulture,
             "Analýza titulků vyžaduje právě jeden titulkový proud, ale byly nalezeny {StreamCount} proudy."
+        ),
+        (
+            Const.SlovakCulture,
+            "Analýza titulkov vyžaduje práve jeden titulkový prúd, ale bolo nájdených {StreamCount} prúdov."
         )
     );
 }

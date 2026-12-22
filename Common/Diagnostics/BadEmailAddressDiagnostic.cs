@@ -11,11 +11,13 @@ public record BadEmailAddressDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Bad Email Address"),
-        (Const.CzechCulture, "Neplatný emailová adresa")
+        (Const.CzechCulture, "Neplatná emailová adresa"),
+        (Const.SlovakCulture, "Neplatná emailová adresa")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "String '{Value}' is not a valid email address."),
-        (Const.CzechCulture, "Řetězec '{Value}' není platnou emailovou adresou.")
+        (Const.CzechCulture, "Řetězec '{Value}' není platnou emailovou adresou."),
+        (Const.SlovakCulture, "Reťazec '{Value}' nie je platnou emailovou adresou.")
     );
 }

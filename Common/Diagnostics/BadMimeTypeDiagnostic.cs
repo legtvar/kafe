@@ -11,11 +11,13 @@ public record BadMimeTypeDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Bad MIME Type"),
-        (Const.CzechCulture, "Neplatný MIME typ")
+        (Const.CzechCulture, "Neplatný MIME typ"),
+        (Const.SlovakCulture, "Neplatný MIME typ")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "String '{Value}' is not recognized as any known MIME type."),
-        (Const.CzechCulture, "Řetězec '{Value}' nepatří mezi známé MIME typy.")
+        (Const.CzechCulture, "Řetězec '{Value}' nepatří mezi známé MIME typy."),
+        (Const.SlovakCulture, "Reťazec '{Value}' nepatrí medzi známe MIME typy.")
     );
 }

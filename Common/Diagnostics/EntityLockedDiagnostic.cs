@@ -17,11 +17,13 @@ public record EntityLockedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Entity Locked"),
-        (Const.CzechCulture, "Entita zamčena")
+        (Const.CzechCulture, "Entita zamčena"),
+        (Const.SlovakCulture, "Entita zamknutá")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "{EntityType:h} cannot be modified for these IDs because they are locked: {IdList}."),
-        (Const.CzechCulture, "{EntityType:h} nelze pro tato ID modifikovat, jelikož jsou zamčené: {IdList}.")
+        (Const.CzechCulture, "{EntityType:h} nelze pro tato ID modifikovat, jelikož jsou zamčené: {IdList}."),
+        (Const.SlovakCulture, "{EntityType:h} nie je pre tieto ID možné modifikovať, pretože sú zamknuté: {IdList}.")
     );
 }

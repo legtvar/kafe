@@ -17,7 +17,8 @@ public record VideoBitrateTooHighDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Video Bitrate Too High"),
-        (Const.CzechCulture, "Video má příliš vysoký bitrate")
+        (Const.CzechCulture, "Video má příliš vysoký bitrate"),
+        (Const.SlovakCulture, "Video má príliš vysoký bitrate")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -30,6 +31,11 @@ public record VideoBitrateTooHighDiagnostic(
             Const.CzechCulture,
             "Bitrate video proudu #{StreamIndex} střípku '{ShardName}' je příliš vysoký. "
                 + "Je roven {Bitrate:bps}, ale maximální povolený video bitrate je {Max:bps}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Bitrate video prúdu #{StreamIndex} čriepka '{ShardName}' je príliš vysoký. "
+                + "Je roven {Bitrate:bps}, ale maximálny povolený video bitrate je {Max:bps}."
         )
     );
 }

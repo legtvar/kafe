@@ -12,11 +12,13 @@ public record BadRequestDiagnostic : IDiagnosticPayload
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Bad Request"),
-        (Const.CzechCulture, "Chybný dotaz")
+        (Const.CzechCulture, "Chybný dotaz"),
+        (Const.SlovakCulture, "Chybná žiadosť")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, $"The request contains errors. See '{nameof(Diagnostic.Children)}' for details."),
-        (Const.CzechCulture, $"Dotaz obsahuje chyby. Pro podrobnosti nahlédněte do '{nameof(Diagnostic.Children)}'.")
+        (Const.CzechCulture, $"Dotaz obsahuje chyby. Pro podrobnosti nahlédněte do '{nameof(Diagnostic.Children)}'."),
+        (Const.SlovakCulture, $"Žiadosť obsahuje chyby. Pre podrobnosti nahliadnite do '{nameof(Diagnostic.Children)}'.")
     );
 }

@@ -13,11 +13,13 @@ public sealed record AuthorHasNoRolesDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Author Has No Roles"),
-        (Const.CzechCulture, "Autor nemá žádné role")
+        (Const.CzechCulture, "Autor nemá žádné role"),
+        (Const.SlovakCulture, "Autor nemá žiadne role")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Author '{AuthorDisplayName}' has no assigned roles."),
-        (Const.CzechCulture, "Autor '{AuthorDisplayName}' nemá přiřazené žádné role.")
+        (Const.CzechCulture, "Autor '{AuthorDisplayName}' nemá přiřazené žádné role."),
+        (Const.SlovakCulture, "Autor '{AuthorDisplayName}' nemá priradené žiadne role.")
     );
 }

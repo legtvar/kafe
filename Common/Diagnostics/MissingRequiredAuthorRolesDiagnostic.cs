@@ -16,11 +16,13 @@ public sealed record MissingRequiredAuthorRolesDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Missing Required Author Roles"),
-        (Const.CzechCulture, "Chybí povinné role autorů")
+        (Const.CzechCulture, "Chybí povinné role autorů"),
+        (Const.SlovakCulture, "Chýbajú povinné role autorov")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "The authors are missing these required roles: {MissingRoleList}."),
-        (Const.CzechCulture, "Autorům chybí tyto povinné role: {MissingRoleList}.")
+        (Const.CzechCulture, "Autorům chybí tyto povinné role: {MissingRoleList}."),
+        (Const.SlovakCulture, "Autorom chýbajú tieto povinné role: {MissingRoleList}.")
     );
 }

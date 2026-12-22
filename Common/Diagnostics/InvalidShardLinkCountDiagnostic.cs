@@ -14,7 +14,8 @@ public sealed record InvalidShardLinkCountDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Invalid Shard Link Count"),
-        (Const.CzechCulture, "Neplatný počet odkazů mezi střípky")
+        (Const.CzechCulture, "Neplatný počet odkazů mezi střípky"),
+        (Const.SlovakCulture, "Neplatný počet odkazov medzi čriepkami")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -25,6 +26,10 @@ public sealed record InvalidShardLinkCountDiagnostic(
         (
             Const.CzechCulture,
             "Střípek obsahuje {Actual} odkazů typu '{LinkType}', ale musí jich obsahovat mezi {Min} a {Max}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Čriepok obsahuje {Actual} odkazov typu '{LinkType}', ale musí ich obsahovať medzi {Min} a {Max}."
         )
     );
 }

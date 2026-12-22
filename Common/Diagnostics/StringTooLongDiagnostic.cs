@@ -12,7 +12,8 @@ public record StringTooLongDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "String Too Long"),
-        (Const.CzechCulture, "Příliš dlouhý řetězec")
+        (Const.CzechCulture, "Příliš dlouhý řetězec"),
+        (Const.SlovakCulture, "Príliš dlhý reťazec")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -25,6 +26,11 @@ public record StringTooLongDiagnostic(
             Const.CzechCulture,
             "Řetězec '{Value}'{Language: v jazyce '{}'|} je příliš dlouhý. "
                 + "Jeho maximální povolená délka je {MaxLength} znaků (včetně)."
+        ),
+        (
+            Const.SlovakCulture,
+            "Reťazec '{Value}'{Language: v jazyku '{}'|} je príliš dlhý. "
+                + "Jeho maximálna povolená dĺžka je {MaxLength} znakov (vrátane)."
         )
     );
 }

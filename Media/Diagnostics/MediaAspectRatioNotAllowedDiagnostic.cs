@@ -15,7 +15,8 @@ public record MediaAspectRatioNotAllowedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Aspect Ratio Not Allowed"),
-        (Const.CzechCulture, "Nepovolený poměr stran média")
+        (Const.CzechCulture, "Nepovolený poměr stran média"),
+        (Const.SlovakCulture, "Nepovolený pomer strán média")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -26,6 +27,10 @@ public record MediaAspectRatioNotAllowedDiagnostic(
         (
             Const.CzechCulture,
             "Střípek '{ShardName}' má poměr stran {AspectRatio}, ale musí být mezi {Min} a {Max}."
+        ),
+        (
+            Const.SlovakCulture,
+            "Čriepok '{ShardName}' má pomer strán {AspectRatio}, ale musí byť medzi {Min} a {Max}."
         )
     );
 }

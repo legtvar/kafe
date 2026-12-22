@@ -9,7 +9,8 @@ public sealed record MissingRequiredLanguageDiagnostic(string RequiredCulture) :
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Missing Required Language"),
-        (Const.CzechCulture, "Chybí povinný jazyk")
+        (Const.CzechCulture, "Chybí povinný jazyk"),
+        (Const.SlovakCulture, "Chýba povinný jazyk")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -20,6 +21,10 @@ public sealed record MissingRequiredLanguageDiagnostic(string RequiredCulture) :
         (
             Const.CzechCulture,
             "Překlad pro jazyk '{RequiredCulture}' je povinný."
+        ),
+        (
+            Const.SlovakCulture,
+            "Preklad pre jazyk '{RequiredCulture}' je povinný."
         )
     );
 }

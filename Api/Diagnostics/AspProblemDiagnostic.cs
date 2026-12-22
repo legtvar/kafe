@@ -21,7 +21,8 @@ public record AspProblemDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "ASP.NET Core Problem"),
-        (Const.CzechCulture, "Problém v ASP.NET Core")
+        (Const.CzechCulture, "Problém v ASP.NET Core"),
+        (Const.SlovakCulture, "Problém v ASP.NET Core")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -32,6 +33,10 @@ public record AspProblemDiagnostic(
         (
             Const.CzechCulture,
             "Nastal problém v ASP.NET Core typu '{ProblemTitle}'. Pro detaily nahlédněte do obsahu tohoto hlášení."
+        ),
+        (
+            Const.SlovakCulture,
+            "Nastal problém v ASP.NET Core typu '{ProblemTitle}'. Pre detaily nahliadnite do obsahu tohto hlásenia."
         )
     );
 }

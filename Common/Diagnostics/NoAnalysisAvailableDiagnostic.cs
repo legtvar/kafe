@@ -14,7 +14,8 @@ public sealed record NoAnalysisAvailableDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "No Analysis Available"),
-        (Const.CzechCulture, "Analýza není k dispozici")
+        (Const.CzechCulture, "Analýza není k dispozici"),
+        (Const.SlovakCulture, "Analýza nie je k dispozícii")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -25,6 +26,10 @@ public sealed record NoAnalysisAvailableDiagnostic(
         (
             Const.CzechCulture,
             "Žádný analyzátor neposkytl výsledek pro {ShardType:H} ani chybové hlášení."
+        ),
+        (
+            Const.SlovakCulture,
+            "Žiadny analyzátor neposkytol výsledok pre {ShardType:H} ani chybové hlásenie."
         )
     );
 }

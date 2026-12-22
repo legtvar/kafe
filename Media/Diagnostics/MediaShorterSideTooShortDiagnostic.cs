@@ -15,7 +15,8 @@ public record MediaShorterSideTooShortDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Shorter Side Too Short"),
-        (Const.CzechCulture, "Kratší strana média je příliš krátká")
+        (Const.CzechCulture, "Kratší strana média je příliš krátká"),
+        (Const.SlovakCulture, "Kratšia strana média je príliš krátka")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -26,6 +27,10 @@ public record MediaShorterSideTooShortDiagnostic(
         (
             Const.CzechCulture,
             "Kratší strana mediového střípku '{ShardName}' je příliš krátká. Musí mít alespoň {Min} pixelů."
+        ),
+        (
+            Const.SlovakCulture,
+            "Kratšia strana mediálneho čriepka '{ShardName}' je príliš krátka. Musí mať aspoň {Min} pixelov."
         )
     );
 }

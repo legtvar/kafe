@@ -18,7 +18,8 @@ public record EntityLockChangeFailedDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Entity Lock Change Failed"),
-        (Const.CzechCulture, "Změna zámku entity selhala")
+        (Const.CzechCulture, "Změna zámku entity selhala"),
+        (Const.SlovakCulture, "Zmena zámku entity zlyhala")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
@@ -27,6 +28,9 @@ public record EntityLockChangeFailedDiagnostic(
             + $"See '{{nameof(Diagnostic.Children)}}' for details."),
         (Const.CzechCulture,
             $"Stav zámku entity {{EntityType:h}} se pro tato ID nepodařilo změnit: {{IdList}}. "
-            + $"Podrobnosti naleznete v '{{nameof(Diagnostic.Children)}}'.")
+            + $"Podrobnosti naleznete v '{{nameof(Diagnostic.Children)}}'."),
+        (Const.SlovakCulture,
+            $"Stav zámku entity {{EntityType:h}} sa pre tieto ID nepodarilo zmeniť: {{IdList}}. "
+            + $"Podrobnosti nájdete v '{{nameof(Diagnostic.Children)}}'.")
     );
 }

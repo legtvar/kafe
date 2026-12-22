@@ -11,7 +11,8 @@ public record MvcModelDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Model Diagnostic"),
-        (Const.CzechCulture, "Chyba modelu")
+        (Const.CzechCulture, "Chyba modelu"),
+        (Const.SlovakCulture, "Chyba modelu")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(

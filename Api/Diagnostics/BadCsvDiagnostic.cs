@@ -9,11 +9,13 @@ public record BadCsvDiagnostic : IDiagnosticPayload
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Badly Formatted CSV"),
-        (Const.CzechCulture, "Špatně formátované CSV")
+        (Const.CzechCulture, "Špatně formátované CSV"),
+        (Const.SlovakCulture, "Zle formátované CSV")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "The provided CSV file is not in the expected format."),
-        (Const.CzechCulture, "Poskytnutý CSV soubor nesplňuje očekávaný formát.")
+        (Const.CzechCulture, "Poskytnutý CSV soubor nesplňuje očekávaný formát."),
+        (Const.SlovakCulture, "Poskytnutý CSV súbor nespĺňa očakávaný formát.")
     );
 }

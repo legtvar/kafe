@@ -16,11 +16,13 @@ public record EntityAlreadyExistsDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Entity Already Exists"),
-        (Const.CzechCulture, "Entita již existuje")
+        (Const.CzechCulture, "Entita již existuje"),
+        (Const.SlovakCulture, "Entita už existuje")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "{EntityType:H} with these IDs already exist: {IdList}."),
-        (Const.CzechCulture, "{EntityType:H} s těmito ID již existují: {IdList}.")
+        (Const.CzechCulture, "{EntityType:H} s těmito ID již existují: {IdList}."),
+        (Const.SlovakCulture, "{EntityType:H} s týmito ID už existujú: {IdList}.")
     );
 }

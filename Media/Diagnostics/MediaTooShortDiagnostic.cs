@@ -15,11 +15,13 @@ public record MediaTooShortDiagnostic(
 
     public static LocalizedString Title { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Media Too Short"),
-        (Const.CzechCulture, "Příliš krátké médium")
+        (Const.CzechCulture, "Příliš krátké médium"),
+        (Const.SlovakCulture, "Príliš krátke médium")
     );
 
     public static LocalizedString MessageFormat { get; } = LocalizedString.Create(
         (Const.InvariantCulture, "Shard '{ShardName}' is too short. Minimum required duration is '{MinDuration:c}'."),
-        (Const.CzechCulture, "Střípek '{ShardName}' je příliš krátký. Minimální požadovaná délka je '{MinDuration:c}'.")
+        (Const.CzechCulture, "Střípek '{ShardName}' je příliš krátký. Minimální požadovaná délka je '{MinDuration:c}'."),
+        (Const.SlovakCulture, "Čriepok '{ShardName}' je príliš krátky. Minimálna požadovaná dĺžka je '{MinDuration:c}'.")
     );
 }

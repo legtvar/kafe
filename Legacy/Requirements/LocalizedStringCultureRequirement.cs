@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
+using Kafe.Diagnostics;
 using Kafe.Requirements;
-using Kafe.Legacy.Diagnostics;
 
 namespace Kafe.Legacy.Requirements;
 
@@ -24,7 +24,7 @@ public sealed class LocalizedStringCultureRequirementHandler
         if (!value.GetRaw().TryGetValue(context.Requirement.RequiredCulture, out var translation)
             || string.IsNullOrWhiteSpace(translation))
         {
-            context.Report(new MissingRequiredLanguageDiagnostic(context.Requirement.RequiredCulture));
+            context.Report(new MissingLanguageDiagnostic([context.Requirement.RequiredCulture]));
         }
 
         return ValueTask.CompletedTask;

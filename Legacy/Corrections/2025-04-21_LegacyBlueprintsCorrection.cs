@@ -246,15 +246,12 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Název projektu"),
                             (Const.SlovakCulture, "Názov projektu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(1, 42),
-                                new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new StringLengthRequirement(1, 42),
+                            new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
+                        )
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
@@ -262,13 +259,10 @@ namespace Kafe.Legacy.Corrections
                             (Const.CzechCulture, "Popis projektu"),
                             (Const.SlovakCulture, "Popis projektu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(0, 10000)
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new StringLengthRequirement(0, 10000)
+                        )
                     ),
                     [BlendProp] = CreateShardArrayProp(
                         kof,
@@ -316,110 +310,83 @@ namespace Kafe.Legacy.Corrections
                             (Const.InvariantCulture, "Project name"),
                             (Const.CzechCulture, "Název projektu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
+                        )
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Project description"),
                             (Const.CzechCulture, "Popis projektu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new RequiredLanguagesRequirement([[Const.InvariantCultureCode]], [])
+                        )
                     ),
                     [GenreProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Genre"),
                             (Const.CzechCulture, "Žánr")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
+                        )
                     ),
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Release date"),
                             (Const.CzechCulture, "Datum vydání")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.DateTime])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.DateTime])
+                        )
                     ),
                     [CastProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cast"),
                             (Const.CzechCulture, "Herci")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
+                        )
                     ),
                     [CrewProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Crew"),
                             (Const.CzechCulture, "Štáb")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
+                        )
                     ),
                     [VideosProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Video files"),
                             (Const.CzechCulture, "Video soubory")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.ArtifactRef with { IsArray = true }]),
-                                new EachItemRequirement(
-                                    Requirements:
-                                    [
-                                        .. kof.WrapMany(
-                                            new BlueprintRequirement(WmaFilmBlueprintId.ToString())
-                                        )
-                                    ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.ArtifactRef with { IsArray = true }]),
+                            new EachItemRequirement(
+                                Requirements: kof.WrapMany(
+                                    new BlueprintRequirement(WmaFilmBlueprintId.ToString())
                                 )
                             )
-                        ]
+                        )
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Main film file"),
                             (Const.CzechCulture, "Hlavní filmový soubor")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
-                                new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
+                            new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
+                        )
                     )
                 }.ToImmutableDictionary()
             );
@@ -441,27 +408,21 @@ namespace Kafe.Legacy.Corrections
                             (Const.InvariantCulture, "Film title"),
                             (Const.CzechCulture, "Název filmu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString])
+                        )
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film file"),
                             (Const.CzechCulture, "Soubor s filmem")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
-                                new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
+                            new ShardPayloadTypeRequirement([MediaMod.Types.Shard.Media])
+                        )
                     )
                 }.ToImmutableDictionary()
             );
@@ -486,81 +447,63 @@ namespace Kafe.Legacy.Corrections
                             (Const.InvariantCulture, "Film title"),
                             (Const.CzechCulture, "Název filmu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(1, 42),
-                                new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], [])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new StringLengthRequirement(1, 42),
+                            new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], [])
+                        )
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film description"),
                             (Const.CzechCulture, "Popis filmu")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(50, 200),
-                                new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], [])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new StringLengthRequirement(50, 200),
+                            new RequiredLanguagesRequirement([["en"], ["cs", "sk"]], [])
+                        )
                     ),
                     [GenreProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Genre"),
                             (Const.CzechCulture, "Žánr")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
-                                new StringLengthRequirement(1, 32)
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.LocalizedString]),
+                            new StringLengthRequirement(1, 32)
+                        )
                     ),
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Release date"),
                             (Const.CzechCulture, "Datum vydání")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.DateTime])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.DateTime])
+                        )
                     ),
                     [CastProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cast"),
                             (Const.CzechCulture, "Herci")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
+                        )
                     ),
                     [CrewProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Crew"),
                             (Const.CzechCulture, "Štáb")
                         ),
-                        requirements:
-                        [
-                            .. kof.WrapMany(
-                                new RequiredRequirement(),
-                                new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
-                            )
-                        ]
+                        requirements: kof.WrapMany(
+                            new RequiredRequirement(),
+                            new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
+                        )
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
@@ -794,15 +737,12 @@ namespace Kafe.Legacy.Corrections
                                 (Const.CzechCulture, "Prohlášení o použití generativní umělé inteligence"),
                                 (Const.SlovakCulture, "Vyhlásenie o použití generatívnej umelej inteligencie")
                             ),
-                            requirements:
-                            [
-                                .. kof.WrapMany(
-                                    new RequiredRequirement(),
-                                    new TypeRequirement([CommonMod.Types.Scalar.String]),
-                                    // NB: it needs 3+ charactes because it is in a `<Y|N> <User-suplied text>` format
-                                    new StringLengthRequirement(Min: 3, Max: 1000)
-                                )
-                            ]
+                            requirements: kof.WrapMany(
+                                new RequiredRequirement(),
+                                new TypeRequirement([CommonMod.Types.Scalar.String]),
+                                // NB: it needs 3+ charactes because it is in a `<Y|N> <User-suplied text>` format
+                                new StringLengthRequirement(Min: 3, Max: 1000)
+                            )
                         )
                     )
                     .Add(
@@ -813,14 +753,11 @@ namespace Kafe.Legacy.Corrections
                                 (Const.CzechCulture, "Jak jste se o nás dozvědeli?"),
                                 (Const.SlovakCulture, "Ako ste sa o nás dozvedeli?")
                             ),
-                            requirements:
-                            [
-                                .. kof.WrapMany(
-                                    new RequiredRequirement(),
-                                    new TypeRequirement([CommonMod.Types.Scalar.String]),
-                                    new StringLengthRequirement(Min: 1, Max: 1000)
-                                )
-                            ]
+                            requirements: kof.WrapMany(
+                                new RequiredRequirement(),
+                                new TypeRequirement([CommonMod.Types.Scalar.String]),
+                                new StringLengthRequirement(Min: 1, Max: 1000)
+                            )
                         )
                     )
                     .Add(
@@ -879,14 +816,11 @@ namespace Kafe.Legacy.Corrections
                                 (Const.InvariantCulture, "Publish for unlimited time"),
                                 (Const.CzechCulture, "Publikovat neomezeně")
                             ),
-                            requirements:
-                            [
-                                .. kof.WrapMany(
-                                    new TypeRequirement(
-                                        [CommonMod.Types.Scalar.Boolean]
-                                    )
+                            requirements: kof.WrapMany(
+                                new TypeRequirement(
+                                    [CommonMod.Types.Scalar.Boolean]
                                 )
-                            ]
+                            )
                         )
                     )
                     .Add(
@@ -920,18 +854,15 @@ namespace Kafe.Legacy.Corrections
                                     Max: 50
                                 ),
                                 new EachItemRequirement(
-                                    Requirements:
-                                    [
-                                        .. kof.WrapMany(
-                                            new ShardPayloadTypeRequirement(
-                                                [CommonMod.Types.Shard.Blob]
-                                            ),
-                                            new ShardFileLengthRequirement(
-                                                Min: null,
-                                                Max: 10 << 20
-                                            )
+                                    Requirements: kof.WrapMany(
+                                        new ShardPayloadTypeRequirement(
+                                            [CommonMod.Types.Shard.Blob]
+                                        ),
+                                        new ShardFileLengthRequirement(
+                                            Min: null,
+                                            Max: 10 << 20
                                         )
-                                    ]
+                                    )
                                 )
                             )
                         )

@@ -159,8 +159,24 @@ namespace Kafe.Legacy.Corrections
                 GetFffimu27Blueprint(kof),
                 GetMateBlueprint(kof)
             };
+
+            var createdBlueprintIds = new HashSet<Hrib>();
             foreach (var blueprint in blueprints)
             {
+                if (blueprint.OrganizationId is not null)
+                {
+                    var organization = await db.Events.AggregateStreamAsync<OrganizationInfo>(blueprint.OrganizationId, token: ct);
+                    if (organization is null)
+                    {
+                        logger.LogWarning(
+                            "Not adding blueprint {BlueprintId}. Its organization {OrganizationId} does not exist.",
+                            blueprint.Id,
+                            blueprint.OrganizationId
+                        );
+                        continue;
+                    }
+                }
+
                 db.Events.KafeStartStream<BlueprintInfo>(
                     Hrib.Parse(blueprint.Id),
                     new BlueprintCreated(
@@ -174,6 +190,7 @@ namespace Kafe.Legacy.Corrections
                         Properties: blueprint.Properties
                     )
                 );
+                createdBlueprintIds.Add(blueprint.Id);
             }
 
             // NB: Marten appends to existing streams before creating new ones. Create the blueprints before
@@ -211,7 +228,8 @@ namespace Kafe.Legacy.Corrections
                     };
                 }
 
-                if (group.BlueprintId == blueprintId || blueprintId.IsEmpty)
+                if (group.BlueprintId == blueprintId || blueprintId.IsEmpty
+                    || !createdBlueprintIds.Contains(blueprintId.ToString()))
                 {
                     continue;
                 }

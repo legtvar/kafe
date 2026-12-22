@@ -80,12 +80,6 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
     public Dictionary<string, LocalizedString> ArtifactNames { get; init; } = new();
 
     /// <summary>
-    /// The main artifact chosen (or created) for each project. Filled by the migration phase,
-    /// consumed by the pruning phase.
-    /// </summary>
-    public List<(LegacyProjectInfo Project, Hrib ArtifactId)> ProjectArtifactAssignments { get; init; } = new();
-
-    /// <summary>
     /// Reads all legacy state the migration needs.
     /// </summary>
     public static async Task<LegacyArtifactDataModel> Load(

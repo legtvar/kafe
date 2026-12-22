@@ -42,12 +42,12 @@ namespace Kafe.Legacy.Corrections
                 return;
             }
 
-            var linkedSubtitleCount = MigrateProjects(db, model);
+            var (mainArtifacts, linkedSubtitleCount) = MigrateProjects(db, model);
 
             // New main artifacts must exist before permission processing sees their project assignments.
             await db.SaveChangesAsync(ct);
 
-            var deletedArtifactCount = await PruneArtifacts(db, model, ct);
+            var deletedArtifactCount = await PruneArtifacts(db, model, mainArtifacts, ct);
 
             logger.LogInformation("Completed migration to the universal shard and artifact abstraction.");
             logger.LogInformation(
@@ -67,15 +67,20 @@ namespace Kafe.Legacy.Corrections
 
         /// <summary>
         /// Chooses each project's main artifact and moves its metadata, shard references, and authors
-        /// onto it. Also renames artifacts and shards to human-readable names.
+        /// onto it. Also renames artifacts and shards to human-readable names. Returns the chosen
+        /// project -> main artifact mapping together with the migration stats.
         /// </summary>
-        private int MigrateProjects(IDocumentSession db, LegacyArtifactDataModel model)
+        private (ImmutableDictionary<Hrib, Hrib> projectMainArtifacts, int linkedSubtitleCount) MigrateProjects(
+            IDocumentSession db,
+            LegacyArtifactDataModel model
+        )
         {
             var filmArtifactIds = new HashSet<Hrib>();
             var arrayShardIndices = new Dictionary<string, int>();
+            var projectToMainArtifact = new Dictionary<Hrib, Hrib>();
             var linkedSubtitleCount = 0;
 
-            foreach (var project in model.Projects.Values)
+            foreach (var (projectId, project) in model.Projects)
             {
                 var blueprint = model.ProjectGroups.GetValueOrDefault(project.ProjectGroupId)?.BlueprintId is string blueprintId
                     ? model.Blueprints.GetValueOrDefault(blueprintId)
@@ -120,7 +125,7 @@ namespace Kafe.Legacy.Corrections
                     );
                 }
 
-                model.ProjectArtifactAssignments.Add((project, artifactId));
+                projectToMainArtifact[projectId] = artifactId;
 
                 if (properties.Count > 0)
                 {
@@ -142,7 +147,7 @@ namespace Kafe.Legacy.Corrections
             );
             RenameShardsFromArtifacts(db, model.Shards.Values, model.ArtifactNames, arrayShardIndices);
 
-            return linkedSubtitleCount;
+            return (projectToMainArtifact.ToImmutableDictionary(), linkedSubtitleCount);
         }
 
         /// <summary>
@@ -152,12 +157,11 @@ namespace Kafe.Legacy.Corrections
         private async Task<int> PruneArtifacts(
             IDocumentSession db,
             LegacyArtifactDataModel model,
+            ImmutableDictionary<Hrib, Hrib> projectMainArtifacts,
             CancellationToken ct
         )
         {
-            var mainArtifactIds = model.ProjectArtifactAssignments
-                .Select(a => a.ArtifactId)
-                .ToImmutableHashSet();
+            var mainArtifactIds = projectMainArtifacts.Values.ToImmutableHashSet();
             var keepArtifactIds = await GetReachableArtifactIds(
                 db,
                 mainArtifactIds.Concat(model.ArtifactsInPlaylists),
@@ -165,8 +169,9 @@ namespace Kafe.Legacy.Corrections
             );
             var deletedArtifactIds = new HashSet<string>();
             var deletedArtifactCount = 0;
-            foreach (var (project, artifactId) in model.ProjectArtifactAssignments)
+            foreach (var (projectId, artifactId) in projectMainArtifacts)
             {
+                var project = model.Projects[projectId];
                 db.Events.KafeAppend(
                     project.Id,
                     new ProjectArtifactSet(project.Id, artifactId.ToString())
@@ -375,7 +380,7 @@ namespace Kafe.Legacy.Corrections
             var queue = new Queue<Hrib>(reached);
             while (queue.TryDequeue(out var artifactId))
             {
-                var artifact = await db.LoadAsync<ArtifactInfo>(artifactId, ct);
+                var artifact = await db.LoadAsync<ArtifactInfo>(artifactId.ToString(), ct);
                 if (artifact is null)
                 {
                     continue;

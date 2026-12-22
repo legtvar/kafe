@@ -22,7 +22,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
 {
     public async Task Apply(IDocumentSession db, CancellationToken ct = default)
     {
-        var shards = await ProjectArtifactCorrection.AggregateAllShards(db, ct);
+        var shards = await LegacyArtifactDataModel.AggregateAllShards(db, ct);
 
         await MigrateVariants(
             db,
@@ -127,7 +127,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
             {
                 var metadata = mapMetadata(info);
                 EnsureValid(metadata, document.Id, variant);
-                var generatedShardId = ProjectArtifactCorrection.CreateLegacyId("shard-variant", document.Id, variant);
+                var generatedShardId = LegacyArtifactDataModel.CreateLegacyId("shard-variant", document.Id, variant);
                 var generatedFileName = $"{document.Id}_{variant}{metadata.FileExtension}";
                 var conversionId = getConversionId is not null ? await getConversionId(document, variant) : null;
                 db.Events.KafeStartStream<ShardInfo>(

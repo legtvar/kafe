@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,25 +30,11 @@ namespace Kafe.Legacy.Corrections
         ILogger<ProjectArtifactCorrection> logger
     ) : IEventCorrection
     {
-        private static readonly ImmutableDictionary<string, string> BlueprintSlotProperties =
-            new Dictionary<string, string>
-            {
-                [LegacyBlueprintsCorrection.FilmBlueprintSlot] = LegacyBlueprintsCorrection.FilmProp,
-                [LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot] = LegacyBlueprintsCorrection.VideoAnnotationProp,
-                [LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot] = LegacyBlueprintsCorrection.CoverPhotosProp,
-                [LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot] = LegacyBlueprintsCorrection.BtsPhotosProp,
-                [LegacyBlueprintsCorrection.LicenseFileBlueprintSlot] = LegacyBlueprintsCorrection.LicensesProp,
-                [LegacyBlueprintsCorrection.BlendBlueprintSlot] = LegacyBlueprintsCorrection.BlendProp,
-                [LegacyBlueprintsCorrection.TextureBlueprintSlot] = LegacyBlueprintsCorrection.TexturesProp,
-                [LegacyBlueprintsCorrection.RenderedImageBlueprintSlot] = LegacyBlueprintsCorrection.RenderedImagesProp,
-                [LegacyBlueprintsCorrection.RenderedAnimationBlueprintSlot] = LegacyBlueprintsCorrection.RenderedAnimationsProp
-            }.ToImmutableDictionary();
-
         public async Task Apply(IDocumentSession db, CancellationToken ct = default)
         {
             logger.LogInformation("Aggregating legacy shards.");
-            var projects = await AggregateAll<LegacyProjectInfo, LegacyProjectCreated>(db, ct);
-            if (projects.Count == 0)
+            var model = await LegacyArtifactDataModel.Load(db, objectFactory, ct);
+            if (model.Projects.Count == 0)
             {
                 logger.LogInformation(
                     "No projects were found. Nothing can be migrated to the universal shard and artifact abstraction."
@@ -57,103 +42,59 @@ namespace Kafe.Legacy.Corrections
                 return;
             }
 
-            var artifacts = await AggregateAll<LegacyArtifactInfo, ArtifactCreated>(db, ct);
-            var artifactAddedEvents = await db.Events.QueryAllRawEvents()
-                .Where(x => x.EventTypesAre(typeof(ProjectArtifactAdded)))
-                .ToListAsync(ct);
-            var artifactIdsByProjectId = artifactAddedEvents
-                .GroupBy(
-                    e => e.StreamKey ?? throw new InvalidOperationException(
-                        "An event without a StreamKey was encountered. This should never happen in KAFE."
-                    ),
-                    e => ((ProjectArtifactAdded)e.Data).ArtifactId
-                )
-                .ToImmutableDictionary(g => g.Key, g => g.ToImmutableHashSet());
-            var artifactAssignmentsByProjectId = artifactAddedEvents
-                .GroupBy(e => e.StreamKey ?? throw new InvalidOperationException(
-                    "An event without a StreamKey was encountered. This should never happen in KAFE."
-                ))
-                .ToImmutableDictionary(
-                    g => g.Key,
-                    g => (IReadOnlyList<LegacyProjectInfo.ProjectArtifactInfo>)g
-                        .GroupBy(e => ((ProjectArtifactAdded)e.Data).ArtifactId)
-                        .Select(a => a.OrderByDescending(e => e.Sequence).First())
-                        .Select(e => new LegacyProjectInfo.ProjectArtifactInfo
-                        {
-                            Id = ((ProjectArtifactAdded)e.Data).ArtifactId,
-                            BlueprintSlot = ((ProjectArtifactAdded)e.Data).BlueprintSlot
-                        })
-                        .ToArray()
-                );
-            var playlistArtifactIds = (await db.Query<PlaylistInfo>().ToListAsync(ct))
-                .SelectMany(p => p.EntryIds)
-                .Select(e => e.ArtifactId.ToString())
-                .ToImmutableHashSet();
-            var shards = await AggregateAllShards(db, ct);
-            var shardsByArtifactId = shards.Values
-                .GroupBy(s => s.ArtifactId)
-                .ToImmutableDictionary(g => g.Key, g => (IReadOnlyList<LegacyShardInfoBase>)g.ToArray());
-            var projectArtifactAssignments = new List<(LegacyProjectInfo Project, Hrib ArtifactId)>();
-            var artifactNames = artifacts.ToDictionary(a => a.Key.ToString(), a => a.Value.Name);
-            var arrayShardIndices = new Dictionary<string, int>();
-            var projectGroups = (await db.Query<ProjectGroupInfo>().ToListAsync(ct))
-                .ToImmutableDictionary(g => g.Id);
-            var blueprints = (await db.Query<BlueprintInfo>().ToListAsync(ct))
-                .ToImmutableDictionary(b => b.Id);
-            var blueprintPropertyNames = new Dictionary<string, LocalizedString>();
-            foreach (var propertyName in BlueprintSlotProperties.Values.Distinct())
-            {
-                var name = blueprints.Values
-                    .OrderBy(b => b.Id, StringComparer.Ordinal)
-                    .Select(b => b.Properties.GetValueOrDefault(propertyName).Name)
-                    .FirstOrDefault(n => !LocalizedString.IsNullOrEmpty(n));
-                if (name is not null)
-                {
-                    blueprintPropertyNames.Add(propertyName, name);
-                }
-            }
+            var linkedSubtitleCount = MigrateProjects(db, model);
 
-            var filmArtifactIds = new HashSet<string>();
+            // New main artifacts must exist before permission processing sees their project assignments.
+            await db.SaveChangesAsync(ct);
+
+            var deletedArtifactCount = await PruneArtifacts(db, model, ct);
+
+            logger.LogInformation("Completed migration to the universal shard and artifact abstraction.");
+            logger.LogInformation(
+                """
+                Stats:
+                    - {ProjectCount} old projects were wrapped into artifacts,
+                    - {SubtitleLinkCount} subtitle shards were linked to their video shards,
+                    - {DeletedArtifactCount} artifacts were deleted.
+                """,
+                model.Projects.Count,
+                linkedSubtitleCount,
+                deletedArtifactCount
+            );
+
+            await db.SaveChangesAsync(ct);
+        }
+
+        /// <summary>
+        /// Chooses each project's main artifact and moves its metadata, shard references, and authors
+        /// onto it. Also renames artifacts and shards to human-readable names.
+        /// </summary>
+        private int MigrateProjects(IDocumentSession db, LegacyArtifactDataModel model)
+        {
+            var filmArtifactIds = new HashSet<Hrib>();
+            var arrayShardIndices = new Dictionary<string, int>();
             var linkedSubtitleCount = 0;
-            var deletedArtifactsCount = 0;
-            foreach (var project in projects.Values)
+
+            foreach (var project in model.Projects.Values)
             {
-                var blueprint = projectGroups.GetValueOrDefault(project.ProjectGroupId)?.BlueprintId is string blueprintId
-                    ? blueprints.GetValueOrDefault(blueprintId)
+                var blueprint = model.ProjectGroups.GetValueOrDefault(project.ProjectGroupId)?.BlueprintId is string blueprintId
+                    ? model.Blueprints.GetValueOrDefault(blueprintId)
                     : null;
-                var artifactId = GetMainArtifactId(project, shardsByArtifactId);
+                var artifactId = GetMainArtifactId(project, model);
                 var creationTimestamp = project.CreatedAt;
                 var properties = new Dictionary<string, KafeObject>();
-                var mainArtifactName = RenameProjectArtifacts(
-                    db,
-                    project,
-                    artifactId,
-                    artifactNames,
-                    artifactAssignmentsByProjectId,
-                    blueprintPropertyNames,
-                    blueprint,
-                    shardsByArtifactId
-                );
+                var mainArtifactName = RenameProjectArtifacts(db, project, artifactId, model, blueprint);
                 AddTextProperties(properties, project, mainArtifactName);
 
                 var projectShards = project.Artifacts
-                    .SelectMany(a => shardsByArtifactId.GetValueOrDefault(a.Id, [])
+                    .SelectMany(a => model.ArtifactShards.GetValueOrDefault(a.Id, [])
                         .Select(s => (artifact: a, shard: s)))
                     .ToArray();
 
                 var isWma = blueprint?.Id == LegacyBlueprintsCorrection.WmaBlueprintId.ToString();
                 if (isWma)
                 {
-                    AddWmaVideoReferences(
-                        db,
-                        properties,
-                        project,
-                        artifactId,
-                        artifacts,
-                        artifactIdsByProjectId,
-                        shardsByArtifactId,
-                        filmArtifactIds
-                    );
+                    AddWmaVideoReferences(db, properties, project, artifactId, model, filmArtifactIds);
                 }
                 else
                 {
@@ -167,7 +108,7 @@ namespace Kafe.Legacy.Corrections
                 if (artifactId.IsEmpty)
                 {
                     // NB: there is no main artifact to re-use, so we create a new one.
-                    artifactId = CreateLegacyId("main-project-artifact", project.Id);
+                    artifactId = LegacyArtifactDataModel.CreateLegacyId("main-project-artifact", project.Id);
                     db.Events.KafeStartStream<ArtifactInfo>(
                         artifactId,
                         new ArtifactCreated(
@@ -179,7 +120,7 @@ namespace Kafe.Legacy.Corrections
                     );
                 }
 
-                projectArtifactAssignments.Add((project, artifactId));
+                model.ProjectArtifactAssignments.Add((project, artifactId));
 
                 if (properties.Count > 0)
                 {
@@ -192,29 +133,39 @@ namespace Kafe.Legacy.Corrections
                         propertySetters
                     ));
                 }
-
             }
 
             AddPlaylistFilmReferences(
                 db,
-                playlistArtifactIds.Except(filmArtifactIds),
-                shardsByArtifactId
+                model.ArtifactsInPlaylists.Except(filmArtifactIds),
+                model
             );
-            RenameShardsFromArtifacts(db, shards.Values, artifactNames, arrayShardIndices);
+            RenameShardsFromArtifacts(db, model.Shards.Values, model.ArtifactNames, arrayShardIndices);
 
-            // New main artifacts must exist before permission processing sees their project assignments.
-            await db.SaveChangesAsync(ct);
+            return linkedSubtitleCount;
+        }
 
-            var mainArtifactIds = projectArtifactAssignments
-                .Select(a => a.ArtifactId.ToString())
+        /// <summary>
+        /// Points each project at its main artifact, deletes every artifact no longer reachable from
+        /// a project or a playlist, and reparents the legacy shard streams onto the universal aggregate.
+        /// </summary>
+        private async Task<int> PruneArtifacts(
+            IDocumentSession db,
+            LegacyArtifactDataModel model,
+            CancellationToken ct
+        )
+        {
+            var mainArtifactIds = model.ProjectArtifactAssignments
+                .Select(a => a.ArtifactId)
                 .ToImmutableHashSet();
             var keepArtifactIds = await GetReachableArtifactIds(
                 db,
-                mainArtifactIds.Concat(playlistArtifactIds),
+                mainArtifactIds.Concat(model.ArtifactsInPlaylists),
                 ct
             );
             var deletedArtifactIds = new HashSet<string>();
-            foreach (var (project, artifactId) in projectArtifactAssignments)
+            var deletedArtifactCount = 0;
+            foreach (var (project, artifactId) in model.ProjectArtifactAssignments)
             {
                 db.Events.KafeAppend(
                     project.Id,
@@ -222,7 +173,8 @@ namespace Kafe.Legacy.Corrections
                 );
 
                 // Delete every artifact ever attached to the project, except main and playlist-linked artifacts.
-                var artifactIdsToDelete = artifactIdsByProjectId.GetValueOrDefault(project.Id, [])
+                var artifactIdsToDelete = model.ProjectArtifacts.GetValueOrDefault(project.Id, [])
+                    .Select(a => a.Id)
                     .Concat(project.Artifacts.Select(a => a.Id))
                     .Distinct()
                     .Where(id => !keepArtifactIds.Contains(id));
@@ -233,7 +185,7 @@ namespace Kafe.Legacy.Corrections
                         continue;
                     }
 
-                    deletedArtifactsCount++;
+                    deletedArtifactCount++;
                     db.Events.KafeAppend(
                         deletedArtifactId,
                         new ArtifactDeleted(nameof(ProjectArtifactCorrection), artifactId.ToString())
@@ -242,14 +194,14 @@ namespace Kafe.Legacy.Corrections
             }
 
             // Artifacts that are unreachable from a project or playlist have no meaningful successor.
-            foreach (var artifactId in artifacts.Keys.Select(id => id.ToString()))
+            foreach (var artifactId in model.Artifacts.Keys.Select(id => id.ToString()))
             {
                 if (keepArtifactIds.Contains(artifactId) || !deletedArtifactIds.Add(artifactId))
                 {
                     continue;
                 }
 
-                deletedArtifactsCount++;
+                deletedArtifactCount++;
                 db.Events.KafeAppend(
                     artifactId,
                     new ArtifactDeleted(nameof(ProjectArtifactCorrection), SuccessorArtifactId: null)
@@ -272,25 +224,12 @@ namespace Kafe.Legacy.Corrections
                 ((EventGraph)db.DocumentStore.Options.Events).AggregateAliasFor(typeof(ShardInfo))
             );
 
-            logger.LogInformation("Completed migration to the universal shard and artifact abstraction.");
-            logger.LogInformation(
-                """
-                Stats:
-                    - {ProjectCount} old projects were wrapped into artifacts,
-                    - {SubtitleLinkCount} subtitle shards were linked to their video shards,
-                    - {DeletedArtifactCount} artifacts were deleted.
-                """,
-                projects.Count,
-                linkedSubtitleCount,
-                deletedArtifactsCount
-            );
-
-            await db.SaveChangesAsync(ct);
+            return deletedArtifactCount;
         }
 
         private static Hrib GetMainArtifactId(
             LegacyProjectInfo project,
-            IReadOnlyDictionary<string, IReadOnlyList<LegacyShardInfoBase>> shardsByArtifactId
+            LegacyArtifactDataModel model
         )
         {
             var filmArtifact = project.Artifacts
@@ -309,7 +248,7 @@ namespace Kafe.Legacy.Corrections
 
             var firstVideoArtifact = project.Artifacts
                 .FirstOrDefault(a => a.BlueprintSlot is null
-                    && shardsByArtifactId.GetValueOrDefault(a.Id, []).Any(s => s.Kind == ShardKind.Video)
+                    && model.ArtifactShards.GetValueOrDefault(a.Id, []).Any(s => s.Kind == ShardKind.Video)
                 );
             if (firstVideoArtifact is not null)
             {
@@ -359,18 +298,17 @@ namespace Kafe.Legacy.Corrections
             IDictionary<string, KafeObject> properties,
             LegacyProjectInfo project,
             Hrib mainArtifactId,
-            IReadOnlyDictionary<Hrib, LegacyArtifactInfo> artifacts,
-            IReadOnlyDictionary<string, ImmutableHashSet<string>> artifactIdsByProjectId,
-            IReadOnlyDictionary<string, IReadOnlyList<LegacyShardInfoBase>> shardsByArtifactId,
-            ISet<string> filmArtifactIds
+            LegacyArtifactDataModel model,
+            ISet<Hrib> filmArtifactIds
         )
         {
-            var videoArtifacts = artifactIdsByProjectId.GetValueOrDefault(project.Id, [])
+            var videoArtifacts = model.ProjectArtifacts.GetValueOrDefault(project.Id, [])
+                .Select(a => a.Id)
                 .Concat(project.Artifacts.Select(a => a.Id))
                 .Distinct()
                 .Select(id => (
-                    Artifact: artifacts.GetValueOrDefault(id),
-                    Shards: shardsByArtifactId.GetValueOrDefault(id, [])
+                    Artifact: model.Artifacts.GetValueOrDefault(id),
+                    Shards: model.ArtifactShards.GetValueOrDefault(id, [])
                         .Where(s => s.Kind == ShardKind.Video)
                         .OrderBy(s => s.CreatedAt)
                         .ThenBy(s => s.Id, StringComparer.Ordinal)
@@ -393,28 +331,24 @@ namespace Kafe.Legacy.Corrections
             {
                 filmArtifactIds.Add(artifact.Id);
                 var shard = shards.Single();
-                db.Events.KafeAppend(artifact.Id, new ArtifactPropertiesSet(
+                model.SetArtifactProperty(
+                    db,
                     artifact.Id,
-                    new Dictionary<string, ArtifactPropertySetter>
-                    {
-                        [LegacyBlueprintsCorrection.FilmProp] = new(
-                            objectFactory.Wrap(new ShardReference(shard.Id)),
-                            ExistingValueHandling.OverwriteExisting
-                        )
-                    }.ToImmutableDictionary()
-                ));
+                    LegacyBlueprintsCorrection.FilmProp,
+                    new ShardReference(shard.Id)
+                );
             }
         }
 
         private void AddPlaylistFilmReferences(
             IDocumentSession db,
-            IEnumerable<string> playlistArtifactIds,
-            IReadOnlyDictionary<string, IReadOnlyList<LegacyShardInfoBase>> shardsByArtifactId
+            IEnumerable<Hrib> playlistArtifactIds,
+            LegacyArtifactDataModel model
         )
         {
             foreach (var artifactId in playlistArtifactIds)
             {
-                var shard = shardsByArtifactId.GetValueOrDefault(artifactId, [])
+                var shard = model.ArtifactShards.GetValueOrDefault(artifactId, [])
                     .Where(s => s.Kind == ShardKind.Video)
                     .SingleOrDefault();
                 if (shard is null)
@@ -422,27 +356,23 @@ namespace Kafe.Legacy.Corrections
                     continue;
                 }
 
-                db.Events.KafeAppend(artifactId, new ArtifactPropertiesSet(
+                model.SetArtifactProperty(
+                    db,
                     artifactId,
-                    new Dictionary<string, ArtifactPropertySetter>
-                    {
-                        [LegacyBlueprintsCorrection.FilmProp] = new(
-                            objectFactory.Wrap(new ShardReference(shard.Id)),
-                            ExistingValueHandling.OverwriteExisting
-                        )
-                    }.ToImmutableDictionary()
-                ));
+                    LegacyBlueprintsCorrection.FilmProp,
+                    new ShardReference(shard.Id)
+                );
             }
         }
 
-        private static async Task<ImmutableHashSet<string>> GetReachableArtifactIds(
+        private static async Task<ImmutableHashSet<Hrib>> GetReachableArtifactIds(
             IDocumentSession db,
-            IEnumerable<string> rootArtifactIds,
+            IEnumerable<Hrib> rootArtifactIds,
             CancellationToken ct
         )
         {
-            var reached = new HashSet<string>(rootArtifactIds);
-            var queue = new Queue<string>(reached);
+            var reached = new HashSet<Hrib>(rootArtifactIds);
+            var queue = new Queue<Hrib>(reached);
             while (queue.TryDequeue(out var artifactId))
             {
                 var artifact = await db.LoadAsync<ArtifactInfo>(artifactId, ct);
@@ -635,20 +565,17 @@ namespace Kafe.Legacy.Corrections
             IDocumentSession db,
             LegacyProjectInfo project,
             Hrib mainArtifactId,
-            IDictionary<string, LocalizedString> artifactNames,
-            IReadOnlyDictionary<string, IReadOnlyList<LegacyProjectInfo.ProjectArtifactInfo>> artifactAssignments,
-            IReadOnlyDictionary<string, LocalizedString> blueprintPropertyNames,
-            BlueprintInfo? blueprint,
-            IReadOnlyDictionary<string, IReadOnlyList<LegacyShardInfoBase>> shardsByArtifactId
+            LegacyArtifactDataModel model,
+            BlueprintInfo? blueprint
         )
         {
             var projectName = project.Name ?? Const.UnnamedProjectName;
             if (!mainArtifactId.IsEmpty)
             {
-                artifactNames[mainArtifactId.ToString()] = projectName;
+                model.ArtifactNames[mainArtifactId.ToString()] = projectName;
             }
 
-            foreach (var artifact in artifactAssignments.GetValueOrDefault(project.Id, []))
+            foreach (var artifact in model.ProjectArtifacts.GetValueOrDefault(project.Id, []))
             {
                 if (!mainArtifactId.IsEmpty && artifact.Id == mainArtifactId.ToString())
                 {
@@ -658,11 +585,11 @@ namespace Kafe.Legacy.Corrections
                 string? propertyName = null;
                 if (artifact.BlueprintSlot is not null)
                 {
-                    BlueprintSlotProperties.TryGetValue(artifact.BlueprintSlot, out propertyName);
+                    LegacyArtifactDataModel.BlueprintSlotProperties.TryGetValue(artifact.BlueprintSlot, out propertyName);
                 }
                 else
                 {
-                    var shardKinds = shardsByArtifactId.GetValueOrDefault(artifact.Id, [])
+                    var shardKinds = model.ArtifactShards.GetValueOrDefault(artifact.Id, [])
                         .Select(s => s.Kind)
                         .ToImmutableHashSet();
                     propertyName = shardKinds.Contains(ShardKind.Video)
@@ -680,30 +607,19 @@ namespace Kafe.Legacy.Corrections
 
                 LocalizedString? slotName = blueprint?.Properties.GetValueOrDefault(propertyName).Name;
                 if (LocalizedString.IsNullOrEmpty(slotName)
-                    && !blueprintPropertyNames.TryGetValue(propertyName, out slotName))
+                    && !model.BlueprintPropertyNames.TryGetValue(propertyName, out slotName))
                 {
                     continue;
                 }
 
-                var name = propertyName == LegacyBlueprintsCorrection.FilmProp
-                    ? projectName
-                    : LocalizedString.Concat(
-                        projectName,
-                        LocalizedString.CreateInvariant(" ("),
-                        slotName,
-                        LocalizedString.CreateInvariant(")")
-                    );
-                artifactNames[artifact.Id] = name;
-                db.Events.KafeAppend(artifact.Id, new ArtifactPropertiesSet(
-                    artifact.Id,
-                    new Dictionary<string, ArtifactPropertySetter>
-                    {
-                        [LegacyBlueprintsCorrection.NameProp] = new(
-                            objectFactory.Wrap(name),
-                            ExistingValueHandling.OverwriteExisting
-                        )
-                    }.ToImmutableDictionary()
-                ));
+                var name = LocalizedString.Concat(
+                    projectName,
+                    LocalizedString.CreateInvariant(" ("),
+                    slotName,
+                    LocalizedString.CreateInvariant(")")
+                );
+                model.ArtifactNames[artifact.Id] = name;
+                model.SetArtifactProperty(db, artifact.Id, LegacyBlueprintsCorrection.NameProp, name);
             }
 
             return projectName;
@@ -791,64 +707,5 @@ namespace Kafe.Legacy.Corrections
 
             return result.ToString().Normalize(NormalizationForm.FormC);
         }
-
-        internal static async Task<ImmutableDictionary<Hrib, T>> AggregateAll<T, TCreateEvent>(
-            IDocumentSession db,
-            CancellationToken ct
-        ) where T : class
-        {
-            var creationEvents = await db.Events.QueryAllRawEvents()
-                .Where(x => x.EventTypesAre(typeof(TCreateEvent)))
-                .ToListAsync(ct);
-
-            var entities = ImmutableDictionary.CreateBuilder<Hrib, T>();
-
-            foreach (var e in creationEvents)
-            {
-                var id = e.StreamKey
-                    ?? throw new InvalidOperationException(
-                        $"An event without a StreamKey was encountered. This should never happen in KAFE."
-                    );
-                var entity = await db.Events.AggregateStreamAsync<T>(id, token: ct)
-                    ?? throw new InvalidOperationException(
-                        $"Could not live-aggregate stream '{id}' as '{typeof(T).Name}'."
-                    );
-                entities.Add(id, entity);
-            }
-
-            return entities.ToImmutable();
-        }
-
-        internal static async Task<ImmutableDictionary<Hrib, LegacyShardInfoBase>> AggregateAllShards(
-            IDocumentSession db,
-            CancellationToken ct
-        )
-        {
-            return
-            [
-                .. (await AggregateAll<LegacyVideoShardInfo, VideoShardCreated>(db, ct))
-                    .Select(kv => new KeyValuePair<Hrib, LegacyShardInfoBase>(kv.Key, kv.Value)),
-                .. (await AggregateAll<LegacyImageShardInfo, ImageShardCreated>(db, ct))
-                    .Select(kv => new KeyValuePair<Hrib, LegacyShardInfoBase>(kv.Key, kv.Value)),
-                .. (await AggregateAll<LegacySubtitlesShardInfo, SubtitlesShardCreated>(db, ct))
-                    .Select(kv => new KeyValuePair<Hrib, LegacyShardInfoBase>(kv.Key, kv.Value)),
-                .. (await AggregateAll<LegacyBlendShardInfo, BlendShardCreated>(db, ct))
-                    .Select(kv => new KeyValuePair<Hrib, LegacyShardInfoBase>(kv.Key, kv.Value)),
-                .. (await AggregateAll<LegacyBlobShardInfo, BlobShardCreated>(db, ct))
-                    .Select(kv => new KeyValuePair<Hrib, LegacyShardInfoBase>(kv.Key, kv.Value)),
-            ];
-        }
-
-        /// <summary>
-        /// Create a deterministic HRIB for a legacy entity.
-        /// </summary>
-        public static Hrib CreateLegacyId(string kind, params string[] parts)
-        {
-            var input = $"{kind}:{string.Join(':', parts)}";
-            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
-            return Hrib.Parse(hash[..Hrib.Length]);
-        }
-
     }
 }
-

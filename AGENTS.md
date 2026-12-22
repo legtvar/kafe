@@ -28,7 +28,7 @@
 
 ### C#
 
-- Methods always have bodies.
+- Methods always have block bodies.
 - All tests (e.g., in `Tests/` or `Tests.EndToEnd/`) must use the `ConceptName_StateUnderTest_ExpectedBehavior` naming scheme where `ConceptName` is the thing being tested (e.g., `FilmSubmission`), `StateUnderTest` is the condition the concept is subjected to (e.g., `CorruptedFilmFile`), and `ExpectedBehavior` is what is supposed to happen (e.g., `ValidationFails`).
 
 ### Marten

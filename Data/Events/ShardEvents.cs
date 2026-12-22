@@ -25,20 +25,6 @@ public record ShardInfoChanged(
     string? MimeType
 );
 
-[Obsolete("Use shard links instead.")]
-public record ShardVariantAdded(
-    [Hrib] string ShardId,
-    string Name,
-    KafeObject Metadata,
-    ExistingValueHandling ExistingValueHandling
-);
-
-[Obsolete("Use shard links instead.")]
-public record ShardVariantRemoved(
-    [Hrib] string ShardId,
-    string Name
-);
-
 public record ShardLinkAdded(
     [Hrib] string SourceShardId,
     [Hrib] string DestinationShardId,

@@ -135,10 +135,14 @@ public sealed class VideoConversionPersistenceTests(ApiFixture fixture, ITestOut
             registry,
             factory
         );
+        var conversionOptions = services.GetRequiredService<IOptions<VideoConversionOptions>>().Value with
+        {
+            IsDry = false
+        };
         var conversionService = new VideoConversionService(
             db,
             NullLogger<VideoConversionService>.Instance,
-            services.GetRequiredService<IOptions<VideoConversionOptions>>(),
+            Options.Create(conversionOptions),
             registry,
             factory,
             shardService,

@@ -38,6 +38,7 @@ namespace Kafe.Legacy.Corrections
             ["Anotační fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
             ["Anotačné fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
             ["Cover photo"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+            ["Cover photos"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
             ["Titulní fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
 
             ["Behind-the-scenes photographs"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
@@ -633,7 +634,7 @@ namespace Kafe.Legacy.Corrections
 
             var projectGroup = model.ProjectGroups[referencingProject.ProjectGroupId];
             var blueprint = projectGroup.BlueprintId is null ? null : model.Blueprints[projectGroup.BlueprintId];
-            if (blueprint is not null && blueprint.Id == LegacyBlueprintsCorrection.WmaFilmBlueprintId)
+            if (blueprint is not null && blueprint.Id == LegacyBlueprintsCorrection.WmaBlueprintId)
             {
                 var order = referencingProject.Artifacts
                     .GetFirstIndex(a => a.Id == artifactId) + 1;
@@ -669,13 +670,14 @@ namespace Kafe.Legacy.Corrections
                     if (OrganicNamingMap.TryGetValue(pair.Value, out currentProperSlot))
                     {
                         properSlot = currentProperSlot;
+                        continue;
                     }
 
                     builder[pair.Key] = pair.Value;
                     continue;
                 }
 
-                var title = match.Groups["title"].Value;
+                var title = match.Groups["title"].Value.Trim();
 
                 if (title == "undefined")
                 {
@@ -683,7 +685,7 @@ namespace Kafe.Legacy.Corrections
                     continue;
                 }
 
-                var organicSlot = match.Groups["slot"].Value;
+                var organicSlot = match.Groups["slot"].Value.Trim();
 
                 if (OrganicNamingMap.TryGetValue(organicSlot, out currentProperSlot) )
                 {
@@ -695,12 +697,17 @@ namespace Kafe.Legacy.Corrections
                     // we may not have gotten a "proper" slot but at least the title is not "undefined"
                     builder[pair.Key] = title;
                 }
+                else
+                {
+                    // it is probably just a name that actually has something in parentheses at the end
+                    builder[pair.Key] = pair.Value;
+                }
             }
 
-            return (builder.ToImmutable(), properSlot);
+            return (builder.Count > 0 ? builder.ToImmutable() : LocalizedString.Empty, properSlot);
         }
 
-        [GeneratedRegex(@"^(?<title>.+) \((?<slot>.+)\)$")]
+        [GeneratedRegex(@"^(?<title>.+) ?\((?<slot>.+)\)$")]
         private static partial Regex GetLegacyArtifactRegex();
         [GeneratedRegex(@"^#?(?<id>\d+)$")]
         private static partial Regex GetWmaIdRegex();

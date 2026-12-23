@@ -15,3 +15,4 @@ artifacts/
 BenchmarkDotNet.Artifacts/
 *.tar.gz
 *_work_items_*.csv
+archive/

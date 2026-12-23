@@ -213,18 +213,18 @@ public class ProjectDetailEndpoint(
                 var referencedArtifacts = ImmutableArray.CreateBuilder<ProjectArtifactDto>();
                 foreach (var referencedArtifact in artifactsErr.Value)
                 {
+                    // Some legacy WMA artifacts have no video shard. Keep them and their siblings visible.
+                    var shardDtos = ImmutableArray<ShardListDto>.Empty;
                     if (referencedArtifact.GetProperty(LegacyBlueprintsCorrection.FilmProp)
-                        is not ShardReference filmReference)
+                        is ShardReference filmReference)
                     {
-                        return Err.Fail(new PropertyNotFoundDiagnostic(
-                            referencedArtifact.Id,
-                            LegacyBlueprintsCorrection.FilmProp
-                        ));
-                    }
-                    var shardErr = await shardService.Load(filmReference.ShardId, ct);
-                    if (shardErr.HasError)
-                    {
-                        return shardErr.Diagnostic;
+                        var shardErr = await shardService.Load(filmReference.ShardId, ct);
+                        if (shardErr.HasError)
+                        {
+                            return shardErr.Diagnostic;
+                        }
+
+                        shardDtos = [TransferMaps.ToShardListDto(shardErr.Value)];
                     }
 
                     referencedArtifacts.Add(new ProjectArtifactDto(
@@ -232,7 +232,7 @@ public class ProjectDetailEndpoint(
                         Name: referencedArtifact.Name,
                         AddedOn: referencedArtifact.AddedOn,
                         BlueprintSlot: blueprintSlot,
-                        Shards: [TransferMaps.ToShardListDto(shardErr.Value)]
+                        Shards: shardDtos
                     ));
                 }
 

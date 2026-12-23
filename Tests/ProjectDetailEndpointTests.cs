@@ -1,5 +1,6 @@
 #pragma warning disable CS0618
 
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -107,5 +108,105 @@ public sealed class ProjectDetailEndpointTests(ApiFixture fixture, ITestOutputHe
         {
             Assert.Equal(authorId, detail.Crew.Single().Id.ToString());
         }
+    }
+
+    [Fact]
+    public async Task ProjectDetail_WmaArtifactWithoutFilm_ReturnsAllReferencedArtifacts()
+    {
+        const string projectId = "prjdtlprj02";
+        const string rootArtifactId = "prjdtlart02";
+        const string filmArtifactId = "prjdtlwma01";
+        const string emptyArtifactId = "prjdtlwma02";
+        const string shardId = "prjdtlshd02";
+        await using (var scope = Host.Server.Services.CreateAsyncScope())
+        {
+            var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+            await using var session = Store.IdentitySession();
+            session.Events.KafeStartStream<ProjectInfo>(projectId, new ProjectCreated(
+                projectId,
+                OwnerId: null,
+                CreationMethod.Api,
+                TestSeedData.Group1Hrib,
+                ArtifactId: null
+            ));
+            session.Events.KafeStartStream<ArtifactInfo>(rootArtifactId, new ArtifactCreated(
+                rootArtifactId,
+                CreationMethod.Api,
+                LocalizedString.CreateInvariant("WMA project"),
+                default
+            ));
+            session.Events.KafeStartStream<ArtifactInfo>(filmArtifactId, new ArtifactCreated(
+                filmArtifactId,
+                CreationMethod.Api,
+                LocalizedString.CreateInvariant("Playable film"),
+                default
+            ));
+            session.Events.KafeStartStream<ArtifactInfo>(emptyArtifactId, new ArtifactCreated(
+                emptyArtifactId,
+                CreationMethod.Api,
+                LocalizedString.CreateInvariant("Empty film"),
+                default
+            ));
+            session.Events.KafeStartStream<ShardInfo>(shardId, new ShardCreated(
+                shardId,
+                $"{shardId}.mp4",
+                CreationMethod.Api,
+                1,
+                "video/mp4",
+                factory.Wrap(new MediaInfo(
+                    FileExtension: ".mp4",
+                    FormatName: "mp4",
+                    MimeType: "video/mp4",
+                    FileLength: 1,
+                    Duration: TimeSpan.FromSeconds(1),
+                    Bitrate: null,
+                    VideoStreams: [],
+                    AudioStreams: [],
+                    SubtitleStreams: []
+                ))
+            ));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            session.Events.KafeAppend(rootArtifactId, new ArtifactPropertiesSet(
+                rootArtifactId,
+                new Dictionary<string, ArtifactPropertySetter>
+                {
+                    [LegacyBlueprintsCorrection.VideosProp] = new(
+                        factory.Wrap(ImmutableArray.Create(
+                            new ArtifactReference(filmArtifactId),
+                            new ArtifactReference(emptyArtifactId)
+                        )),
+                        ExistingValueHandling.OverwriteExisting
+                    )
+                }.ToImmutableDictionary()
+            ));
+            session.Events.KafeAppend(filmArtifactId, new ArtifactPropertiesSet(
+                filmArtifactId,
+                new Dictionary<string, ArtifactPropertySetter>
+                {
+                    [LegacyBlueprintsCorrection.FilmProp] = new(
+                        factory.Wrap(new ShardReference(shardId)),
+                        ExistingValueHandling.OverwriteExisting
+                    )
+                }.ToImmutableDictionary()
+            ));
+            session.Events.KafeAppend(projectId, new ProjectArtifactSet(projectId, rootArtifactId));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        await WaitForProjections();
+
+        var response = await Host.Scenario(c =>
+        {
+            c.WithClaim(new Claim(ClaimTypes.Email, TestSeedData.AdminEmail));
+            c.WithClaim(new Claim(ClaimTypes.NameIdentifier, TestSeedData.AdminHrib));
+            c.Get.Url($"/api/v1/project/{projectId}");
+            c.StatusCodeShouldBe(HttpStatusCode.OK);
+        });
+        var detail = await response.ReadAsJsonAsync<ProjectDetailDto>();
+        Assert.Equal(2, detail.Artifacts.Length);
+        Assert.Equal(filmArtifactId, detail.Artifacts[0].Id.ToString());
+        Assert.Equal(shardId, Assert.Single(detail.Artifacts[0].Shards).Id.ToString());
+        Assert.Equal(emptyArtifactId, detail.Artifacts[1].Id.ToString());
+        Assert.Empty(detail.Artifacts[1].Shards);
     }
 }

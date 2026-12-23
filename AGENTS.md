@@ -12,9 +12,10 @@
 - When the user asks a question, answer it first before making edits or running implementation commands.
 - When responding to user feedback or an analysis, explicitly say whether you agree or disagree before saying what you changed.
 
-## Git
+## Sandbox
 
 - If running in a git worktree with broken paths, use the `GIT_DIR` and `GIT_WORK_TREE` environment variables to fix the environment. Do not change the configuration itself since the error may just be a consequence of running in a sandbox.
+- Inside the sandbox, set `KAFE_BUILD_ENVIRONMENT=agent` so that NuGet restores and builds from the sandbox never overwrite the host machine's. Keep the variable set when building in the sandbox; do not unset it or pass `-p:BaseIntermediateOutputPath`/`-p:BaseOutputPath` manually.
 
 ## Code Quality
 

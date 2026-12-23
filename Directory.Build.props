@@ -1,4 +1,9 @@
 <Project>
+  <PropertyGroup Condition="'$(KAFE_BUILD_ENVIRONMENT_NAME)' != ''">
+    <BaseIntermediateOutputPath>obj/$(KAFE_BUILD_ENVIRONMENT_NAME)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/$(KAFE_BUILD_ENVIRONMENT_NAME)/</BaseOutputPath>
+  </PropertyGroup>
+
   <PropertyGroup>
     <DefaultTargetFrameworks>net10.0</DefaultTargetFrameworks>
     <DefaultExecutableFramework>net10.0</DefaultExecutableFramework>

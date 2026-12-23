@@ -627,14 +627,10 @@ namespace Kafe.Legacy.Corrections
             var shards = model.ArtifactShards[references[0].artifact.Id];
             var shardKinds = shards.Select(s => s.Kind).ToImmutableHashSet();
 
-            var blueprintSlot = references[0].artifact.BlueprintSlot;
+            var blueprintSlot = organicSlot ?? references[0].artifact.BlueprintSlot;
             if (blueprintSlot is null)
             {
-                if (organicSlot != null)
-                {
-                    blueprintSlot = organicSlot;
-                }
-                else if (shardKinds.Contains(ShardKind.Video))
+                if (shardKinds.Contains(ShardKind.Video))
                 {
                     blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
                 }

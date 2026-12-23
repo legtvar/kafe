@@ -47,6 +47,8 @@ namespace Kafe.Legacy.Corrections
 
         public static readonly Regex LegacyArtifactRegex = GetLegacyArtifactRegex();
 
+        public static readonly Regex WmaIdRegex = GetWmaIdRegex();
+
         public async Task Apply(IDocumentSession db, CancellationToken ct = default)
         {
             logger.LogInformation("Loading legacy data model.");
@@ -554,7 +556,9 @@ namespace Kafe.Legacy.Corrections
             {
                 (name, organicSlot) = ParseOrganicName(name);
 
-                if (int.TryParse(name.Invariant, out var wmaId)
+                var wmaIdMatch = WmaIdRegex.Match(name.Invariant);
+
+                if (wmaIdMatch.Success && long.TryParse(wmaIdMatch.Groups["id"].Value, out var wmaId)
                     && model.Migrations.Any(m => m.Value.OriginalStorageName == WmaMigrationInfoCorrection.Wma
                         && m.Value.OriginalId is long originalId
                         && originalId == wmaId
@@ -698,5 +702,7 @@ namespace Kafe.Legacy.Corrections
 
         [GeneratedRegex(@"^(?<title>.+) \((?<slot>.+)\)$")]
         private static partial Regex GetLegacyArtifactRegex();
+        [GeneratedRegex(@"^#?(?<id>\d+)$")]
+        private static partial Regex GetWmaIdRegex();
     }
 }

@@ -21,6 +21,23 @@ namespace Kafe.Legacy.Corrections
         ILogger<ProjectArtifactCorrection> logger
     ) : IEventCorrection
     {
+        public const string LegacyFilmName = "Film";
+        public const string LegacyVideoAnnotationNameLong = "Video-annotation";
+        public const string LegacyVideoAnnotationNameShort = "Anotace";
+        public const string LegacyCoverPhotosNameLong = "Annotation photographs";
+        public const string LegacyCoverPhotosNameShort = "Cover photo";
+        public const string LegacyBtsPhotosName = "Behind-the-scenes photographs";
+
+        public static readonly ImmutableHashSet<string> LegacyArtifactNames =
+        [
+            LegacyFilmName,
+            LegacyVideoAnnotationNameLong,
+            LegacyVideoAnnotationNameShort,
+            LegacyCoverPhotosNameLong,
+            LegacyCoverPhotosNameShort,
+            LegacyBtsPhotosName,
+        ];
+
         public async Task Apply(IDocumentSession db, CancellationToken ct = default)
         {
             logger.LogInformation("Loading legacy data model.");
@@ -283,7 +300,8 @@ namespace Kafe.Legacy.Corrections
                         ab.ToArtifactPropertiesSet(shouldIncludeName: false)
                     );
                 }
-            } else if (ab.PropertiesBuilder.Count > 0)
+            }
+            else if (ab.PropertiesBuilder.Count > 0)
             {
                 db.Events.KafeAppend(
                     ab.Id,
@@ -481,6 +499,8 @@ namespace Kafe.Legacy.Corrections
             return Hrib.Empty;
         }
 
+        // NB: artifact names up until this point were a crazy mess, this method has the unfortunate responsibility to
+        //     untangle that mess as best as possible and give artifacts representable names
         private static LocalizedString GetArtifactName(
             LegacyArtifactDataModel model,
             Hrib artifactId
@@ -494,9 +514,31 @@ namespace Kafe.Legacy.Corrections
                 )
                 .ToImmutableArray();
 
-            var name = LocalizedString.IsNullOrEmpty(legacyArtifact.Name)
-                ? LocalizedString.CreateInvariant(artifactId.ToString())
-                : legacyArtifact.Name;
+            var name = legacyArtifact.Name;
+
+            if (!LocalizedString.IsNullOrEmpty(name))
+            {
+                if (int.TryParse(name.Invariant, out var wmaId)
+                    && model.Migrations.Any(m => m.Value.OriginalStorageName == WmaMigrationInfoCorrection.Wma
+                        && m.Value.OriginalId is int originalId
+                        && originalId == wmaId
+                    )
+                )
+                {
+                    // This name should be only temporary. If there is a referencing project it will be overwritten.
+                    name = LocalizedString.Concat(LocalizedString.CreateInvariant("WMA Film #"), name);
+                }
+                else if (!LegacyArtifactNames.Contains(name.Invariant))
+                {
+                    // The name seems to be something specific that we likely want to preserve or change manually.
+                    return name;
+                }
+            }
+            else
+            {
+                // Just the artifact HRIB. This is the last resort when we can't deduce a more reasonable name.
+                name = LocalizedString.CreateInvariant(legacyArtifact.Id);
+            }
 
             if (references.Length == 0)
             {
@@ -518,17 +560,37 @@ namespace Kafe.Legacy.Corrections
             var blueprintSlot = legacyBlueprintSlot;
             if (blueprintSlot is null)
             {
-                if (shardKinds.Contains(ShardKind.Video))
+                switch (name.Invariant)
                 {
-                    blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
-                }
-                else if (shardKinds.Contains(ShardKind.Image))
-                {
-                    blueprintSlot = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot;
-                }
-                else if (shardKinds.Contains(ShardKind.Blob))
-                {
-                    blueprintSlot = LegacyBlueprintsCorrection.LicenseFileBlueprintSlot;
+                    case LegacyFilmName:
+                        blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
+                        break;
+                    case LegacyVideoAnnotationNameShort or LegacyVideoAnnotationNameLong:
+                        blueprintSlot = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot;
+                        break;
+                    case LegacyCoverPhotosNameShort or LegacyCoverPhotosNameLong:
+                        blueprintSlot = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot;
+                        break;
+                    case LegacyBtsPhotosName:
+                        blueprintSlot = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot;
+                        break;
+                    default:
+                    {
+                        if (shardKinds.Contains(ShardKind.Video))
+                        {
+                            blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
+                        }
+                        else if (shardKinds.Contains(ShardKind.Image))
+                        {
+                            blueprintSlot = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot;
+                        }
+                        else if (shardKinds.Contains(ShardKind.Blob))
+                        {
+                            blueprintSlot = LegacyBlueprintsCorrection.LicenseFileBlueprintSlot;
+                        }
+
+                        break;
+                    }
                 }
             }
 
@@ -568,6 +630,5 @@ namespace Kafe.Legacy.Corrections
 
             return name;
         }
-
     }
 }

@@ -67,6 +67,8 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
 
     public required ImmutableDictionary<Hrib, BlueprintInfo> Blueprints { get; init; }
 
+    public required ImmutableDictionary<Hrib, MigrationInfo> Migrations { get; init; }
+
     /// <summary>
     /// Reads all legacy state the migration needs.
     /// </summary>
@@ -114,6 +116,8 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
             .ToImmutableDictionary(g => (Hrib)g.Id);
         var blueprints = (await db.Query<BlueprintInfo>().ToListAsync(ct))
             .ToImmutableDictionary(b => (Hrib)b.Id);
+        var migrations = (await db.Query<MigrationInfo>().ToListAsync(ct))
+            .ToImmutableDictionary(b => (Hrib)b.Id);
 
         return new LegacyArtifactDataModel(objectFactory)
         {
@@ -125,6 +129,7 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
             ArtifactShards = artifactShards,
             ProjectGroups = projectGroups,
             Blueprints = blueprints,
+            Migrations = migrations
         };
     }
 

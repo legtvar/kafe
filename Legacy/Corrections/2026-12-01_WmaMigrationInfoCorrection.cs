@@ -22,6 +22,8 @@ public sealed class WmaMigrationInfoCorrection(
     ILogger<WmaMigrationInfoCorrection> logger
 ) : IEventCorrection
 {
+    public const string Wma = "WMA";
+
     public async Task Apply(IDocumentSession db, CancellationToken ct = default)
     {
         var archiveDirectory = new DirectoryInfo(storageOptions.Value.ArchiveDirectory);
@@ -46,7 +48,7 @@ public sealed class WmaMigrationInfoCorrection(
             var created = new MigrationCreated(
                 MigrationId: migrationId.ToString(),
                 EntityId: Hrib.Parse(sidecar.ArtifactId).ToString(),
-                OriginalStorageName: "WMA",
+                OriginalStorageName: Wma,
                 OriginalId: sidecar.WmaId,
                 MigrationMetadata: ImmutableDictionary<string, object>.Empty
                     .Add(nameof(sidecar.VideoShardId), sidecar.VideoShardId)

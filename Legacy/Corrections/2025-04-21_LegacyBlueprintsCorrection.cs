@@ -326,7 +326,8 @@ namespace Kafe.Legacy.Corrections
                     [NameProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Project name"),
-                            (Const.CzechCulture, "Název projektu")
+                            (Const.CzechCulture, "Název projektu"),
+                            (Const.SlovakCulture, "Názov projektu")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -337,7 +338,8 @@ namespace Kafe.Legacy.Corrections
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Project description"),
-                            (Const.CzechCulture, "Popis projektu")
+                            (Const.CzechCulture, "Popis projektu"),
+                            (Const.SlovakCulture, "Popis projektu")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -348,7 +350,8 @@ namespace Kafe.Legacy.Corrections
                     [GenreProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Genre"),
-                            (Const.CzechCulture, "Žánr")
+                            (Const.CzechCulture, "Žánr"),
+                            (Const.SlovakCulture, "Žáner")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -358,7 +361,8 @@ namespace Kafe.Legacy.Corrections
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Release date"),
-                            (Const.CzechCulture, "Datum vydání")
+                            (Const.CzechCulture, "Datum vydání"),
+                            (Const.SlovakCulture, "Dátum vydania")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.DateTime])
@@ -367,7 +371,8 @@ namespace Kafe.Legacy.Corrections
                     [CastProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cast"),
-                            (Const.CzechCulture, "Herci")
+                            (Const.CzechCulture, "Herci"),
+                            (Const.SlovakCulture, "Herci")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
@@ -376,7 +381,8 @@ namespace Kafe.Legacy.Corrections
                     [CrewProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Crew"),
-                            (Const.CzechCulture, "Štáb")
+                            (Const.CzechCulture, "Štáb"),
+                            (Const.SlovakCulture, "Štáb")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
@@ -385,7 +391,8 @@ namespace Kafe.Legacy.Corrections
                     [VideosProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Videos"),
-                            (Const.CzechCulture, "Videa")
+                            (Const.CzechCulture, "Videa"),
+                            (Const.SlovakCulture, "Videá")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.ArtifactRef with { IsArray = true }]),
@@ -399,7 +406,8 @@ namespace Kafe.Legacy.Corrections
                     [FilmProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film"),
-                            (Const.CzechCulture, "Film")
+                            (Const.CzechCulture, "Film"),
+                            (Const.SlovakCulture, "Film")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
@@ -424,7 +432,8 @@ namespace Kafe.Legacy.Corrections
                     [NameProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film title"),
-                            (Const.CzechCulture, "Název filmu")
+                            (Const.CzechCulture, "Název filmu"),
+                            (Const.SlovakCulture, "Názov filmu")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -434,7 +443,8 @@ namespace Kafe.Legacy.Corrections
                     [FilmProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film"),
-                            (Const.CzechCulture, "Film")
+                            (Const.CzechCulture, "Film"),
+                            (Const.SlovakCulture, "Film")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -463,7 +473,8 @@ namespace Kafe.Legacy.Corrections
                     [NameProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film title"),
-                            (Const.CzechCulture, "Název filmu")
+                            (Const.CzechCulture, "Název filmu"),
+                            (Const.SlovakCulture, "Názov filmu")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -475,7 +486,8 @@ namespace Kafe.Legacy.Corrections
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film description"),
-                            (Const.CzechCulture, "Popis filmu")
+                            (Const.CzechCulture, "Popis filmu"),
+                            (Const.SlovakCulture, "Popis filmu")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -487,7 +499,8 @@ namespace Kafe.Legacy.Corrections
                     [GenreProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Genre"),
-                            (Const.CzechCulture, "Žánr")
+                            (Const.CzechCulture, "Žánr"),
+                            (Const.SlovakCulture, "Žáner")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -498,7 +511,8 @@ namespace Kafe.Legacy.Corrections
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Release date"),
-                            (Const.CzechCulture, "Datum vydání")
+                            (Const.CzechCulture, "Datum vydání"),
+                            (Const.SlovakCulture, "Dátum vydania")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.DateTime])
@@ -507,7 +521,8 @@ namespace Kafe.Legacy.Corrections
                     [CastProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cast"),
-                            (Const.CzechCulture, "Herci")
+                            (Const.CzechCulture, "Herci"),
+                            (Const.SlovakCulture, "Herci")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.AuthorRef with { IsArray = true }])
@@ -516,7 +531,8 @@ namespace Kafe.Legacy.Corrections
                     [CrewProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Crew"),
-                            (Const.CzechCulture, "Štáb")
+                            (Const.CzechCulture, "Štáb"),
+                            (Const.SlovakCulture, "Štáb")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -526,7 +542,8 @@ namespace Kafe.Legacy.Corrections
                     [FilmProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Film"),
-                            (Const.CzechCulture, "Film")
+                            (Const.CzechCulture, "Film"),
+                            (Const.SlovakCulture, "Film")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -557,7 +574,8 @@ namespace Kafe.Legacy.Corrections
                     [VideoAnnotationProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Video-Annotation"),
-                            (Const.CzechCulture, "Videoanotace")
+                            (Const.CzechCulture, "Videoanotace"),
+                            (Const.SlovakCulture, "Videoanotácia")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
@@ -587,7 +605,8 @@ namespace Kafe.Legacy.Corrections
                     [CoverPhotosProp] = new(
                         name: LocalizedString.Create(
                             (Const.InvariantCulture, "Cover photos"),
-                            (Const.CzechCulture, "Titulní fotografie")
+                            (Const.CzechCulture, "Titulní fotografie"),
+                            (Const.SlovakCulture, "Titulné fotografie")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -832,7 +851,8 @@ namespace Kafe.Legacy.Corrections
                         new BlueprintProperty(
                             name: LocalizedString.Create(
                                 (Const.InvariantCulture, "Publish for unlimited time"),
-                                (Const.CzechCulture, "Publikovat neomezeně")
+                                (Const.CzechCulture, "Publikovat neomezeně"),
+                                (Const.SlovakCulture, "Publikovať neobmedzene")
                             ),
                             requirements: kof.WrapMany(
                                 new TypeRequirement(

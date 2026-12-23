@@ -178,7 +178,7 @@ namespace Kafe.Legacy.Corrections
 
             var ab = new ArtifactBuilder(kof);
             // NB: name=project.Name because we don't know if we're going to reuse an existing artifact at this point
-            ab.Name = project.Name ?? LocalizedString.Empty;
+            ab.Name = project.Name?.Trim() ?? LocalizedString.Empty;
             ab.SetProperty(LegacyBlueprintsCorrection.DescriptionProp, project.Description);
             ab.SetProperty(LegacyBlueprintsCorrection.GenreProp, project.Genre);
             ab.SetProperty(LegacyBlueprintsCorrection.AiUsageDeclarationProp, project.AiUsageDeclaration);

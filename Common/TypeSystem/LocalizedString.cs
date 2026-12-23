@@ -343,6 +343,21 @@ public sealed partial class LocalizedString : IEquatable<LocalizedString>, IForm
         return data.ContainsKey(culture.TwoLetterISOLanguageName);
     }
 
+    public LocalizedString Trim()
+    {
+        var builder = ImmutableDictionary.CreateBuilder<string, string>();
+        foreach (var (lang, value) in data)
+        {
+            var trimmedValue = value.Trim();
+            if (!string.IsNullOrEmpty(trimmedValue))
+            {
+                builder[lang] = trimmedValue;
+            }
+        }
+
+        return builder.Count > 0 ? builder.ToImmutable() : Empty;
+    }
+
     public static LocalizedString Merge(LocalizedString? old, LocalizedString? @new)
     {
         var isOldEmpty = IsNullOrEmpty(old);

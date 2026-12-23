@@ -90,7 +90,18 @@ namespace Kafe.Legacy.Corrections
                     continue;
                 }
 
-                MigrateWmaFilm(db, model, artifact.Id);
+                var name = GetArtifactName(model, artifact.Id);
+                if (name != artifact.Name)
+                {
+                    db.Events.KafeAppend(
+                        artifact.Id,
+                        new ArtifactInfoChanged(
+                            ArtifactId: artifact.Id,
+                            Name: name,
+                            AddedOn: null
+                        )
+                    );
+                }
             }
 
             // link subtitles across all artifacts whether attached or not

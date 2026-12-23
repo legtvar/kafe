@@ -253,7 +253,7 @@ namespace Kafe.Legacy.Corrections
                 CreatedAt: DateTimeOffset.Parse("2025-04-21", CultureInfo.InvariantCulture),
                 OrganizationId: MateOrgId.ToString(),
                 Name: LocalizedString.Create(
-                    (Const.InvariantCulture, "MATE Project (legacy)"),
+                    (Const.EnglishCulture, "MATE Project (legacy)"),
                     (Const.CzechCulture, "Projekt MATE (legacy)")
                 ),
                 Description: null,
@@ -262,7 +262,7 @@ namespace Kafe.Legacy.Corrections
                 {
                     [NameProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Project name"),
+                            (Const.EnglishCulture, "Project name"),
                             (Const.CzechCulture, "Název projektu"),
                             (Const.SlovakCulture, "Názov projektu")
                         ),
@@ -275,7 +275,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Project description"),
+                            (Const.EnglishCulture, "Project description"),
                             (Const.CzechCulture, "Popis projektu"),
                             (Const.SlovakCulture, "Popis projektu")
                         ),
@@ -328,7 +328,7 @@ namespace Kafe.Legacy.Corrections
                 {
                     [NameProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Project name"),
+                            (Const.EnglishCulture, "Project name"),
                             (Const.CzechCulture, "Název projektu"),
                             (Const.SlovakCulture, "Názov projektu")
                         ),
@@ -340,7 +340,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Project description"),
+                            (Const.EnglishCulture, "Project description"),
                             (Const.CzechCulture, "Popis projektu"),
                             (Const.SlovakCulture, "Popis projektu")
                         ),
@@ -352,7 +352,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [GenreProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Genre"),
+                            (Const.EnglishCulture, "Genre"),
                             (Const.CzechCulture, "Žánr"),
                             (Const.SlovakCulture, "Žáner")
                         ),
@@ -363,7 +363,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Release date"),
+                            (Const.EnglishCulture, "Release date"),
                             (Const.CzechCulture, "Datum vydání"),
                             (Const.SlovakCulture, "Dátum vydania")
                         ),
@@ -373,7 +373,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [CastProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Cast"),
+                            (Const.EnglishCulture, "Cast"),
                             (Const.CzechCulture, "Herci"),
                             (Const.SlovakCulture, "Herci")
                         ),
@@ -383,7 +383,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [CrewProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Crew"),
+                            (Const.EnglishCulture, "Crew"),
                             (Const.CzechCulture, "Štáb"),
                             (Const.SlovakCulture, "Štáb")
                         ),
@@ -393,7 +393,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [VideosProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Videos"),
+                            (Const.EnglishCulture, "Videos"),
                             (Const.CzechCulture, "Videa"),
                             (Const.SlovakCulture, "Videá")
                         ),
@@ -408,7 +408,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film"),
+                            (Const.EnglishCulture, "Film"),
                             (Const.CzechCulture, "Film"),
                             (Const.SlovakCulture, "Film")
                         ),
@@ -435,7 +435,7 @@ namespace Kafe.Legacy.Corrections
                 {
                     [NameProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film title"),
+                            (Const.EnglishCulture, "Film title"),
                             (Const.CzechCulture, "Název filmu"),
                             (Const.SlovakCulture, "Názov filmu")
                         ),
@@ -446,7 +446,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film"),
+                            (Const.EnglishCulture, "Film"),
                             (Const.CzechCulture, "Film"),
                             (Const.SlovakCulture, "Film")
                         ),
@@ -468,7 +468,7 @@ namespace Kafe.Legacy.Corrections
                 CreatedAt: DateTimeOffset.Parse("2025-04-21", CultureInfo.InvariantCulture),
                 OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.Create(
-                    (Const.InvariantCulture, "FFFI MU 2023 Submission (legacy)"),
+                    (Const.EnglishCulture, "FFFI MU 2023 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2023 (legacy)")
                 ),
                 Description: null,
@@ -477,7 +477,7 @@ namespace Kafe.Legacy.Corrections
                 {
                     [NameProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film title"),
+                            (Const.EnglishCulture, "Film title"),
                             (Const.CzechCulture, "Název filmu"),
                             (Const.SlovakCulture, "Názov filmu")
                         ),
@@ -490,7 +490,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [DescriptionProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film description"),
+                            (Const.EnglishCulture, "Film description"),
                             (Const.CzechCulture, "Popis filmu"),
                             (Const.SlovakCulture, "Popis filmu")
                         ),
@@ -503,7 +503,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [GenreProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Genre"),
+                            (Const.EnglishCulture, "Genre"),
                             (Const.CzechCulture, "Žánr"),
                             (Const.SlovakCulture, "Žáner")
                         ),
@@ -515,7 +515,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [ReleasedOnProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Release date"),
+                            (Const.EnglishCulture, "Release date"),
                             (Const.CzechCulture, "Datum vydání"),
                             (Const.SlovakCulture, "Dátum vydania")
                         ),
@@ -525,7 +525,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [CastProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Cast"),
+                            (Const.EnglishCulture, "Cast"),
                             (Const.CzechCulture, "Herci"),
                             (Const.SlovakCulture, "Herci")
                         ),
@@ -535,7 +535,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [CrewProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Crew"),
+                            (Const.EnglishCulture, "Crew"),
                             (Const.CzechCulture, "Štáb"),
                             (Const.SlovakCulture, "Štáb")
                         ),
@@ -546,7 +546,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film"),
+                            (Const.EnglishCulture, "Film"),
                             (Const.CzechCulture, "Film"),
                             (Const.SlovakCulture, "Film")
                         ),
@@ -578,7 +578,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [VideoAnnotationProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Video-Annotation"),
+                            (Const.EnglishCulture, "Video-Annotation"),
                             (Const.CzechCulture, "Videoanotace"),
                             (Const.SlovakCulture, "Videoanotácia")
                         ),
@@ -609,7 +609,7 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [CoverPhotosProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Cover photos"),
+                            (Const.EnglishCulture, "Cover photos"),
                             (Const.CzechCulture, "Titulní fotografie"),
                             (Const.SlovakCulture, "Titulné fotografie")
                         ),
@@ -641,7 +641,7 @@ namespace Kafe.Legacy.Corrections
             {
                 Id = FfffimuBlueprint24Id.ToString(),
                 Name = LocalizedString.Create(
-                    (Const.InvariantCulture, "FFFI MU 2024 Submission (legacy)"),
+                    (Const.EnglishCulture, "FFFI MU 2024 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2024 (legacy)")
                 ),
                 Properties = prev.Properties
@@ -681,7 +681,7 @@ namespace Kafe.Legacy.Corrections
             {
                 Id = FfffimuBlueprint25Id.ToString(),
                 Name = LocalizedString.Create(
-                    (Const.InvariantCulture, "FFFI MU 2025 Submission (legacy)"),
+                    (Const.EnglishCulture, "FFFI MU 2025 Submission (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2025 (legacy)")
                 ),
                 Properties = prev.Properties
@@ -744,7 +744,7 @@ namespace Kafe.Legacy.Corrections
             {
                 Id = FfffimuBlueprint26Id.ToString(),
                 Name = LocalizedString.Create(
-                    (Const.InvariantCulture, "FFFIMU 2026 Registration (legacy)"),
+                    (Const.EnglishCulture, "FFFIMU 2026 Registration (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2026 (legacy)")
                 ),
                 Properties = prev.Properties
@@ -775,7 +775,7 @@ namespace Kafe.Legacy.Corrections
                         AiUsageDeclarationProp,
                         new BlueprintProperty(
                             name: LocalizedString.Create(
-                                (Const.InvariantCulture, "Generative AI usage declaration"),
+                                (Const.EnglishCulture, "Generative AI usage declaration"),
                                 (Const.CzechCulture, "Prohlášení o použití generativní umělé inteligence"),
                                 (Const.SlovakCulture, "Vyhlásenie o použití generatívnej umelej inteligencie")
                             ),
@@ -791,7 +791,7 @@ namespace Kafe.Legacy.Corrections
                         HearAboutUsProp,
                         new BlueprintProperty(
                             name: LocalizedString.Create(
-                                (Const.InvariantCulture, "How did you find out about us?"),
+                                (Const.EnglishCulture, "How did you find out about us?"),
                                 (Const.CzechCulture, "Jak jste se o nás dozvědeli?"),
                                 (Const.SlovakCulture, "Ako ste sa o nás dozvedeli?")
                             ),
@@ -806,7 +806,7 @@ namespace Kafe.Legacy.Corrections
                         BtsPhotosProp,
                         new BlueprintProperty(
                             name: LocalizedString.Create(
-                                (Const.InvariantCulture, "Behind-the-scenes photos"),
+                                (Const.EnglishCulture, "Behind-the-scenes photos"),
                                 (Const.CzechCulture, "Fotografie ze zákulisí"),
                                 (Const.SlovakCulture, "Fotografie zo zákulisia")
                             ),
@@ -847,7 +847,7 @@ namespace Kafe.Legacy.Corrections
             {
                 Id = FfffimuBlueprint27Id.ToString(),
                 Name = LocalizedString.Create(
-                    (Const.InvariantCulture, "FFFIMU 2027 Registration (legacy)"),
+                    (Const.EnglishCulture, "FFFIMU 2027 Registration (legacy)"),
                     (Const.CzechCulture, "Přihláška na FFFIMU 2027 (legacy)")
                 ),
                 Properties = prev.Properties
@@ -855,7 +855,7 @@ namespace Kafe.Legacy.Corrections
                         IsPublishedForUnlimitedTimeProp,
                         new BlueprintProperty(
                             name: LocalizedString.Create(
-                                (Const.InvariantCulture, "Publish for unlimited time"),
+                                (Const.EnglishCulture, "Publish for unlimited time"),
                                 (Const.CzechCulture, "Publikovat neomezeně"),
                                 (Const.SlovakCulture, "Publikovať neobmedzene")
                             ),
@@ -870,7 +870,7 @@ namespace Kafe.Legacy.Corrections
                         LicensesProp,
                         new BlueprintProperty(
                             name: LocalizedString.Create(
-                                (Const.InvariantCulture, "License files"),
+                                (Const.EnglishCulture, "License files"),
                                 (Const.CzechCulture, "Licenční soubory"),
                                 (Const.SlovakCulture, "Licenčné súbory")
                             ),
@@ -1002,7 +1002,7 @@ namespace Kafe.Legacy.Corrections
 
             return new BlueprintProperty(
                 name: LocalizedString.Create(
-                    (Const.InvariantCulture, names.Invariant),
+                    (Const.EnglishCulture, names.Invariant),
                     (Const.CzechCulture, names.Czech),
                     (Const.SlovakCulture, names.Slovak)
                 ),
@@ -1034,7 +1034,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Film"),
+                            (Const.EnglishCulture, "Film"),
                             (Const.CzechCulture, "Film"),
                             (Const.SlovakCulture, "Film")
                         ),
@@ -1047,7 +1047,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Film file"),
+                                        (Const.EnglishCulture, "Film file"),
                                         (Const.CzechCulture, "Soubor s filmem"),
                                         (Const.SlovakCulture, "Súbor s filmom")
                                     ),
@@ -1060,7 +1060,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Subtitles"),
+                                        (Const.EnglishCulture, "Subtitles"),
                                         (Const.CzechCulture, "Titulky"),
                                         (Const.SlovakCulture, "Titulky")
                                     ),
@@ -1092,7 +1092,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Video-annotation"),
+                            (Const.EnglishCulture, "Video-annotation"),
                             (Const.CzechCulture, "Videoanotace"),
                             (Const.SlovakCulture, "Videoanotácia")
                         ),
@@ -1105,7 +1105,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Video-annotation file"),
+                                        (Const.EnglishCulture, "Video-annotation file"),
                                         (Const.CzechCulture, "Soubor s videoanotací"),
                                         (Const.SlovakCulture, "Súbor s videoanotáciou")
                                     ),
@@ -1118,7 +1118,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Subtitles"),
+                                        (Const.EnglishCulture, "Subtitles"),
                                         (Const.CzechCulture, "Titulky"),
                                         (Const.SlovakCulture, "Titulky")
                                     ),
@@ -1150,7 +1150,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Annotation photographs"),
+                            (Const.EnglishCulture, "Annotation photographs"),
                             (Const.CzechCulture, "Anotační fotografie"),
                             (Const.SlovakCulture, "Anotačné fotografie")
                         ),
@@ -1162,7 +1162,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Annotation photograph file"),
+                                        (Const.EnglishCulture, "Annotation photograph file"),
                                         (Const.CzechCulture, "Soubor s anotační fotografií"),
                                         (Const.SlovakCulture, "Súbor s anotačnou fotografiou")
                                     ),
@@ -1186,12 +1186,12 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Film"),
+                            (Const.EnglishCulture, "Film"),
                             (Const.CzechCulture, "Film"),
                             (Const.SlovakCulture, "Film")
                         ),
                         Description = LocalizedString.Create(
-                            (Const.InvariantCulture, "Your film."),
+                            (Const.EnglishCulture, "Your film."),
                             (Const.CzechCulture, "Váš film."),
                             (Const.SlovakCulture, "Váš film.")
                         ),
@@ -1203,7 +1203,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Film file"),
+                                        (Const.EnglishCulture, "Film file"),
                                         (Const.CzechCulture, "Soubor s filmem"),
                                         (Const.SlovakCulture, "Súbor s filmom")
                                     ),
@@ -1233,7 +1233,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Subtitles"),
+                                        (Const.EnglishCulture, "Subtitles"),
                                         (Const.CzechCulture, "Titulky"),
                                         (Const.SlovakCulture, "Titulky")
                                     ),
@@ -1268,7 +1268,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Annotation photographs"),
+                            (Const.EnglishCulture, "Annotation photographs"),
                             (Const.CzechCulture, "Anotační fotografie"),
                             (Const.SlovakCulture, "Anotačné fotografie")
                         ),
@@ -1304,7 +1304,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Annotation photograph file"),
+                                        (Const.EnglishCulture, "Annotation photograph file"),
                                         (Const.CzechCulture, "Soubor s anotační fotografií"),
                                         (Const.SlovakCulture, "Súbor s anotačnou fotografiou")
                                     ),
@@ -1340,7 +1340,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Behind-the-scenes photographs"),
+                            (Const.EnglishCulture, "Behind-the-scenes photographs"),
                             (Const.CzechCulture, "Fotografie ze zákulisí"),
                             (Const.SlovakCulture, "Fotografie zo zákulisia")
                         ),
@@ -1365,7 +1365,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Behind-the-scenes photograph file"),
+                                        (Const.EnglishCulture, "Behind-the-scenes photograph file"),
                                         (Const.CzechCulture, "Soubor s fotografií ze zákulisí"),
                                         (Const.SlovakCulture, "Súbor s fotografiou zo zákulisia")
                                     ),
@@ -1381,7 +1381,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "License files"),
+                            (Const.EnglishCulture, "License files"),
                             (Const.CzechCulture, "Licenční soubory"),
                             (Const.SlovakCulture, "Licenčné súbory")
                         ),
@@ -1406,7 +1406,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "License file"),
+                                        (Const.EnglishCulture, "License file"),
                                         (Const.CzechCulture, "Licenční soubor"),
                                         (Const.SlovakCulture, "Licenčný súbor")
                                     ),
@@ -1430,7 +1430,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "3D Model"),
+                            (Const.EnglishCulture, "3D Model"),
                             (Const.CzechCulture, "3D model"),
                             (Const.SlovakCulture, "3D model")
                         ),
@@ -1442,7 +1442,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Blend file"),
+                                        (Const.EnglishCulture, "Blend file"),
                                         (Const.CzechCulture, "Blend soubor"),
                                         (Const.SlovakCulture, "Blend súbor")
                                     ),
@@ -1459,7 +1459,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Rendered images"),
+                            (Const.EnglishCulture, "Rendered images"),
                             (Const.CzechCulture, "Vyrenderované obrázky"),
                             (Const.SlovakCulture, "Vyrenderované obrázky")
                         ),
@@ -1471,7 +1471,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Rendered image"),
+                                        (Const.EnglishCulture, "Rendered image"),
                                         (Const.CzechCulture, "Vyrenderovaný obrázek"),
                                         (Const.SlovakCulture, "Vyrenderovaný obrázok")
                                     ),
@@ -1488,7 +1488,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Rendered animations"),
+                            (Const.EnglishCulture, "Rendered animations"),
                             (Const.CzechCulture, "Vyrenderované animace"),
                             (Const.SlovakCulture, "Vyrenderované animácie")
                         ),
@@ -1500,7 +1500,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Animation render"),
+                                        (Const.EnglishCulture, "Animation render"),
                                         (Const.CzechCulture, "Vyrendrovaná animace"),
                                         (Const.SlovakCulture, "Vyrenderovaná animácia")
                                     ),
@@ -1517,7 +1517,7 @@ namespace Kafe.Data.Aggregates
                     new ProjectArtifactBlueprint
                     {
                         Name = LocalizedString.Create(
-                            (Const.InvariantCulture, "Textures and other images"),
+                            (Const.EnglishCulture, "Textures and other images"),
                             (Const.CzechCulture, "Textury a ostatní obrázky"),
                             (Const.SlovakCulture, "Textúry a ostatné obrázky")
                         ),
@@ -1529,7 +1529,7 @@ namespace Kafe.Data.Aggregates
                                 new ProjectArtifactShardBlueprint
                                 {
                                     Name = LocalizedString.Create(
-                                        (Const.InvariantCulture, "Texture/other image"),
+                                        (Const.EnglishCulture, "Texture/other image"),
                                         (Const.CzechCulture, "Textura/ostatní obrázek"),
                                         (Const.SlovakCulture, "Textúra/ostatný obrázok")
                                     ),

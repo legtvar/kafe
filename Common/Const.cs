@@ -52,6 +52,7 @@ public static class Const
     public const string BlendMimeType = "application/x-blender";
     public const string BlendFileExtension = ".blend";
 
+    public const string FallbackFileExtension = ".blob";
 
     public const string InvariantCultureCode = "iv";
     public static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;

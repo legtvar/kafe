@@ -47,7 +47,7 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
     public required ImmutableDictionary<Hrib, LegacyArtifactInfo> Artifacts { get; init; }
 
     /// <summary>
-    /// Mapping: project HRIB -> the project's artifacts
+    /// Mapping: project HRIB -> the project's artifacts (both current and past)
     /// </summary>
     public required ImmutableDictionary<Hrib, IReadOnlyList<LegacyProjectInfo.ProjectArtifactInfo>> ProjectArtifacts { get; init; }
 
@@ -66,18 +66,6 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
     public required ImmutableDictionary<Hrib, ProjectGroupInfo> ProjectGroups { get; init; }
 
     public required ImmutableDictionary<Hrib, BlueprintInfo> Blueprints { get; init; }
-
-    /// <summary>
-    /// Fallback localized names for blueprint properties, taken from the first blueprint (ordered by ID)
-    /// that declares a non-empty name for the property.
-    /// </summary>
-    public required ImmutableDictionary<string, LocalizedString> BlueprintPropertyNames { get; init; }
-
-    /// <summary>
-    /// Artifact names to assign during the migration. Seeded from the legacy artifact names and
-    /// overwritten with project-derived names; the shard renaming reads from it.
-    /// </summary>
-    public Dictionary<string, LocalizedString> ArtifactNames { get; init; } = new();
 
     /// <summary>
     /// Reads all legacy state the migration needs.
@@ -121,18 +109,6 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
             .ToImmutableDictionary(g => (Hrib)g.Id);
         var blueprints = (await db.Query<BlueprintInfo>().ToListAsync(ct))
             .ToImmutableDictionary(b => (Hrib)b.Id);
-        var blueprintPropertyNames = new Dictionary<string, LocalizedString>();
-        foreach (var propertyName in BlueprintSlotProperties.Values.Distinct())
-        {
-            var name = blueprints.Values
-                .OrderBy(b => b.Id, StringComparer.Ordinal)
-                .Select(b => b.Properties.GetValueOrDefault(propertyName).Name)
-                .FirstOrDefault(n => !LocalizedString.IsNullOrEmpty(n));
-            if (name is not null)
-            {
-                blueprintPropertyNames.Add(propertyName, name);
-            }
-        }
 
         return new LegacyArtifactDataModel(objectFactory)
         {
@@ -144,28 +120,7 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
             ArtifactShards = artifactShards,
             ProjectGroups = projectGroups,
             Blueprints = blueprints,
-            BlueprintPropertyNames = blueprintPropertyNames.ToImmutableDictionary(),
-            ArtifactNames = artifacts.ToDictionary(a => a.Key.ToString(), a => a.Value.Name)
         };
-    }
-
-    /// <summary>
-    /// Appends an event setting a single artifact property, overwriting any existing value.
-    /// </summary>
-    public void SetArtifactProperty(
-        IDocumentSession db,
-        Hrib artifactId,
-        string propertyName,
-        object value
-    )
-    {
-        db.Events.KafeAppend(artifactId, new ArtifactPropertiesSet(
-            artifactId.ToString(),
-            new Dictionary<string, ArtifactPropertySetter>
-            {
-                [propertyName] = new(objectFactory.Wrap(value), ExistingValueHandling.OverwriteExisting)
-            }.ToImmutableDictionary()
-        ));
     }
 
     /// <summary>

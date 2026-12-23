@@ -657,9 +657,9 @@ namespace Kafe.Legacy.Corrections
 
         private static (LocalizedString name, string? slot) ParseOrganicName(LocalizedString name)
         {
-            var builder = name.GetRaw().ToBuilder();
+            var builder = ImmutableDictionary.CreateBuilder<string, string>();
             string? properSlot = null;
-            foreach (var pair in builder)
+            foreach (var pair in name)
             {
                 string? currentProperSlot = null;
 

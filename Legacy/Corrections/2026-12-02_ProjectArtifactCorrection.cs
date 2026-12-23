@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using JasperFx.Core;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
@@ -599,15 +600,26 @@ namespace Kafe.Legacy.Corrections
 
             if (blueprintPropertyName is null)
             {
+                // NB: this is a very unlikely case wherein the name becomes something not very semantic
                 return name;
             }
 
             var referencingProject = model.Projects[references[0].projectId];
 
-            var localizedPropertyName = model.GetLocalizedBlueprintPropertyName(artifactId, blueprintPropertyName);
-            name = LocalizedString.Coalesce(referencingProject.Name, Const.UnnamedProjectName);
+            name = LocalizedString.Coalesce(referencingProject.Name, name);
+
+            var projectGroup = model.ProjectGroups[referencingProject.ProjectGroupId];
+            var blueprint = projectGroup.BlueprintId is null ? null : model.Blueprints[projectGroup.BlueprintId];
+            if (blueprint is not null && blueprint.Id == LegacyBlueprintsCorrection.WmaFilmBlueprintId)
+            {
+
+                var order = referencingProject.Artifacts
+                    .GetFirstIndex(a => a.Id == artifactId) + 1;
+                name = LocalizedString.Concat(name, LocalizedString.CreateInvariant($" {order}"));
+            }
 
             // NB: films are the bulk of archived artifacts right now, thus we omit "(Film)" since it's implicit
+            var localizedPropertyName = model.GetLocalizedBlueprintPropertyName(artifactId, blueprintPropertyName);
             if (blueprintSlot != LegacyBlueprintsCorrection.FilmBlueprintSlot)
             {
                 name = LocalizedString.Concat(

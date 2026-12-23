@@ -175,7 +175,10 @@ namespace Kafe.Legacy.Corrections
             else // NB: It is either a FFFIMU, PV110 or MATE project.
             {
                 ab.Id = ChooseMainArtifact(model, project);
-                ab.Name = GetArtifactName(model, ab.Id);
+                if (ab.Id.IsValidNonEmpty)
+                {
+                    ab.Name = GetArtifactName(model, ab.Id);
+                }
 
                 ab.SetShardRefArrayProperty(
                     LegacyBlueprintsCorrection.FilmProp,
@@ -313,7 +316,10 @@ namespace Kafe.Legacy.Corrections
                 ab.Name = artifactName;
             }
 
-            ab.SetProperty(LegacyBlueprintsCorrection.FilmProp, new ShardReference(videoShards[0].Id));
+            if (videoShards.Length > 0)
+            {
+                ab.SetProperty(LegacyBlueprintsCorrection.FilmProp, new ShardReference(videoShards[0].Id));
+            }
 
             var otherShards = shards
                 .Where(s => s is not LegacyVideoShardInfo && s is not LegacySubtitlesShardInfo)

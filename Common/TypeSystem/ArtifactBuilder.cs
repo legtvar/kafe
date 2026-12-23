@@ -16,11 +16,13 @@ public sealed record ArtifactBuilder
 
     public Hrib Id { get; set; }
 
-    public LocalizedString Name { get; set; } = LocalizedString.Empty;
+    public LocalizedString Name { get; set; } = Const.UnnamedArtifactName;
 
     public ImmutableDictionary<string, KafeObject>.Builder PropertiesBuilder { get; }
 
     public DateTimeOffset? AddedOn { get; set; }
+
+    public KafeObjectFactory ObjectFactory => kof;
 
     public ArtifactBuilder SetProperty(string propertyName, object? value)
     {

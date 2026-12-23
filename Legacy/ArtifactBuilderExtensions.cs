@@ -33,7 +33,7 @@ internal static class ArtifactBuilderExtensions
 
             if (orderedReferences.Length == 0)
             {
-                if (preferSingleReference)
+                if (!preferSingleReference)
                 {
                     ab.SetProperty(propertyName, ImmutableArray<ShardReference>.Empty);
                 }

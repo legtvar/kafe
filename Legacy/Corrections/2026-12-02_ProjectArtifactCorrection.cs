@@ -277,13 +277,19 @@ namespace Kafe.Legacy.Corrections
                     ab.Id,
                     ab.ToArtifactCreated(CreationMethod.Correction)
                 );
-            }
 
-            if (ab.PropertiesBuilder.Count > 0)
+                if (ab.PropertiesBuilder.Count > 0)
+                {
+                    db.Events.KafeAppend(
+                        ab.Id,
+                        ab.ToArtifactPropertiesSet(shouldIncludeName: false)
+                    );
+                }
+            } else if (ab.PropertiesBuilder.Count > 0)
             {
                 db.Events.KafeAppend(
                     ab.Id,
-                    ab.ToArtifactPropertiesSet()
+                    ab.ToArtifactPropertiesSet(shouldIncludeName: true)
                 );
             }
 
@@ -362,7 +368,7 @@ namespace Kafe.Legacy.Corrections
             foreach (var subtitleShard in subtitleShards)
             {
                 db.Events.Append(
-                    subtitleShard.Id,
+                    videoShards[0].Id,
                     new ShardLinkAdded(
                         SourceShardId: videoShards[0].Id,
                         DestinationShardId: subtitleShard.Id,

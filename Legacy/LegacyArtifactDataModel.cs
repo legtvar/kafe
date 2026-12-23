@@ -102,9 +102,14 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
             .Select(e => e.ArtifactId)
             .ToImmutableHashSet();
         var shards = await AggregateAllShards(db, ct);
-        var artifactShards = shards.Values
+        var shardsByArtifactId = shards.Values
             .GroupBy(s => s.ArtifactId)
             .ToImmutableDictionary(g => (Hrib)g.Key, g => (IReadOnlyList<LegacyShardInfoBase>)g.ToArray());
+        // Every artifact gets an entry, even those with no shards.
+        var artifactShards = artifacts.Keys.ToImmutableDictionary(
+            artifactId => artifactId,
+            artifactId => shardsByArtifactId.GetValueOrDefault(artifactId, [])
+        );
         var projectGroups = (await db.Query<ProjectGroupInfo>().ToListAsync(ct))
             .ToImmutableDictionary(g => (Hrib)g.Id);
         var blueprints = (await db.Query<BlueprintInfo>().ToListAsync(ct))

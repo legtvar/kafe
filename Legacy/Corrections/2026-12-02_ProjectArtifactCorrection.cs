@@ -23,8 +23,10 @@ namespace Kafe.Legacy.Corrections
     ) : IEventCorrection
     {
         public const string LegacyFilmName = "Film";
-        public const string LegacyVideoAnnotationNameLong = "Video-annotation";
-        public const string LegacyVideoAnnotationNameShort = "Anotace";
+        public const string LegacyVideoAnnotationName1 = "Video-annotation";
+        public const string LegacyVideoAnnotationName2 = "Anotace";
+        public const string LegacyVideoAnnotationName3 = "anotace";
+        public const string LegacyVideoAnnotationName4 = "Anotácia";
         public const string LegacyCoverPhotosNameLong = "Annotation photographs";
         public const string LegacyCoverPhotosNameShort = "Cover photo";
         public const string LegacyBtsPhotosName = "Behind-the-scenes photographs";
@@ -32,8 +34,10 @@ namespace Kafe.Legacy.Corrections
         public static readonly ImmutableHashSet<string> LegacyArtifactNames =
         [
             LegacyFilmName,
-            LegacyVideoAnnotationNameLong,
-            LegacyVideoAnnotationNameShort,
+            LegacyVideoAnnotationName1,
+            LegacyVideoAnnotationName2,
+            LegacyVideoAnnotationName3,
+            LegacyVideoAnnotationName4,
             LegacyCoverPhotosNameLong,
             LegacyCoverPhotosNameShort,
             LegacyBtsPhotosName,
@@ -61,7 +65,7 @@ namespace Kafe.Legacy.Corrections
                 wmaFilmArtifactIds.UnionWith(wmaFilms);
             }
 
-            // handle orphaned artifacts that are not part of any project
+            // handle orphaned artifacts that are not part of any project but are referenced by playlists
             var playlistArtifactIds = new HashSet<Hrib>();
             foreach (var playlistArtifactId in model.ArtifactsInPlaylists)
             {
@@ -74,6 +78,19 @@ namespace Kafe.Legacy.Corrections
 
                 MigrateWmaFilm(db, model, playlistArtifactId);
                 playlistArtifactIds.Add(playlistArtifactId);
+            }
+
+            // handle orphaned artifacts that are not referenced by anything
+            foreach (var artifact in model.Artifacts.Values)
+            {
+                if (playlistArtifactIds.Contains(artifact.Id)
+                    || mainArtifacts.ContainsValue(artifact.Id)
+                    || wmaFilmArtifactIds.Contains(artifact.Id))
+                {
+                    continue;
+                }
+
+                MigrateWmaFilm(db, model, artifact.Id);
             }
 
             // link subtitles across all artifacts whether attached or not
@@ -565,7 +582,10 @@ namespace Kafe.Legacy.Corrections
                     case LegacyFilmName:
                         blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
                         break;
-                    case LegacyVideoAnnotationNameShort or LegacyVideoAnnotationNameLong:
+                    case LegacyVideoAnnotationName1
+                        or LegacyVideoAnnotationName2
+                        or LegacyVideoAnnotationName3
+                        or LegacyVideoAnnotationName4:
                         blueprintSlot = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot;
                         break;
                     case LegacyCoverPhotosNameShort or LegacyCoverPhotosNameLong:
@@ -612,7 +632,6 @@ namespace Kafe.Legacy.Corrections
             var blueprint = projectGroup.BlueprintId is null ? null : model.Blueprints[projectGroup.BlueprintId];
             if (blueprint is not null && blueprint.Id == LegacyBlueprintsCorrection.WmaFilmBlueprintId)
             {
-
                 var order = referencingProject.Artifacts
                     .GetFirstIndex(a => a.Id == artifactId) + 1;
                 name = LocalizedString.Concat(name, LocalizedString.CreateInvariant($" {order}"));

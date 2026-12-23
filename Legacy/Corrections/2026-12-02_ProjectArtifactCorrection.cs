@@ -520,7 +520,7 @@ namespace Kafe.Legacy.Corrections
             {
                 if (int.TryParse(name.Invariant, out var wmaId)
                     && model.Migrations.Any(m => m.Value.OriginalStorageName == WmaMigrationInfoCorrection.Wma
-                        && m.Value.OriginalId is int originalId
+                        && m.Value.OriginalId is long originalId
                         && originalId == wmaId
                     )
                 )

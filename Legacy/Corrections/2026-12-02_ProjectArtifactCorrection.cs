@@ -33,6 +33,7 @@ namespace Kafe.Legacy.Corrections
             ["Videoanotace"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
             ["\"anotace\""] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
             ["Anotácia"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
+            ["Anotacia"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
 
             ["Annotation photographs"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
             ["Anotační fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
@@ -589,15 +590,12 @@ namespace Kafe.Legacy.Corrections
             {
                 var wmaIdMatch = WmaIdRegex.Match(name.Invariant);
 
-                if (wmaIdMatch.Success && long.TryParse(wmaIdMatch.Groups["id"].Value, out var wmaId)
-                    && model.Migrations.Any(m => m.Value.OriginalStorageName == WmaMigrationInfoCorrection.Wma
-                        && m.Value.OriginalId is long originalId
-                        && originalId == wmaId
-                    )
-                )
+                // We assume that all numeric and #numeric names are migrated from WMA because in the legacy DB it's
+                // true. I've checked.
+                if (wmaIdMatch.Success && long.TryParse(wmaIdMatch.Groups["id"].Value, out var wmaId))
                 {
                     // This name should be only temporary. If there is a referencing project it will be overwritten.
-                    name = LocalizedString.Concat(LocalizedString.CreateInvariant("WMA Film #"), name);
+                    name = LocalizedString.CreateInvariant($"WMA Film #{wmaId}");
                 }
                 else if (!OrganicNamingMap.ContainsKey(name.Invariant))
                 {
@@ -663,8 +661,9 @@ namespace Kafe.Legacy.Corrections
             if (blueprint is not null && blueprint.Id == LegacyBlueprintsCorrection.WmaBlueprintId)
             {
                 var order = referencingProject.Artifacts
+                    .OrderBy(a => model.Artifacts[a.Id].AddedOn)
                     .GetFirstIndex(a => a.Id == artifactId) + 1;
-                name = LocalizedString.Concat(name, LocalizedString.CreateInvariant($" {order}"));
+                name = LocalizedString.Concat(name, LocalizedString.CreateInvariant($" [{order}]"));
             }
 
             // NB: films are the bulk of archived artifacts right now, thus we omit "(Film)" since it's implicit

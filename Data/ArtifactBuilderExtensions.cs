@@ -10,7 +10,7 @@ public static class ArtifactBuilderExtensions
     {
         public ArtifactCreated ToArtifactCreated(CreationMethod creationMethod)
         {
-            if (ab.Id.IsValidNonEmpty)
+            if (!ab.Id.IsValidNonEmpty)
             {
                 throw new InvalidOperationException("The ID of the built artifact must be valid.");
             }
@@ -27,7 +27,7 @@ public static class ArtifactBuilderExtensions
             ExistingValueHandling existingValueHandling = ExistingValueHandling.OverwriteExisting
         )
         {
-            if (ab.Id.IsValidNonEmpty)
+            if (!ab.Id.IsValidNonEmpty)
             {
                 throw new InvalidOperationException("The ID of the built artifact must be valid.");
             }

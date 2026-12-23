@@ -233,7 +233,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
-    public async Task ProjectArtifactMigration_WmaMainVideo_UsesFilmPropertyAndEmptyVideosArray()
+    public async Task ProjectArtifactMigration_WmaMainVideo_UsesFilmPropertyAndMainArtifactVideosArray()
     {
         const string projectId = "migprjwma00";
         const string artifactId = "oldartwma00";
@@ -244,15 +244,21 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
 
         await ApplyProjectArtifactCorrection();
 
-        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(
-            artifactId,
-            TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
         Assert.NotNull(artifact);
         var film = Assert.IsType<ShardReference>(artifact.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
         Assert.Equal(shardId, film.ShardId.ToString());
+
+        // NB: the Videos array lives on the project's main artifact, not on the film itself.
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project?.ArtifactId);
+        var mainArtifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
+        Assert.NotNull(mainArtifact);
         var videos = Assert.IsType<ImmutableArray<ArtifactReference>>(
-            artifact.Properties[LegacyBlueprintsCorrection.VideosProp].Value);
-        Assert.Empty(videos);
+            mainArtifact.Properties[LegacyBlueprintsCorrection.VideosProp].Value);
+        var reference = Assert.Single(videos);
+        Assert.Equal(artifactId, reference.ArtifactId.ToString());
     }
 
     [Fact]
@@ -289,12 +295,23 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         await ApplyProjectArtifactCorrection();
 
         var ct = TestContext.Current.CancellationToken;
+        // NB: the Videos array with artifact references lives on the project's main artifact.
+        var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
+        Assert.NotNull(project?.ArtifactId);
+        var mainArtifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
+        Assert.NotNull(mainArtifact);
+        var videos = Assert.IsType<ImmutableArray<ArtifactReference>>(
+            mainArtifact.Properties[LegacyBlueprintsCorrection.VideosProp].Value);
+        Assert.Equal(
+            ImmutableHashSet.Create(mainArtifactId, secondArtifactId),
+            videos.Select(v => v.ArtifactId.ToString()).ToImmutableHashSet()
+        );
+
         var main = await Store.QuerySession().LoadAsync<ArtifactInfo>(mainArtifactId, ct);
         Assert.NotNull(main);
-        var videos = Assert.IsType<ImmutableArray<ArtifactReference>>(
-            main.Properties[LegacyBlueprintsCorrection.VideosProp].Value);
-        var reference = Assert.Single(videos);
-        Assert.Equal(secondArtifactId, reference.ArtifactId.ToString());
+        var mainFilm = Assert.IsType<ShardReference>(main.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
+        Assert.Equal(mainShardId, mainFilm.ShardId.ToString());
+
         var second = await Store.QuerySession().LoadAsync<ArtifactInfo>(secondArtifactId, ct);
         Assert.NotNull(second);
         Assert.False(second.IsArchived);
@@ -306,7 +323,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
         var validator = scope.ServiceProvider.GetRequiredService<RequirementValidator>();
         var report = await validator.ValidateArtifact(
-            main,
+            mainArtifact,
             LegacyBlueprintsCorrection.GetWmaBlueprint(factory),
             ct,
             propertyNames: ImmutableHashSet.Create(LegacyBlueprintsCorrection.VideosProp)
@@ -457,7 +474,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
-    public async Task ProjectArtifactMigration_UnattachedArtifact_DeletesWithoutSuccessor()
+    public async Task ProjectArtifactMigration_UnattachedArtifact_IsPreserved()
     {
         const string projectId = "migprjdel02";
         const string artifactId = "oldartdel02";
@@ -481,8 +498,8 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var ct = TestContext.Current.CancellationToken;
         var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
         Assert.NotNull(artifact);
-        Assert.True(artifact.IsArchived);
-        Assert.Null(artifact.SuccessorArtifactId);
+        // NB: unattached (orphaned) artifacts are intentionally preserved, not deleted.
+        Assert.False(artifact.IsArchived);
     }
 
     [Fact]

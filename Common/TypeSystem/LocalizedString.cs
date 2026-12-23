@@ -120,6 +120,15 @@ public sealed partial class LocalizedString : IEquatable<LocalizedString>, IForm
         return value is null || value.data.Values.All(string.IsNullOrEmpty);
     }
 
+    /// <summary>
+    /// Applies a <paramref name="fallback"/> to a possible null-or-empty <paramref name="value"/>.
+    /// Effectively the same as a ternary over <see cref="IsNullOrEmpty"/> but more readable.
+    /// </summary>
+    public static LocalizedString Coalesce(LocalizedString? value, LocalizedString fallback)
+    {
+        return !IsNullOrEmpty(value) ? value : fallback;
+    }
+
     public static LocalizedString Format(LocalizedString value, params IEnumerable<object?> args)
     {
         return new LocalizedString(

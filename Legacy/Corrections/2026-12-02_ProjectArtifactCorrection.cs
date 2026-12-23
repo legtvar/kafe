@@ -124,7 +124,8 @@ namespace Kafe.Legacy.Corrections
             }
 
             var ab = new ArtifactBuilder(kof);
-            ab.Name = GetArtifactName(model, ab.Id);
+            // NB: name=project.Name because we don't know if we're going to reuse an existing artifact at this point
+            ab.Name = project.Name ?? Const.UnnamedProjectName;
             ab.SetProperty(LegacyBlueprintsCorrection.DescriptionProp, project.Description);
             ab.SetProperty(LegacyBlueprintsCorrection.GenreProp, project.Genre);
             ab.SetProperty(LegacyBlueprintsCorrection.AiUsageDeclarationProp, project.AiUsageDeclaration);
@@ -174,6 +175,7 @@ namespace Kafe.Legacy.Corrections
             else // NB: It is either a FFFIMU, PV110 or MATE project.
             {
                 ab.Id = ChooseMainArtifact(model, project);
+                ab.Name = GetArtifactName(model, ab.Id);
 
                 ab.SetShardRefArrayProperty(
                     LegacyBlueprintsCorrection.FilmProp,
@@ -305,7 +307,12 @@ namespace Kafe.Legacy.Corrections
 
             var ab = new ArtifactBuilder(kof);
             ab.Id = filmId;
-            ab.Name = GetArtifactName(model, filmId);
+            var artifactName = GetArtifactName(model, filmId);
+            if (artifact.Name != artifactName)
+            {
+                ab.Name = artifactName;
+            }
+
             ab.SetProperty(LegacyBlueprintsCorrection.FilmProp, new ShardReference(videoShards[0].Id));
 
             var otherShards = shards
@@ -314,12 +321,18 @@ namespace Kafe.Legacy.Corrections
             if (otherShards.Length > 0)
             {
                 throw new InvalidOperationException(
-                    $"Cannot the '{filmId}' WMA film to the new artifact abstraction because it contains "
-                    + $"{otherShards.Length} shards that neither videos or subtitles: {string.Join(", ", otherShards)}."
+                    $"Cannot migrate the '{filmId}' WMA film to the new artifact abstraction because it contains "
+                    + $"{otherShards.Length} shards that are neither videos nor subtitles: "
+                    + $"{string.Join(", ", otherShards)}."
                 );
             }
 
             db.Events.KafeAppend(filmId, ab.ToArtifactPropertiesSet());
+
+            foreach (var shard in model.ArtifactShards[artifact.Id])
+            {
+                RenameShard(db, shard, artifactName);
+            }
         }
 
         private int LinkSubtitles(IDocumentOperations db, LegacyArtifactDataModel model, Hrib artifactId)
@@ -355,7 +368,7 @@ namespace Kafe.Legacy.Corrections
             return subtitleShards.Length;
         }
 
-        private HashSet<Hrib> PruneArtifacts(
+        private static HashSet<Hrib> PruneArtifacts(
             IDocumentSession db,
             LegacyArtifactDataModel model,
             ImmutableDictionary<Hrib, Hrib> mainArtifacts,
@@ -378,9 +391,31 @@ namespace Kafe.Legacy.Corrections
                         continue;
                     }
 
+                    var legacyArtifact = model.Artifacts[artifact.Id];
+
+                    // NB: yes, we possibly rename the artifact before deleting it, so that we know what it was
+                    var artifactName = GetArtifactName(model, artifact.Id);
+                    if (artifactName != legacyArtifact.Name)
+                    {
+                        db.Events.KafeAppend(
+                            artifact.Id,
+                            new ArtifactInfoChanged(
+                                artifact.Id,
+                                artifactName,
+                                null
+                            )
+                        );
+                    }
+
+                    foreach (var shard in model.ArtifactShards[artifact.Id])
+                    {
+                        RenameShard(db, shard, artifactName);
+                    }
+
                     db.Events.KafeAppend(
                         artifact.Id,
                         new ArtifactDeleted(
+                            artifact.Id,
                             nameof(ProjectArtifactCorrection),
                             mainArtifacts.GetValueOrDefault(projectId)?.ToString()
                         )
@@ -518,12 +553,17 @@ namespace Kafe.Legacy.Corrections
                 ? localizedPropertyName
                 : LocalizedString.CreateInvariant(blueprintPropertyName);
 
-            name = LocalizedString.Concat(
-                referencingProject.Name ?? Const.UnnamedProjectName,
-                LocalizedString.CreateInvariant(" ("),
-                localizedPropertyName,
-                LocalizedString.CreateInvariant(")")
-            );
+            name = LocalizedString.Coalesce(referencingProject.Name, Const.UnnamedProjectName);
+
+            if (blueprintSlot != LegacyBlueprintsCorrection.FilmBlueprintSlot)
+            {
+                name = LocalizedString.Concat(
+                    name,
+                    LocalizedString.CreateInvariant(" ("),
+                    localizedPropertyName,
+                    LocalizedString.CreateInvariant(")")
+                );
+            }
 
             return name;
         }
@@ -535,7 +575,8 @@ namespace Kafe.Legacy.Corrections
             int? index = null
         )
         {
-            if (shard.OriginalFileName is not null)
+            if (shard.OriginalFileName is not null
+                && shard.OriginalFileName != $"{shard.Id}{shard.FileExtension}")
             {
                 return;
             }

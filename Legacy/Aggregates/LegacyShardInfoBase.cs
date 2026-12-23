@@ -22,7 +22,6 @@ internal abstract record LegacyShardInfoBase
     public string? UploadFileName { get; init; }
     public string? OriginalFileName => FileName ?? UploadFileName;
     public abstract string? FileExtension { get; }
-    public string FileNameOrDefault => OriginalFileName ?? $"{Id}{FileExtension}";
     public abstract long? OriginalFileLength { get; }
     public abstract string? OriginalMimeType { get; }
     public abstract KafeObject OriginalPayload { get; }

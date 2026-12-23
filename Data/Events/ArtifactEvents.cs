@@ -32,6 +32,7 @@ public record ArtifactPropertySetter(
 );
 
 public record ArtifactDeleted(
+    [Hrib] string ArtifactId,
     string Reason,
     [Hrib] string? SuccessorArtifactId
 ) : Archived(Reason);

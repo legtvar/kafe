@@ -2,19 +2,19 @@ using System.Collections.Immutable;
 
 namespace Kafe.Data.Events;
 
-public record MigrationUndergone(
+public record MigrationCreated(
     [Hrib] string MigrationId,
     [Hrib] string EntityId,
     string OriginalStorageName,
-    string OriginalId,
-    ImmutableDictionary<string, string>? MigrationMetadata
+    object OriginalId,
+    ImmutableDictionary<string, object>? MigrationMetadata
 );
 
 public record MigrationAmended(
     [Hrib] string MigrationId,
     string? OriginalStorageName,
-    string? OriginalId,
-    ImmutableDictionary<string, string>? MigrationMetadata
+    object? OriginalId,
+    ImmutableDictionary<string, object>? MigrationMetadata
 );
 
 public record MigrationRetargeted(

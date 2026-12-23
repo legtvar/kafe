@@ -384,8 +384,8 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [VideosProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Video files"),
-                            (Const.CzechCulture, "Video soubory")
+                            (Const.InvariantCulture, "Videos"),
+                            (Const.CzechCulture, "Videa")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.ArtifactRef with { IsArray = true }]),
@@ -398,8 +398,8 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Main film file"),
-                            (Const.CzechCulture, "Hlavní filmový soubor")
+                            (Const.InvariantCulture, "Film"),
+                            (Const.CzechCulture, "Film")
                         ),
                         requirements: kof.WrapMany(
                             new TypeRequirement([CommonMod.Types.Scalar.ShardRef]),
@@ -433,8 +433,8 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film file"),
-                            (Const.CzechCulture, "Soubor s filmem")
+                            (Const.InvariantCulture, "Film"),
+                            (Const.CzechCulture, "Film")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),
@@ -525,8 +525,8 @@ namespace Kafe.Legacy.Corrections
                     ),
                     [FilmProp] = new(
                         name: LocalizedString.Create(
-                            (Const.InvariantCulture, "Film file"),
-                            (Const.CzechCulture, "Soubor s filmem")
+                            (Const.InvariantCulture, "Film"),
+                            (Const.CzechCulture, "Film")
                         ),
                         requirements: kof.WrapMany(
                             new RequiredRequirement(),

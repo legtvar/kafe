@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Data;
@@ -293,8 +291,6 @@ namespace Kafe.Legacy.Corrections
                 );
             }
 
-            RenameAllShards(db, model, ab);
-
             return (ab.Id, wmaFilms.ToImmutable());
         }
 
@@ -340,11 +336,6 @@ namespace Kafe.Legacy.Corrections
             }
 
             db.Events.KafeAppend(filmId, ab.ToArtifactPropertiesSet(shouldIncludeName: artifact.Name != artifactName));
-
-            foreach (var shard in model.ArtifactShards[artifact.Id])
-            {
-                RenameShard(db, shard, artifactName);
-            }
         }
 
         private int LinkSubtitles(IDocumentOperations db, LegacyArtifactDataModel model, Hrib artifactId)
@@ -416,11 +407,6 @@ namespace Kafe.Legacy.Corrections
                                 null
                             )
                         );
-                    }
-
-                    foreach (var shard in model.ArtifactShards[artifact.Id])
-                    {
-                        RenameShard(db, shard, artifactName);
                     }
 
                     db.Events.KafeAppend(
@@ -583,97 +569,5 @@ namespace Kafe.Legacy.Corrections
             return name;
         }
 
-        private static void RenameShard(
-            IDocumentSession db,
-            LegacyShardInfoBase shard,
-            LocalizedString artifactName,
-            int? index = null
-        )
-        {
-            if (shard.OriginalFileName is not null
-                && shard.OriginalFileName != $"{shard.Id}{shard.FileExtension}")
-            {
-                return;
-            }
-
-            var fileName = !LocalizedString.IsNullOrEmpty(artifactName)
-                ? artifactName.Invariant
-                : shard.Id;
-
-            fileName = SanitizeShardFileName(fileName);
-            if (index is not null)
-            {
-                fileName += $"_{index}";
-            }
-
-            fileName += shard.FileExtension ?? Const.FallbackFileExtension;
-
-            db.Events.KafeAppend(
-                shard.Id,
-                new ShardInfoChanged(
-                    shard.Id,
-                    fileName,
-                    FileLength: null,
-                    MimeType: null
-                )
-            );
-        }
-
-        private static void RenameAllShards(IDocumentSession db, LegacyArtifactDataModel model, ArtifactBuilder ab)
-        {
-            var shardProperties = ab.PropertiesBuilder
-                .Where(p => p.Value.Type with { IsArray = false } == CommonMod.Types.Scalar.ShardRef);
-            foreach (var shardProp in shardProperties)
-            {
-                if (!shardProp.Value.Type.IsArray)
-                {
-                    var shard = model.Shards[((ShardReference)shardProp.Value.Value).ShardId];
-                    RenameShard(db, shard, ab.Name);
-                    continue;
-                }
-
-                var shardRefs = (ImmutableArray<ShardReference>)shardProp.Value.Value;
-                for (int i = 0; i < shardRefs.Length; ++i)
-                {
-                    var shard = model.Shards[shardRefs[i].ShardId];
-                    RenameShard(db, shard, ab.Name, i + 1);
-                }
-            }
-        }
-
-        private static string SanitizeShardFileName(string name)
-        {
-            var normalized = name.Normalize(NormalizationForm.FormD);
-            var result = new StringBuilder(normalized.Length);
-            var hasPendingSpace = false;
-            foreach (var c in normalized)
-            {
-                if (char.IsWhiteSpace(c))
-                {
-                    hasPendingSpace = result.Length > 0;
-                    continue;
-                }
-
-                if (char.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
-                {
-                    continue;
-                }
-
-                if (!char.IsLetterOrDigit(c))
-                {
-                    continue;
-                }
-
-                if (hasPendingSpace)
-                {
-                    result.Append('_');
-                    hasPendingSpace = false;
-                }
-
-                result.Append(c);
-            }
-
-            return result.ToString().Normalize(NormalizationForm.FormC);
-        }
     }
 }

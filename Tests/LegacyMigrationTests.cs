@@ -780,6 +780,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             factory,
             NullLogger<ProjectArtifactCorrection>.Instance
         ).Apply(db, TestContext.Current.CancellationToken);
+        await new ShardFilenamesCorrection().Apply(db, TestContext.Current.CancellationToken);
         Assert.Empty(db.PendingChanges.InsertsFor<ProjectInfo>());
         Assert.Empty(db.PendingChanges.UpdatesFor<ProjectInfo>());
         Assert.Empty(db.PendingChanges.InsertsFor<ShardInfo>());

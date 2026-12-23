@@ -1,8 +1,4 @@
 <Project>
-  <PropertyGroup Condition="'$(KAFE_BUILD_ENVIRONMENT_NAME)' != ''">
-    <BaseIntermediateOutputPath>obj/$(KAFE_BUILD_ENVIRONMENT_NAME)/</BaseIntermediateOutputPath>
-    <BaseOutputPath>bin/$(KAFE_BUILD_ENVIRONMENT_NAME)/</BaseOutputPath>
-  </PropertyGroup>
 
   <PropertyGroup>
     <DefaultTargetFrameworks>net10.0</DefaultTargetFrameworks>
@@ -25,6 +21,11 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RuntimeIdentifiers>win-x64;osx-x64;linux-x64;linux-musl-x64</RuntimeIdentifiers>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(KAFE_BUILD_ENVIRONMENT)' != ''">
+    <BaseIntermediateOutputPath>obj/$(KAFE_BUILD_ENVIRONMENT)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/$(KAFE_BUILD_ENVIRONMENT)/</BaseOutputPath>
   </PropertyGroup>
   
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Kafe.SourceGenerators'">

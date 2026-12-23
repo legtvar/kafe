@@ -20,9 +20,14 @@ internal static class ArtifactBuilderExtensions
             BlueprintInfo? blueprint = null
         )
         {
-            var preferSingleReference = blueprint?.Properties.TryGetValue(propertyName, out var property) == true
-                && property.Requirements.Any(r => r.Value is TypeRequirement requirement
+            bool preferSingleReference = false;
+            bool isRequired = false;
+            if (blueprint is not null && blueprint.Properties.TryGetValue(propertyName, out var property))
+            {
+                preferSingleReference = property.Requirements.Any(r => r.Value is TypeRequirement requirement
                     && requirement.Include.Contains(CommonMod.Types.Scalar.ShardRef));
+                isRequired = property.Requirements.Any(r => r.Value is RequiredRequirement);
+            }
 
             var orderedReferences = shards
                 .DistinctBy(s => s.Id)
@@ -33,7 +38,7 @@ internal static class ArtifactBuilderExtensions
 
             if (orderedReferences.Length == 0)
             {
-                if (!preferSingleReference)
+                if (isRequired && !preferSingleReference)
                 {
                     ab.SetProperty(propertyName, ImmutableArray<ShardReference>.Empty);
                 }

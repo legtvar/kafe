@@ -17,3 +17,4 @@ BenchmarkDotNet.Artifacts/
 *_work_items_*.csv
 archive/
 __pycache__/
+*.sql

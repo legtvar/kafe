@@ -16,6 +16,7 @@ public sealed class BlueprintInfoSerializationTests
         var expected = new BlueprintInfo(
             Id: LegacyBlueprintsCorrection.FfffimuBlueprint27Id.ToString(),
             CreationMethod: CreationMethod.Unknown,
+            CreatedAt: default,
             OrganizationId: null,
             Name: LocalizedString.Create(
                 (global::Kafe.Const.InvariantCulture, "Film Festival Registration"),

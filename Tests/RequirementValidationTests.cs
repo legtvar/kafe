@@ -590,6 +590,7 @@ public sealed class RequirementValidationTests
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
             CreationMethod: CreationMethod.Unknown,
+            CreatedAt: default,
             OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Optional shard array"),
             Description: null,
@@ -617,6 +618,7 @@ public sealed class RequirementValidationTests
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
             CreationMethod: CreationMethod.Unknown,
+            CreatedAt: default,
             OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Required shard array"),
             Description: null,
@@ -654,6 +656,7 @@ public sealed class RequirementValidationTests
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
             CreationMethod: CreationMethod.Unknown,
+            CreatedAt: default,
             OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Multiple violations"),
             Description: null,
@@ -701,6 +704,7 @@ public sealed class RequirementValidationTests
         var blueprint = new BlueprintInfo(
             Id: Hrib.Create().ToString(),
             CreationMethod: CreationMethod.Unknown,
+            CreatedAt: default,
             OrganizationId: null,
             Name: LocalizedString.CreateInvariant("Empty blueprint"),
             Description: null,

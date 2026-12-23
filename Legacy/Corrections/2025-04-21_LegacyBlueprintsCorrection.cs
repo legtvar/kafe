@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -249,6 +250,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: MateBlueprintId.ToString(),
                 CreationMethod: CreationMethod.Manual,
+                CreatedAt: DateTimeOffset.Parse("2025-04-21", CultureInfo.InvariantCulture),
                 OrganizationId: MateOrgId.ToString(),
                 Name: LocalizedString.Create(
                     (Const.InvariantCulture, "MATE Project (legacy)"),
@@ -317,6 +319,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: WmaBlueprintId.ToString(),
                 CreationMethod: CreationMethod.Manual,
+                CreatedAt: DateTimeOffset.Parse("2025-04-21", CultureInfo.InvariantCulture),
                 OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.CreateInvariant("WMA Project (legacy)"),
                 Description: null,
@@ -423,6 +426,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: WmaFilmBlueprintId.ToString(),
                 CreationMethod: CreationMethod.Manual,
+                CreatedAt: DateTimeOffset.Parse("2025-04-21", CultureInfo.InvariantCulture),
                 OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.CreateInvariant("WMA Film (legacy)"),
                 Description: null,
@@ -461,6 +465,7 @@ namespace Kafe.Legacy.Corrections
             return new BlueprintInfo(
                 Id: FfffimuBlueprint23Id.ToString(),
                 CreationMethod: CreationMethod.Manual,
+                CreatedAt: DateTimeOffset.Parse("2025-04-21", CultureInfo.InvariantCulture),
                 OrganizationId: LemmaOrgId.ToString(),
                 Name: LocalizedString.Create(
                     (Const.InvariantCulture, "FFFI MU 2023 Submission (legacy)"),

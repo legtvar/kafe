@@ -26,6 +26,9 @@
   <PropertyGroup Condition="'$(KAFE_BUILD_ENVIRONMENT)' != ''">
     <BaseIntermediateOutputPath>obj/$(KAFE_BUILD_ENVIRONMENT)/</BaseIntermediateOutputPath>
     <BaseOutputPath>bin/$(KAFE_BUILD_ENVIRONMENT)/</BaseOutputPath>
+    <!-- The SDK only excludes $(BaseIntermediateOutputPath)** and $(BaseOutputPath)** from
+         default Compile items. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
   </PropertyGroup>
   
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Kafe.SourceGenerators'">

@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json.Serialization;
 using JasperFx.Core;
+using JasperFx.Events;
 using Kafe.Data.Events;
 using Marten;
 using Marten.Events;
@@ -17,6 +19,8 @@ public record BlueprintInfo(
     string Id,
 
     CreationMethod CreationMethod,
+
+    DateTimeOffset CreatedAt,
 
     [Hrib]
     string? OrganizationId,
@@ -38,6 +42,7 @@ public record BlueprintInfo(
     public BlueprintInfo() : this(
         Id: Hrib.InvalidValue,
         CreationMethod: CreationMethod.Unknown,
+        CreatedAt: default,
         OrganizationId: null,
         Name: LocalizedString.CreateInvariant(Const.InvalidName),
         Description: null,
@@ -121,13 +126,14 @@ public readonly record struct BlueprintProperty(
 
 public class BlueprintInfoProjection : SingleStreamProjection<BlueprintInfo, string>
 {
-    public static BlueprintInfo Create(BlueprintCreated e)
+    public static BlueprintInfo Create(IEvent<BlueprintCreated> e)
     {
         return new BlueprintInfo(
-            Id: e.BlueprintId,
-            CreationMethod: e.CreationMethod,
-            OrganizationId: e.OrganizationId,
-            Name: e.Name,
+            Id: e.Data.BlueprintId,
+            CreationMethod: e.Data.CreationMethod,
+            CreatedAt: e.Timestamp,
+            OrganizationId: e.Data.OrganizationId,
+            Name: e.Data.Name,
             Description: null,
             Properties: ImmutableDictionary<string, BlueprintProperty>.Empty,
             AllowAdditionalProperties: false

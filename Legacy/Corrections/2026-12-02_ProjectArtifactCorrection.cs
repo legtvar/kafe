@@ -603,15 +603,8 @@ namespace Kafe.Legacy.Corrections
             }
 
             var referencingProject = model.Projects[references[0].projectId];
-            var projectGroup = model.ProjectGroups[referencingProject.ProjectGroupId];
-            var blueprint = projectGroup.BlueprintId is null ? null : model.Blueprints[projectGroup.BlueprintId];
 
-            var localizedPropertyName = blueprint?.Properties
-                .GetValueOrDefault(blueprintPropertyName).Name;
-            localizedPropertyName = !LocalizedString.IsNullOrEmpty(localizedPropertyName)
-                ? localizedPropertyName
-                : LocalizedString.CreateInvariant(blueprintPropertyName);
-
+            var localizedPropertyName = model.GetLocalizedBlueprintPropertyName(artifactId, blueprintPropertyName);
             name = LocalizedString.Coalesce(referencingProject.Name, Const.UnnamedProjectName);
 
             // NB: films are the bulk of archived artifacts right now, thus we omit "(Film)" since it's implicit

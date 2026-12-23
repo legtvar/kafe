@@ -133,6 +133,34 @@ internal sealed class LegacyArtifactDataModel(KafeObjectFactory objectFactory)
         };
     }
 
+    public LocalizedString GetLocalizedBlueprintPropertyName(Hrib artifactId, string propertyName)
+    {
+        var references = ProjectArtifacts
+            .SelectMany(p =>
+                p.Value.Where(a => a.Id == artifactId).Select(a => (projectId: (Hrib)p.Key, artifact: a))
+            )
+            .ToImmutableArray();
+        foreach (var reference in references)
+        {
+            var referencingProject = Projects[reference.projectId];
+            var projectGroup = ProjectGroups[referencingProject.ProjectGroupId];
+            var blueprint = projectGroup.BlueprintId is null ? null : Blueprints[projectGroup.BlueprintId];
+
+            var localizedPropertyName = blueprint?.Properties
+                .GetValueOrDefault(propertyName).Name;
+
+            if (!LocalizedString.IsNullOrEmpty(localizedPropertyName))
+            {
+                return localizedPropertyName;
+            }
+        }
+
+        var otherBlueprint = Blueprints.Values
+            .OrderByDescending(b => b.CreatedAt)
+            .FirstOrDefault(b => b.Properties.ContainsKey(propertyName));
+        return otherBlueprint?.Properties[propertyName].Name ?? LocalizedString.CreateInvariant(propertyName);
+    }
+
     /// <summary>
     /// Create a deterministic HRIB for a legacy entity.
     /// </summary>

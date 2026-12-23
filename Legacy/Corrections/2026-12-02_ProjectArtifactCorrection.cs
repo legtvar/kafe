@@ -556,8 +556,7 @@ namespace Kafe.Legacy.Corrections
             var shards = model.ArtifactShards[references[0].artifact.Id];
             var shardKinds = shards.Select(s => s.Kind).ToImmutableHashSet();
 
-            var legacyBlueprintSlot = references[0].artifact.BlueprintSlot;
-            var blueprintSlot = legacyBlueprintSlot;
+            var blueprintSlot = references[0].artifact.BlueprintSlot;
             if (blueprintSlot is null)
             {
                 switch (name.Invariant)
@@ -615,10 +614,8 @@ namespace Kafe.Legacy.Corrections
 
             name = LocalizedString.Coalesce(referencingProject.Name, Const.UnnamedProjectName);
 
-            // NB: only the project's main film - the artifact explicitly slotted as film - keeps the bare project
-            //     name. Artifacts whose slot we inferred from their shards (extra WMA films, unslotted uploads)
-            //     keep the "(slot)" suffix so they don't all collapse onto the project name.
-            if (legacyBlueprintSlot != LegacyBlueprintsCorrection.FilmBlueprintSlot)
+            // NB: films are the bulk of archived artifacts right now, thus we omit "(Film)" since it's implicit
+            if (blueprintSlot != LegacyBlueprintsCorrection.FilmBlueprintSlot)
             {
                 name = LocalizedString.Concat(
                     name,

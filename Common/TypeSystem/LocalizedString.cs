@@ -143,6 +143,26 @@ public sealed partial class LocalizedString : IEquatable<LocalizedString>, IForm
         );
     }
 
+    public LocalizedString RemoveSuffix(string suffix)
+    {
+        var builder = ImmutableDictionary.CreateBuilder<string, string>();
+        foreach (var pair in this)
+        {
+            var localizedValue = pair.Value;
+            if (localizedValue.EndsWith(suffix))
+            {
+                localizedValue = localizedValue[..^suffix.Length];
+            }
+
+            if (!string.IsNullOrEmpty(localizedValue))
+            {
+                builder[pair.Key] = localizedValue;
+            }
+        }
+
+        return builder.ToImmutable();
+    }
+
     [return: NotNullIfNotNull(nameof(localized))]
     public static implicit operator ImmutableDictionary<string, string>?(LocalizedString? localized)
     {

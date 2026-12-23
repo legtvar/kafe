@@ -143,7 +143,7 @@ namespace Kafe.Legacy.Corrections
                 Stats:
                     - {ProjectCount} old projects were wrapped into artifacts,
                     - {WmaFilmCount} ancient WMA projects were wrapped into artifacts,
-                    - {PlaylistOrphanCount} orphaned films found only playlists were wrapped into artifacts,
+                    - {PlaylistOrphanCount} orphaned films that were only in playlists were wrapped into artifacts,
                     - {SubtitleLinkCount} subtitle shards were linked to their video shards,
                     - {DeletedArtifactCount} artifacts were deleted.
                 """,
@@ -547,6 +547,9 @@ namespace Kafe.Legacy.Corrections
 
             if (!LocalizedString.IsNullOrEmpty(name))
             {
+                // handles the "something (undefined)" and "undefined (undefined)" case
+                name = name.RemoveSuffix(" (undefined)").RemoveSuffix("undefined");
+
                 if (int.TryParse(name.Invariant, out var wmaId)
                     && model.Migrations.Any(m => m.Value.OriginalStorageName == WmaMigrationInfoCorrection.Wma
                         && m.Value.OriginalId is long originalId

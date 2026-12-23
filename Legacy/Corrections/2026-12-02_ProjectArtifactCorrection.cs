@@ -178,7 +178,7 @@ namespace Kafe.Legacy.Corrections
 
             var ab = new ArtifactBuilder(kof);
             // NB: name=project.Name because we don't know if we're going to reuse an existing artifact at this point
-            ab.Name = project.Name ?? Const.UnnamedProjectName;
+            ab.Name = project.Name ?? LocalizedString.Empty;
             ab.SetProperty(LegacyBlueprintsCorrection.DescriptionProp, project.Description);
             ab.SetProperty(LegacyBlueprintsCorrection.GenreProp, project.Genre);
             ab.SetProperty(LegacyBlueprintsCorrection.AiUsageDeclarationProp, project.AiUsageDeclaration);
@@ -228,12 +228,11 @@ namespace Kafe.Legacy.Corrections
             else // NB: It is either a FFFIMU, PV110 or MATE project.
             {
                 ab.Id = ChooseMainArtifact(project);
-                ab.Name = project.Name ?? LocalizedString.Empty;
 
                 if (ab.Id.IsValidNonEmpty)
                 {
                     var wouldBeName = GetArtifactName(model, ab.Id);
-                    // only prefer the artifact name in the rare case that the project is unnamed
+                    // only force the artifact name in the rare case that the project is unnamed
                     if (LocalizedString.IsNullOrEmpty(ab.Name))
                     {
                         ab.Name = wouldBeName;

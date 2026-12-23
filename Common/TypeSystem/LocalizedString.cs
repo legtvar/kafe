@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Kafe;
@@ -292,6 +293,39 @@ public sealed partial class LocalizedString : IEquatable<LocalizedString>, IForm
             ?? data.GetValueOrDefault(Const.CzechCultureName)
             ?? data.GetValueOrDefault(Const.SlovakCultureName)
             ?? data.Values.FirstOrDefault(); // return whatever is there
+    }
+
+    public string ToDebugString()
+    {
+        if (IsNullOrEmpty(this))
+        {
+            return "(empty)";
+        }
+
+        var sb = new StringBuilder();
+        sb.Append('(');
+        if (data.TryGetValue(Const.InvariantCultureCode, out var iv))
+        {
+            sb.Append($"iv=\"{Regex.Escape(iv)}\"");
+        }
+
+        foreach (var pair in data.OrderBy(p => p.Key, StringComparer.InvariantCulture))
+        {
+            if (pair.Key == Const.InvariantCultureCode)
+            {
+                continue;
+            }
+
+            if (sb.Length > 1)
+            {
+                sb.Append(", ");
+            }
+
+            sb.Append($"{pair.Key}=\"{Regex.Escape(pair.Value)}\"");
+        }
+
+        sb.Append(')');
+        return sb.ToString();
     }
 
     public bool HasVariant(string cultureCode)

@@ -44,6 +44,8 @@ namespace Kafe.Legacy.Corrections
             ["Behind-the-scenes photographs"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
             ["Fotografie ze zákulisí"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
             ["Fotografie zo zákulisia"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
+
+            ["3D Model"] = LegacyBlueprintsCorrection.BlendBlueprintSlot,
         }.ToImmutableDictionary(StringComparer.InvariantCultureIgnoreCase);
 
         public static readonly Regex LegacyArtifactRegex = GetLegacyArtifactRegex();
@@ -225,21 +227,63 @@ namespace Kafe.Legacy.Corrections
             }
             else // NB: It is either a FFFIMU, PV110 or MATE project.
             {
-                ab.Id = ChooseMainArtifact(model, project);
+                ab.Id = ChooseMainArtifact(project);
+                ab.Name = project.Name ?? LocalizedString.Empty;
+
                 if (ab.Id.IsValidNonEmpty)
                 {
-                    ab.Name = GetArtifactName(model, ab.Id);
+                    var wouldBeName = GetArtifactName(model, ab.Id);
+                    // only prefer the artifact name in the rare case that the project is unnamed
+                    if (LocalizedString.IsNullOrEmpty(ab.Name))
+                    {
+                        ab.Name = wouldBeName;
+                    }
+                    else if (ab.Name != wouldBeName)
+                    {
+                        logger.LogWarning(
+                            """
+                            An artifact changed name because it becomes a project artifact:
+                            - would-be/artifact name: {WouldBeName}
+                            - new/project name      : {ProjectName}
+                            """,
+                            wouldBeName.ToDebugString(),
+                            ab.Name.ToDebugString()
+                        );
+                    }
                 }
 
-                ab.SetShardRefArrayProperty(
-                    LegacyBlueprintsCorrection.FilmProp,
-                    projectShards
-                        .Where(p => p.shard.Kind == ShardKind.Video
-                            && p.artifact.BlueprintSlot is null or LegacyBlueprintsCorrection.FilmBlueprintSlot
-                        )
-                        .Select(p => p.shard),
-                    blueprint
-                );
+                // NB: Check for a, frankly, fucked-up situation that somehow happened at least once (viu2CGQFD-i),
+                //     that forces me to create this frankenstein monster between the proper FFFIMU blueprint and
+                //     the legacy WMA blueprint.
+                var filmArtifacts = project.Artifacts
+                    .Where(a => a.BlueprintSlot == LegacyBlueprintsCorrection.FilmBlueprintSlot)
+                    .ToImmutableArray();
+                if (filmArtifacts.Length > 1)
+                {
+                    foreach (var filmArtifact in filmArtifacts)
+                    {
+                        MigrateWmaFilm(db, model, filmArtifact.Id);
+                        wmaFilms.Add(filmArtifact.Id);
+                    }
+
+                    ab.SetProperty(
+                        LegacyBlueprintsCorrection.VideosProp,
+                        filmArtifacts.Select(a => new ArtifactReference(a.Id)).ToImmutableArray()
+                    );
+                }
+                else
+                {
+                    ab.SetShardRefArrayProperty(
+                        LegacyBlueprintsCorrection.FilmProp,
+                        projectShards
+                            .Where(p => p.shard.Kind == ShardKind.Video
+                                && p.artifact.BlueprintSlot is null or LegacyBlueprintsCorrection.FilmBlueprintSlot
+                            )
+                            .Select(p => p.shard),
+                        blueprint
+                    );
+                }
+
                 ab.SetShardRefArrayProperty(
                     LegacyBlueprintsCorrection.VideoAnnotationProp,
                     projectShards
@@ -320,7 +364,7 @@ namespace Kafe.Legacy.Corrections
                 project.Authors.Where(a => a.Kind == ProjectAuthorKind.Cast)
             );
 
-            // NB: this happens in cases where the project had no artifact at all
+            // NB: this happens in cases where the project had more than one film or no artifact at all
             if (ab.Id == Hrib.Empty)
             {
                 ab.Id = LegacyArtifactDataModel.CreateLegacyId("main-project-artifact", project.Id);
@@ -498,38 +542,27 @@ namespace Kafe.Legacy.Corrections
             );
         }
 
-        private static Hrib ChooseMainArtifact(
-            LegacyArtifactDataModel model,
-            LegacyProjectInfo project
-        )
+        private static Hrib ChooseMainArtifact(LegacyProjectInfo project)
         {
-            var filmArtifact = project.Artifacts
-                .FirstOrDefault(a => a.BlueprintSlot == LegacyBlueprintsCorrection.FilmBlueprintSlot);
-            if (filmArtifact is not null)
+            var filmArtifacts = project.Artifacts
+                .Where(a => a.BlueprintSlot == LegacyBlueprintsCorrection.FilmBlueprintSlot)
+                .ToImmutableArray();
+            if (filmArtifacts.Length == 1)
             {
-                return filmArtifact.Id;
+                return filmArtifacts[0].Id;
             }
 
-            var blendArtifact = project.Artifacts
-                .FirstOrDefault(a => a.BlueprintSlot == LegacyBlueprintsCorrection.BlendBlueprintSlot);
-            if (blendArtifact is not null)
+            var blendArtifacts = project.Artifacts
+                .Where(a => a.BlueprintSlot == LegacyBlueprintsCorrection.BlendBlueprintSlot)
+                .ToImmutableArray();
+            if (blendArtifacts.Length == 1)
             {
-                return blendArtifact.Id;
+                return blendArtifacts[0].Id;
             }
 
-            var firstVideoArtifact = project.Artifacts
-                .FirstOrDefault(a => a.BlueprintSlot is null
-                    && model.ArtifactShards.GetValueOrDefault(a.Id, []).Any(s => s.Kind == ShardKind.Video)
-                );
-            if (firstVideoArtifact is not null)
+            if (project.Artifacts.Length == 1)
             {
-                return firstVideoArtifact.Id;
-            }
-
-            var anyArtifact = project.Artifacts.FirstOrDefault();
-            if (anyArtifact is not null)
-            {
-                return anyArtifact.Id;
+                return project.Artifacts.Single().Id;
             }
 
             return Hrib.Empty;
@@ -551,12 +584,10 @@ namespace Kafe.Legacy.Corrections
                 .ToImmutableArray();
 
             var name = legacyArtifact.Name;
-            string? organicSlot = null;
+            (name, var organicSlot) = ParseOrganicName(name);
 
             if (!LocalizedString.IsNullOrEmpty(name))
             {
-                (name, organicSlot) = ParseOrganicName(name);
-
                 var wmaIdMatch = WmaIdRegex.Match(name.Invariant);
 
                 if (wmaIdMatch.Success && long.TryParse(wmaIdMatch.Groups["id"].Value, out var wmaId)
@@ -687,7 +718,7 @@ namespace Kafe.Legacy.Corrections
 
                 var organicSlot = match.Groups["slot"].Value.Trim();
 
-                if (OrganicNamingMap.TryGetValue(organicSlot, out currentProperSlot) )
+                if (OrganicNamingMap.TryGetValue(organicSlot, out currentProperSlot))
                 {
                     properSlot = currentProperSlot;
                     builder[pair.Key] = title;
@@ -709,6 +740,7 @@ namespace Kafe.Legacy.Corrections
 
         [GeneratedRegex(@"^(?<title>.+) ?\((?<slot>.+)\)$")]
         private static partial Regex GetLegacyArtifactRegex();
+
         [GeneratedRegex(@"^#?(?<id>\d+)$")]
         private static partial Regex GetWmaIdRegex();
     }

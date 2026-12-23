@@ -79,7 +79,7 @@ public class ArtifactInfoProjection(
             AddedOn = e.AddedOn ?? a.AddedOn,
             Properties = e.Name is null
                 ? a.Properties
-                : a.Properties.SetItem(nameof(Name), objectFactory.Wrap(e.Name))
+                : a.Properties.SetItem(nameof(Name), objectFactory.Wrap((LocalizedString)e.Name))
         };
     }
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using JasperFx.Core;
@@ -17,31 +18,34 @@ using Microsoft.Extensions.Logging;
 namespace Kafe.Legacy.Corrections
 {
     [AutoCorrection("2026-12-02")]
-    public sealed class ProjectArtifactCorrection(
+    public sealed partial class ProjectArtifactCorrection(
         KafeObjectFactory kof,
         ILogger<ProjectArtifactCorrection> logger
     ) : IEventCorrection
     {
-        public const string LegacyFilmName = "Film";
-        public const string LegacyVideoAnnotationName1 = "Video-annotation";
-        public const string LegacyVideoAnnotationName2 = "Anotace";
-        public const string LegacyVideoAnnotationName3 = "anotace";
-        public const string LegacyVideoAnnotationName4 = "Anotácia";
-        public const string LegacyCoverPhotosNameLong = "Annotation photographs";
-        public const string LegacyCoverPhotosNameShort = "Cover photo";
-        public const string LegacyBtsPhotosName = "Behind-the-scenes photographs";
+        public static readonly ImmutableDictionary<string, string> OrganicNamingMap = new Dictionary<string, string>()
+        {
+            ["Film"] = LegacyBlueprintsCorrection.FilmBlueprintSlot,
+            ["Short Film"] = LegacyBlueprintsCorrection.FilmBlueprintSlot,
 
-        public static readonly ImmutableHashSet<string> LegacyArtifactNames =
-        [
-            LegacyFilmName,
-            LegacyVideoAnnotationName1,
-            LegacyVideoAnnotationName2,
-            LegacyVideoAnnotationName3,
-            LegacyVideoAnnotationName4,
-            LegacyCoverPhotosNameLong,
-            LegacyCoverPhotosNameShort,
-            LegacyBtsPhotosName,
-        ];
+            ["Video-annotation"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
+            ["Anotace"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
+            ["Videoanotace"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
+            ["\"anotace\""] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
+            ["Anotácia"] = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot,
+
+            ["Annotation photographs"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+            ["Anotační fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+            ["Anotačné fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+            ["Cover photo"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+            ["Titulní fotografie"] = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot,
+
+            ["Behind-the-scenes photographs"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
+            ["Fotografie ze zákulisí"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
+            ["Fotografie zo zákulisia"] = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot,
+        }.ToImmutableDictionary(StringComparer.InvariantCultureIgnoreCase);
+
+        public static readonly Regex LegacyArtifactRegex = GetLegacyArtifactRegex();
 
         public async Task Apply(IDocumentSession db, CancellationToken ct = default)
         {
@@ -544,11 +548,11 @@ namespace Kafe.Legacy.Corrections
                 .ToImmutableArray();
 
             var name = legacyArtifact.Name;
+            string? organicSlot = null;
 
             if (!LocalizedString.IsNullOrEmpty(name))
             {
-                // handles the "something (undefined)" and "undefined (undefined)" case
-                name = name.RemoveSuffix(" (undefined)").RemoveSuffix("undefined");
+                (name, organicSlot) = ParseOrganicName(name);
 
                 if (int.TryParse(name.Invariant, out var wmaId)
                     && model.Migrations.Any(m => m.Value.OriginalStorageName == WmaMigrationInfoCorrection.Wma
@@ -560,7 +564,7 @@ namespace Kafe.Legacy.Corrections
                     // This name should be only temporary. If there is a referencing project it will be overwritten.
                     name = LocalizedString.Concat(LocalizedString.CreateInvariant("WMA Film #"), name);
                 }
-                else if (!LegacyArtifactNames.Contains(name.Invariant))
+                else if (!OrganicNamingMap.ContainsKey(name.Invariant))
                 {
                     // The name seems to be something specific that we likely want to preserve or change manually.
                     return name;
@@ -591,40 +595,21 @@ namespace Kafe.Legacy.Corrections
             var blueprintSlot = references[0].artifact.BlueprintSlot;
             if (blueprintSlot is null)
             {
-                switch (name.Invariant)
+                if (organicSlot != null)
                 {
-                    case LegacyFilmName:
-                        blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
-                        break;
-                    case LegacyVideoAnnotationName1
-                        or LegacyVideoAnnotationName2
-                        or LegacyVideoAnnotationName3
-                        or LegacyVideoAnnotationName4:
-                        blueprintSlot = LegacyBlueprintsCorrection.VideoAnnotationBlueprintSlot;
-                        break;
-                    case LegacyCoverPhotosNameShort or LegacyCoverPhotosNameLong:
-                        blueprintSlot = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot;
-                        break;
-                    case LegacyBtsPhotosName:
-                        blueprintSlot = LegacyBlueprintsCorrection.BtsPhotoBlueprintSlot;
-                        break;
-                    default:
-                    {
-                        if (shardKinds.Contains(ShardKind.Video))
-                        {
-                            blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
-                        }
-                        else if (shardKinds.Contains(ShardKind.Image))
-                        {
-                            blueprintSlot = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot;
-                        }
-                        else if (shardKinds.Contains(ShardKind.Blob))
-                        {
-                            blueprintSlot = LegacyBlueprintsCorrection.LicenseFileBlueprintSlot;
-                        }
-
-                        break;
-                    }
+                    blueprintSlot = organicSlot;
+                }
+                else if (shardKinds.Contains(ShardKind.Video))
+                {
+                    blueprintSlot = LegacyBlueprintsCorrection.FilmBlueprintSlot;
+                }
+                else if (shardKinds.Contains(ShardKind.Image))
+                {
+                    blueprintSlot = LegacyBlueprintsCorrection.CoverPhotoBlueprintSlot;
+                }
+                else if (shardKinds.Contains(ShardKind.Blob))
+                {
+                    blueprintSlot = LegacyBlueprintsCorrection.LicenseFileBlueprintSlot;
                 }
             }
 
@@ -665,5 +650,53 @@ namespace Kafe.Legacy.Corrections
 
             return name;
         }
+
+        private static (LocalizedString name, string? slot) ParseOrganicName(LocalizedString name)
+        {
+            var builder = name.GetRaw().ToBuilder();
+            string? properSlot = null;
+            foreach (var pair in builder)
+            {
+                string? currentProperSlot = null;
+
+                var match = LegacyArtifactRegex.Match(pair.Value);
+                if (!match.Success)
+                {
+                    if (OrganicNamingMap.TryGetValue(pair.Value, out currentProperSlot))
+                    {
+                        properSlot = currentProperSlot;
+                    }
+
+                    builder[pair.Key] = pair.Value;
+                    continue;
+                }
+
+                var title = match.Groups["title"].Value;
+
+                if (title == "undefined")
+                {
+                    // NB: there was a bug in the UI at some point that sent us JS undefineds (ノಠ益ಠ)ノ彡┻━┻
+                    continue;
+                }
+
+                var organicSlot = match.Groups["slot"].Value;
+
+                if (OrganicNamingMap.TryGetValue(organicSlot, out currentProperSlot) )
+                {
+                    properSlot = currentProperSlot;
+                    builder[pair.Key] = title;
+                }
+                else if (organicSlot == "undefined")
+                {
+                    // we may not have gotten a "proper" slot but at least the title is not "undefined"
+                    builder[pair.Key] = title;
+                }
+            }
+
+            return (builder.ToImmutable(), properSlot);
+        }
+
+        [GeneratedRegex(@"^(?<title>.+) \((?<slot>.+)\)$")]
+        private static partial Regex GetLegacyArtifactRegex();
     }
 }

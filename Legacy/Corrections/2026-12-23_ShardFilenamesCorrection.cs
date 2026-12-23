@@ -63,7 +63,7 @@ public sealed class ShardFilenamesCorrection : IEventCorrection
     )
     {
         if (shard.OriginalFileName is not null
-            && shard.OriginalFileName != $"{shard.Id}{shard.FileExtension}")
+            && !shard.OriginalFileName.StartsWith(shard.Id))
         {
             return;
         }

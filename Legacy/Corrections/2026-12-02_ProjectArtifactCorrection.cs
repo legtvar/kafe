@@ -357,27 +357,26 @@ namespace Kafe.Legacy.Corrections
                 return 0;
             }
 
-            if (videoShards.Length > 1)
-            {
-                throw new InvalidOperationException(
-                    "Cannot link subtitles in a legacy artifact with more than one video shard."
-                );
-            }
-
             var subtitleShards = shards.OfType<LegacySubtitlesShardInfo>().ToImmutableArray();
-            foreach (var subtitleShard in subtitleShards)
+            // NB: It doesn't make much sense to assign all subtitles to all videos but in practice there' always just
+            //     one video shard and one subtitle shard... except for two exceptions that I have no idea why exist.
+            foreach (var videoShard in videoShards)
             {
-                db.Events.Append(
-                    videoShards[0].Id,
-                    new ShardLinkAdded(
-                        SourceShardId: videoShards[0].Id,
-                        DestinationShardId: subtitleShard.Id,
-                        LinkPayload: kof.Wrap(new SubtitlesShardLink())
-                    )
-                );
+                foreach (var subtitleShard in subtitleShards)
+                {
+                    db.Events.Append(
+                        videoShard.Id,
+                        new ShardLinkAdded(
+                            SourceShardId: videoShard.Id,
+                            DestinationShardId: subtitleShard.Id,
+                            LinkPayload: kof.Wrap(new SubtitlesShardLink())
+                        )
+                    );
+                }
             }
 
-            return subtitleShards.Length;
+
+            return videoShards.Length * subtitleShards.Length;
         }
 
         private static HashSet<Hrib> PruneArtifacts(

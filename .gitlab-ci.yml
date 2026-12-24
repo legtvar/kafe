@@ -109,10 +109,11 @@ deploy-production:
   variables:
     REBUILD_PROJECTIONS: true
   script:
-    - cp "$APPSETTINGS_PRODUCTION" "./Api/appsettings.local.json"
-    - docker compose -f docker-compose.base.yml -f docker-compose.production.yml build
-    - docker compose -f docker-compose.base.yml -f docker-compose.production.yml down
-    - docker compose -f docker-compose.base.yml -f docker-compose.production.yml up -d
+    - echo "Temporarily disabled to avoid shooting myself in the foot accidentally."
+    # - cp "$APPSETTINGS_PRODUCTION" "./Api/appsettings.local.json"
+    # - docker compose -f docker-compose.base.yml -f docker-compose.production.yml build
+    # - docker compose -f docker-compose.base.yml -f docker-compose.production.yml down
+    # - docker compose -f docker-compose.base.yml -f docker-compose.production.yml up -d
   tags:
     - mlejnek
   resource_group: mlejnek

@@ -118,7 +118,8 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             token: ct
         );
         Assert.NotNull(subtitles);
-        Assert.Equal(video.FileName[..^4], subtitles.FileName[..^4]);
+        Assert.Equal("Original_artifact_1.avi", video.FileName);
+        Assert.Equal("Original_artifact_2.srt", subtitles.FileName);
     }
 
     [Fact]
@@ -608,7 +609,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var shard = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
             shardId,
             token: TestContext.Current.CancellationToken);
-        Assert.Equal("Playlistonly_video.avi", shard?.FileName);
+        Assert.Equal("Playlist-only_video.avi", shard?.FileName);
     }
 
     [Fact]

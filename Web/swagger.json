@@ -4766,6 +4766,15 @@
           },
           "validationSettings": {
             "$ref": "#/components/schemas/ProjectValidationSettings"
+          },
+          "blueprintId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Human-Readable Identifier Ballast (HRIB)",
+            "format": "hrib",
+            "example": "AAAAbadf00d"
           }
         },
         "additionalProperties": false

@@ -229,10 +229,18 @@ export class API {
                 const formData = new FormData();
                 formData.append('file', file, file.name);
                 formData.append('kind', shardKind);
-                artifactId && formData.append('artifactId', artifactId);
-                artifactProperty && formData.append('artifactProperty', artifactProperty);
-                sourceShardId && formData.append('sourceShardId', sourceShardId);
-                linkType && formData.append('linkType', linkType);
+                if (artifactId) {
+                    formData.append('artifactId', artifactId);
+                }
+                if (artifactProperty) {
+                    formData.append('artifactProperty', artifactProperty);
+                }
+                if (sourceShardId) {
+                    formData.append('sourceShardId', sourceShardId);
+                }
+                if (linkType) {
+                    formData.append('linkType', linkType);
+                }
 
                 return await api.upload<FormData, string>(`shard`, formData, onUploadProgress);
             },

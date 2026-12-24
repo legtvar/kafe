@@ -2925,6 +2925,12 @@ export interface components {
             deadline?: null | string;
             isOpen?: null | boolean;
             validationSettings?: components["schemas"]["ProjectValidationSettings"];
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            blueprintId?: null | string;
         };
         ProjectGroupListDto: {
             /**

@@ -1,5 +1,7 @@
 # Artifact overhaul Christmas
 
+![It is merged!](/img/artifact_overhaul_merged.gif)
+
 I scarcely believe it but at long last merge request !78, "Overhaul artifacts", open since 2025-01-05 (almost two years!), which is itself the implementation of proposal #194, "Artifact overhaul", started 2024-11-09 (over two years!), has been actually merged into `main` and deployed to staging! Merry Christmas everyone!
 
 There's a lot more work to do and lot more docs to write, but for now, here's a list of new features:

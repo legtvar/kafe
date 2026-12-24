@@ -106,6 +106,95 @@ public sealed class ArtifactValidationTests(ApiFixture fixture, ITestOutputHelpe
     }
 
     [Fact]
+    public async Task ArtifactValidation_CanonicalBlueprintProperty_MatchesArtifactProperty()
+    {
+        var (_, _, blueprintId, artifact) = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+        var blueprintService = scope.ServiceProvider.GetRequiredService<BlueprintService>();
+        var validator = scope.ServiceProvider.GetRequiredService<RequirementValidator>();
+        var blueprint = (await blueprintService.Load(
+            blueprintId,
+            TestContext.Current.CancellationToken)).Unwrap();
+        artifact = artifact with
+        {
+            Properties = artifact.Properties.Add("Film", factory.Wrap("value"))
+        };
+
+        var report = await validator.ValidateArtifact(
+            artifact,
+            blueprint,
+            TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(
+            report.Diagnostics,
+            d => d.Payload is MissingArtifactPropertyDiagnostic missing && missing.PropertyKey == "Film");
+    }
+
+    [Fact]
+    public async Task ArtifactValidation_CanonicalBlueprintProperty_ReplacesMissingDiagnosticAfterUpdate()
+    {
+        var (_, artifactId, blueprintId, artifact) = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<KafeObjectFactory>();
+        var blueprintService = scope.ServiceProvider.GetRequiredService<BlueprintService>();
+        var validator = scope.ServiceProvider.GetRequiredService<RequirementValidator>();
+        var daemon = scope.ServiceProvider.GetRequiredService<ArtifactValidationDaemon>();
+        var db = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+        var ct = TestContext.Current.CancellationToken;
+        await daemon.ValidatePendingArtifacts(ct);
+        artifact = artifact with
+        {
+            Properties = artifact.Properties.Add("Film", factory.Wrap("value"))
+        };
+
+        var eventId = await db.Events.QueryAllRawEvents()
+            .Where(e => e.StreamKey == artifact.Id)
+            .MaxAsync(e => e.Sequence, ct) + 1;
+        await daemon.ValidateArtifact(
+            artifact,
+            blueprintId,
+            eventId,
+            new HashSet<string> { "Film" },
+            validator,
+            blueprintService,
+            db,
+            ct);
+
+        var validation = await db.LoadAsync<ArtifactValidationInfo>(artifactId.ToString(), ct);
+        Assert.NotNull(validation);
+        Assert.DoesNotContain(
+            validation.Diagnostics,
+            d => d.Payload is MissingArtifactPropertyDiagnostic missing && missing.PropertyKey == "Film");
+    }
+
+    [Fact]
+    public async Task ProjectValidation_CanonicalFilmProperty_ReturnsFilmDiagnosticWithFileStage()
+    {
+        var (projectId, _, _, _) = await SeedArtifact();
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var daemon = scope.ServiceProvider.GetRequiredService<ArtifactValidationDaemon>();
+        await daemon.ValidatePendingArtifacts(TestContext.Current.CancellationToken);
+
+        var response = await Host.Scenario(c =>
+        {
+            c.WithClaim(new System.Security.Claims.Claim(
+                System.Security.Claims.ClaimTypes.Email,
+                TestSeedData.AdminEmail));
+            c.WithClaim(new System.Security.Claims.Claim(
+                System.Security.Claims.ClaimTypes.NameIdentifier,
+                TestSeedData.AdminHrib));
+            c.Get.Url($"/api/v1/project-validation/{projectId}");
+            c.StatusCodeShouldBe(System.Net.HttpStatusCode.OK);
+        });
+        var dto = await response.ReadAsJsonAsync<Kafe.Api.Transfer.ProjectValidationDto>();
+        var diagnostic = Assert.Single(
+            dto.Diagnostics,
+            d => d.Message.Invariant == "The film is required.");
+        Assert.Equal("file", diagnostic.ValidationStage);
+    }
+
+    [Fact]
     public async Task ProjectValidation_MissingValidationInfo_ReturnsWarning()
     {
         var (projectId, artifactId, _, _) = await SeedArtifact();
@@ -204,7 +293,8 @@ public sealed class ArtifactValidationTests(ApiFixture fixture, ITestOutputHelpe
             d => d.Payload is ArtifactValidationOutdatedDiagnostic);
     }
 
-    private async Task<(Hrib ProjectId, Hrib ArtifactId, Hrib BlueprintId, ArtifactInfo Artifact)> SeedArtifact()
+    private async Task<(Hrib ProjectId, Hrib ArtifactId, Hrib BlueprintId, ArtifactInfo Artifact)> SeedArtifact(
+        string filmPropertyName = LegacyBlueprintsCorrection.FilmProp)
     {
         var projectId = Hrib.Create();
         var artifactId = Hrib.Create();
@@ -214,7 +304,19 @@ public sealed class ArtifactValidationTests(ApiFixture fixture, ITestOutputHelpe
         {
             Id = Hrib.Create().ToString()
         };
+        if (filmPropertyName != LegacyBlueprintsCorrection.FilmProp)
+        {
+            blueprint = blueprint with
+            {
+                Properties = blueprint.Properties
+                    .Remove(LegacyBlueprintsCorrection.FilmProp)
+                    .Add(filmPropertyName, blueprint.Properties[LegacyBlueprintsCorrection.FilmProp])
+            };
+        }
         var blueprintId = Hrib.Parse(blueprint.Id);
+        await TestOrganizationSeeding.EnsureLegacyOrganizationsAsync(
+            Store,
+            TestContext.Current.CancellationToken);
         await using var session = Store.IdentitySession();
         session.Events.KafeStartStream<BlueprintInfo>(
             blueprintId,

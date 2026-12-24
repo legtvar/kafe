@@ -143,7 +143,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
-    public async Task ProjectArtifactMigration_LegacyNames_AreRenamedAndSanitized()
+    public async Task ProjectArtifactMigration_LegacyNames_AreNormalizedAndShardFileNamesAreSanitized()
     {
         const string projectId = "migprjnam00";
         const string filmArtifactId = "oldartnam00";
@@ -186,9 +186,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.Equal(projectName, film.Name);
         var annotation = await db.LoadAsync<ArtifactInfo>(annotationArtifactId, ct);
         Assert.NotNull(annotation);
-        Assert.Equal("Příliš   žluťoučký kůň (2024) (Video-Annotation)", annotation.Name.Invariant);
-        Assert.Equal("Film (Videoanotace)", annotation.Name[Kafe.Const.CzechCulture]);
-        Assert.Equal("Film (Video-Annotation)", annotation.Name[Kafe.Const.SlovakCulture]);
+        Assert.Equal(LocalizedString.CreateInvariant("Original artifact"), annotation.Name);
         var cover = await db.LoadAsync<ArtifactInfo>(coverArtifactId, ct);
         Assert.NotNull(cover);
         Assert.Equal("Příliš   žluťoučký kůň (2024) (Cover photos)", cover.Name.Invariant);
@@ -197,7 +195,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var filmShard = await db.Events.AggregateStreamAsync<ShardInfo>(filmShardId, token: ct);
         Assert.Equal("Prilis_zlutoucky_kun_2024.avi", filmShard?.FileName);
         var annotationShard = await db.Events.AggregateStreamAsync<ShardInfo>(annotationShardId, token: ct);
-        Assert.Equal("Prilis_zlutoucky_kun_2024_VideoAnnotation.avi", annotationShard?.FileName);
+        Assert.Equal("Original_artifact.avi", annotationShard?.FileName);
         var firstCoverShard = await db.Events.AggregateStreamAsync<ShardInfo>(firstCoverShardId, token: ct);
         Assert.Equal("Prilis_zlutoucky_kun_2024_Cover_photos_1.jpg", firstCoverShard?.FileName);
         var secondCoverShard = await db.Events.AggregateStreamAsync<ShardInfo>(secondCoverShardId, token: ct);
@@ -315,7 +313,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var second = await Store.QuerySession().LoadAsync<ArtifactInfo>(secondArtifactId, ct);
         Assert.NotNull(second);
         Assert.False(second.IsArchived);
-        Assert.Equal("WMA project (Main film file)", second.Name.Invariant);
+        Assert.Equal(LocalizedString.CreateInvariant("Original artifact"), second.Name);
         var film = Assert.IsType<ShardReference>(second.Properties[LegacyBlueprintsCorrection.FilmProp].Value);
         Assert.Equal(secondShardId, film.ShardId.ToString());
 
@@ -450,7 +448,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.NotNull(removed);
         Assert.True(removed.IsArchived);
         Assert.Equal(mainArtifactId, removed.SuccessorArtifactId);
-        Assert.Equal("Removed slot project (Cover photos)", removed.Name.Invariant);
+        Assert.Equal(LocalizedString.CreateInvariant("Original artifact"), removed.Name);
     }
 
     [Fact]
@@ -632,7 +630,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
-    public async Task ProjectArtifactMigration_MateProject_ReusesModelArtifactId()
+    public async Task ProjectArtifactMigration_MultipleModelArtifacts_CreateNewMainArtifactWithAllReferences()
     {
         const string projectId = "migprjmate0";
         const string artifactId = "oldartmate0";
@@ -677,8 +675,10 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
 
         var ct = TestContext.Current.CancellationToken;
         var project = await Store.QuerySession().Events.AggregateStreamAsync<ProjectInfo>(projectId, token: ct);
-        Assert.Equal(artifactId, project?.ArtifactId);
-        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(artifactId, ct);
+        Assert.NotNull(project?.ArtifactId);
+        Assert.NotEqual(artifactId, project.ArtifactId);
+        Assert.NotEqual(secondModelArtifactId, project.ArtifactId);
+        var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
         Assert.NotNull(artifact);
         var modelReferences = Assert.IsType<ImmutableArray<ShardReference>>(
             artifact.Properties[LegacyBlueprintsCorrection.BlendProp].Value);
@@ -689,7 +689,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
     }
 
     [Fact]
-    public async Task ProjectArtifactMigration_ProjectWithoutNameOrArtifacts_CreatesUnnamedRootArtifact()
+    public async Task ProjectArtifactMigration_ProjectWithoutNameOrArtifacts_CreatesRootArtifactWithEmptyName()
     {
         const string projectId = "migprj00002";
         await SeedProject(projectId);
@@ -702,7 +702,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         Assert.Equal("D7EFDF16E42", project.ArtifactId);
         var artifact = await Store.QuerySession().LoadAsync<ArtifactInfo>(project.ArtifactId, ct);
         Assert.NotNull(artifact);
-        Assert.Equal(Kafe.Const.UnnamedProjectName, artifact.Name);
+        Assert.Equal(LocalizedString.Empty, artifact.Name);
 
         await using var db = Store.QuerySession();
         var creation = await db.Events.QueryAllRawEvents()

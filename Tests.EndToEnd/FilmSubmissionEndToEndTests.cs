@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -223,11 +224,17 @@ public sealed class FilmSubmissionEndToEndTests(EndToEndFixture fixture)
         await RunBrowserTestAsync("validation-refreshed-after-upload", async page =>
         {
             await LogInThroughTemporaryAccountAsync(page);
+            await SeedGroupBlueprintAsync(page);
             await CreateProjectFromOpenGroupAsync(page, $"E2E-{Guid.NewGuid():N}");
+            var projectId = GetCurrentProjectId(page);
+            await WaitForFilmRequirementAsync(page, projectId, shouldExist: true);
+            await page.ReloadAsync();
+            await page.GetByTestId("project-status-tab").ClickAsync();
             await Expect(page.GetByTestId("project-validation-status")).ToContainTextAsync("The film is required.");
 
             var upload = await UploadFilmAsync(page, "sample.mp4");
             Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+            await WaitForFilmRequirementAsync(page, projectId, shouldExist: false);
 
             var validationResponse = page.WaitForResponseAsync(response =>
                 response.Request.Method == "GET"
@@ -306,6 +313,73 @@ public sealed class FilmSubmissionEndToEndTests(EndToEndFixture fixture)
             await page.WaitForURLAsync("**/account/login**");
             await Expect(page.GetByTestId("account-login-heading")).ToBeVisibleAsync();
         });
+    }
+
+    private async Task WaitForFilmRequirementAsync(IPage page, string projectId, bool shouldExist)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.Elapsed < TimeSpan.FromSeconds(45))
+        {
+            var response = await page.Context.APIRequest.GetAsync(
+                $"{fixture.ApiBaseUrl}/api/v1/project-validation/{projectId}");
+            Assert.True(response.Ok, $"Could not inspect project validation: {(HttpStatusCode)response.Status}");
+            using var document = JsonDocument.Parse(await response.TextAsync());
+            var containsFilmRequirement = false;
+            foreach (var diagnostic in document.RootElement.GetProperty("diagnostics").EnumerateArray())
+            {
+                if (diagnostic.GetProperty("message").GetProperty("iv").GetString() == "The film is required.")
+                {
+                    containsFilmRequirement = true;
+                    break;
+                }
+            }
+
+            if (containsFilmRequirement == shouldExist)
+            {
+                return;
+            }
+
+            await Task.Delay(500);
+        }
+
+        throw new TimeoutException(
+            $"Project '{projectId}' did not reach the expected film validation state within 45 seconds.");
+    }
+
+    private async Task SeedGroupBlueprintAsync(IPage page)
+    {
+        var blueprintResponse = await page.Context.APIRequest.PostAsync(
+            $"{fixture.ApiBaseUrl}/api/v1/blueprint",
+            new()
+            {
+                Headers = new Dictionary<string, string> { ["Content-Type"] = "application/json" },
+                DataString = JsonSerializer.Serialize(new
+                {
+                    organizationId = EndToEndFixture.OrganizationId,
+                    name = new { iv = "E2E Submission Blueprint" },
+                    description = (string?)null,
+                    properties = new
+                    {
+                        Film = new
+                        {
+                            name = new { iv = "Film" },
+                            description = (string?)null,
+                            requirements = new[]
+                            {
+                                new { type = "common:requirement/required", value = new { } }
+                            }
+                        }
+                    },
+                    allowAdditionalProperties = true
+                })
+            });
+        Assert.Equal(HttpStatusCode.OK, (HttpStatusCode)blueprintResponse.Status);
+        var blueprintId = (await blueprintResponse.TextAsync()).Trim().Trim('"');
+
+        var groupResponse = await page.Context.APIRequest.PatchAsync(
+            $"{fixture.ApiBaseUrl}/api/v1/project-group",
+            new() { DataObject = new { id = EndToEndFixture.GroupId, blueprintId } });
+        Assert.Equal(HttpStatusCode.OK, (HttpStatusCode)groupResponse.Status);
     }
 
     private static async Task<string> AddNewAuthorAsync(

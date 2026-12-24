@@ -155,6 +155,85 @@ public sealed class BlueprintEndpointTests(ApiFixture fixture, ITestOutputHelper
         Assert.Equal(readable.Name, item.Name);
     }
 
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.Unauthorized)]
+    public async Task ProjectGroupBlueprintAssignment_NewBlueprintReadPermission_ControlsAccess(
+        bool hasReadPermission,
+        HttpStatusCode expectedStatus)
+    {
+        var current = await SeedBlueprint(TestSeedData.Org1Hrib, "Current blueprint");
+        var requested = await SeedBlueprint(TestSeedData.Org2Hrib, "Requested blueprint");
+        await SetGroupBlueprint(current.Id);
+        var permissions = new System.Collections.Generic.List<(string, Permission)>
+        {
+            (TestSeedData.Group1Hrib, Permission.Write)
+        };
+        if (hasReadPermission)
+        {
+            permissions.Add((requested.Id, Permission.Read));
+        }
+        await GrantPermissions(permissions);
+
+        await Host.Scenario(c =>
+        {
+            AsUser(c);
+            c.Patch.Json(new ProjectGroupEditDto(
+                Id: TestSeedData.Group1Hrib,
+                OrganizationId: null,
+                Name: null,
+                Description: null,
+                Deadline: null,
+                IsOpen: null,
+                ValidationSettings: null,
+                BlueprintId: requested.Id)).ToUrl("/api/v1/project-group");
+            c.StatusCodeShouldBe(expectedStatus);
+        });
+
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var projectGroups = scope.ServiceProvider.GetRequiredService<ProjectGroupService>();
+        var group = (await projectGroups.Load(
+            TestSeedData.Group1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
+        Assert.Equal(hasReadPermission ? requested.Id : current.Id, group.BlueprintId);
+    }
+
+    [Fact]
+    public async Task ProjectGroupBlueprintAssignment_UnchangedBlueprint_DoesNotRequireReadPermission()
+    {
+        var current = await SeedBlueprint(TestSeedData.Org1Hrib, "Current blueprint");
+        await SetGroupBlueprint(current.Id);
+        await GrantPermissions([(TestSeedData.Group1Hrib, Permission.Write)]);
+
+        await Host.Scenario(c =>
+        {
+            AsUser(c);
+            c.Patch.Json(new ProjectGroupEditDto(
+                Id: TestSeedData.Group1Hrib,
+                OrganizationId: null,
+                Name: null,
+                Description: null,
+                Deadline: null,
+                IsOpen: null,
+                ValidationSettings: null,
+                BlueprintId: current.Id)).ToUrl("/api/v1/project-group");
+            c.StatusCodeShouldBe(HttpStatusCode.OK);
+        });
+    }
+
+    private async Task SetGroupBlueprint(string blueprintId)
+    {
+        await using var scope = Host.Server.Services.CreateAsyncScope();
+        var projectGroups = scope.ServiceProvider.GetRequiredService<ProjectGroupService>();
+        var group = (await projectGroups.Load(
+            TestSeedData.Group1Hrib,
+            TestContext.Current.CancellationToken)).Unwrap();
+        (await projectGroups.Edit(
+            group with { BlueprintId = blueprintId },
+            TestContext.Current.CancellationToken)).Unwrap();
+        await WaitForProjections();
+    }
+
     private static BlueprintCreationDto CreationDto(string? organizationId)
     {
         return new BlueprintCreationDto(

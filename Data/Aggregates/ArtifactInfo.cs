@@ -5,6 +5,7 @@ using Marten.Events.CodeGeneration;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace Kafe.Data.Aggregates;
 
@@ -17,6 +18,7 @@ public record ArtifactInfo(
     [property: Sortable]
     DateTimeOffset AddedOn,
 
+    [property: JsonConverter(typeof(VerbatimImmutableDictionaryJsonConverter<KafeObject>))]
     ImmutableDictionary<string, KafeObject> Properties,
 
     bool IsArchived,

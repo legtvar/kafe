@@ -33,6 +33,7 @@ public record BlueprintInfo(
     [property: Sortable]
     ImmutableDictionary<string, string>? Description,
 
+    [property: JsonConverter(typeof(VerbatimImmutableDictionaryJsonConverter<BlueprintProperty>))]
     ImmutableDictionary<string, BlueprintProperty> Properties,
     bool AllowAdditionalProperties
 ) : IBlueprint

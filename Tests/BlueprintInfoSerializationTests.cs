@@ -42,6 +42,65 @@ public sealed class LegacyBlueprintSerializationTests(ApiFixture fixture, ITestO
     : ApiTestBase(fixture, testOutput)
 {
     [Fact]
+    public void BlueprintInfo_JsonRoundTrip_PreservesPropertyKeyCasing()
+    {
+        var expected = BlueprintInfo.Create(null, LocalizedString.CreateInvariant("Test blueprint")) with
+        {
+            Properties = ImmutableDictionary<string, BlueprintProperty>.Empty
+                .Add("Film", new BlueprintProperty())
+        };
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        var json = JsonSerializer.Serialize(expected, options);
+        using var document = JsonDocument.Parse(json);
+        Assert.True(document.RootElement.GetProperty("properties").TryGetProperty("Film", out _));
+        Assert.False(document.RootElement.GetProperty("properties").TryGetProperty("film", out _));
+        var actual = JsonSerializer.Deserialize<BlueprintInfo>(json, options);
+        Assert.NotNull(actual);
+        Assert.Contains("Film", actual.Properties.Keys);
+    }
+
+    [Fact]
+    public void BlueprintCreationDto_JsonRoundTrip_PreservesPropertyKeyCasing()
+    {
+        var expected = new Kafe.Api.Transfer.BlueprintCreationDto(
+            OrganizationId: null,
+            Name: LocalizedString.CreateInvariant("Test blueprint"),
+            Description: null,
+            Properties: ImmutableDictionary<string, BlueprintProperty>.Empty
+                .Add("Film", new BlueprintProperty()),
+            AllowAdditionalProperties: true);
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        var json = JsonSerializer.Serialize(expected, options);
+        using var document = JsonDocument.Parse(json);
+        Assert.True(document.RootElement.GetProperty("properties").TryGetProperty("Film", out _));
+        Assert.False(document.RootElement.GetProperty("properties").TryGetProperty("film", out _));
+        var actual = JsonSerializer.Deserialize<Kafe.Api.Transfer.BlueprintCreationDto>(json, options);
+        Assert.NotNull(actual);
+        Assert.Contains("Film", actual.Properties.Keys);
+    }
+
+    [Fact]
+    public void ArtifactInfo_JsonRoundTrip_PreservesPropertyKeyCasing()
+    {
+        var expected = ArtifactInfo.Create() with
+        {
+            Properties = ImmutableDictionary<string, KafeObject>.Empty
+                .Add("Film", KafeObject.Invalid)
+        };
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        var json = JsonSerializer.Serialize(expected, options);
+        using var document = JsonDocument.Parse(json);
+        Assert.True(document.RootElement.GetProperty("properties").TryGetProperty("Film", out _));
+        Assert.False(document.RootElement.GetProperty("properties").TryGetProperty("film", out _));
+        var actual = JsonSerializer.Deserialize<ArtifactInfo>(json, options);
+        Assert.NotNull(actual);
+        Assert.Contains("Film", actual.Properties.Keys);
+    }
+
+    [Fact]
     public void FestivalBlueprint_MartenJsonRoundTrip_PreservesEachItemRequirements()
     {
         var registry = Host.Server.Services.GetRequiredService<KafeTypeRegistry>();

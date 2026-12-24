@@ -5,6 +5,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Kafe.Data;
@@ -16,8 +17,10 @@ using Marten;
 namespace Kafe.Legacy.Corrections;
 
 [AutoCorrection("2026-12-23")]
-public sealed class ShardFilenamesCorrection : IEventCorrection
+public sealed partial class ShardFilenamesCorrection : IEventCorrection
 {
+    public static readonly Regex LegacyFilenameRegex = GetLegacyFilenameRegex();
+
     public async Task Apply(IDocumentSession db, CancellationToken ct = default)
     {
         // Archived artifacts remain ordinary Marten documents, so their current (post-migration) names are available
@@ -62,8 +65,8 @@ public sealed class ShardFilenamesCorrection : IEventCorrection
         int? index
     )
     {
-        if (shard.OriginalFileName is not null
-            && !shard.OriginalFileName.StartsWith(shard.Id))
+        // the path that preserves existing filenames
+        if (shard.OriginalFileName is not null && !LegacyFilenameRegex.IsMatch(shard.OriginalFileName))
         {
             return;
         }
@@ -83,8 +86,8 @@ public sealed class ShardFilenamesCorrection : IEventCorrection
         db.Events.KafeAppend(
             shard.Id,
             new ShardInfoChanged(
-                shard.Id,
-                fileName,
+                ShardId: shard.Id,
+                FileName: fileName,
                 FileLength: null,
                 MimeType: null
             )
@@ -125,4 +128,7 @@ public sealed class ShardFilenamesCorrection : IEventCorrection
 
         return result.ToString().Normalize(NormalizationForm.FormC);
     }
+
+    [GeneratedRegex(@"^\w{11}(?:_(?:sd|hd|fullhd))?(?:\.webm)?$")]
+    private static partial Regex GetLegacyFilenameRegex();
 }

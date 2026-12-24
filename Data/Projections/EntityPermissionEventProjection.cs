@@ -110,7 +110,7 @@ public partial class EntityPermissionEventProjection : EventProjection
             await AddParent(ops, destinationPerms, e.SourceShardId);
         }
 
-        if (e.LinkPayload.Value is not IGeneratedShardLink)
+        if (e.LinkPayload.Value is not IGeneratedFromShardLink)
         {
             return;
         }
@@ -144,7 +144,7 @@ public partial class EntityPermissionEventProjection : EventProjection
             await RemoveDependency(ops, destinationPerms, e.SourceShardId);
         }
 
-        if (e.LinkPayload?.Value is not IGeneratedShardLink)
+        if (e.LinkPayload?.Value is not IGeneratedFromShardLink)
         {
             return;
         }

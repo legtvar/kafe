@@ -43,7 +43,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                 .Where(c => c.VideoId == source.Id && c.Variant == variant && c.IsCompleted)
                 .OrderByDescending(c => c.CreatedAt)
                 .Select(c => c.Id)
-                .FirstOrDefaultAsync(),
+                .FirstOrDefaultAsync(token: ct),
             logger: logger
         );
         await MigrateVariants(

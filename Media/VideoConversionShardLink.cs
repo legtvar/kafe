@@ -3,7 +3,7 @@ namespace Kafe.Media;
 [StaticKafeType]
 public record VideoConversionShardLink(
     Hrib? VideoConversionId
-) : IGeneratedShardLink
+) : IGeneratedFromShardLink
 {
     public static string Moniker => "video-conversion";
 }

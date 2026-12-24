@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using EmojiToolkit;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
@@ -76,6 +77,11 @@ public sealed partial class ShardRenameCorrection : IEventCorrection
             : shard.Id;
 
         fileName = SanitizeShardFileName(fileName);
+        if (string.IsNullOrEmpty(fileName))
+        {
+            fileName = shard.Id;
+        }
+
         if (index is not null)
         {
             fileName += $"_{index}";
@@ -96,12 +102,21 @@ public sealed partial class ShardRenameCorrection : IEventCorrection
 
     private static string SanitizeShardFileName(string name)
     {
-        var normalized = name.Normalize(NormalizationForm.FormD);
+        var withEmojiNames = new StringBuilder(name.Length);
+        var textElements = StringInfo.GetTextElementEnumerator(name);
+        while (textElements.MoveNext())
+        {
+            var textElement = textElements.GetTextElement();
+            var emoji = Emoji.Get(textElement);
+            withEmojiNames.Append(emoji is null ? textElement : $" {emoji.Name} ");
+        }
+
+        var normalized = withEmojiNames.ToString().Normalize(NormalizationForm.FormD);
         var result = new StringBuilder(normalized.Length);
         var hasPendingSpace = false;
         foreach (var c in normalized)
         {
-            if (char.IsWhiteSpace(c))
+            if (char.IsWhiteSpace(c) || c == '.')
             {
                 hasPendingSpace = result.Length > 0;
                 continue;
@@ -112,7 +127,7 @@ public sealed partial class ShardRenameCorrection : IEventCorrection
                 continue;
             }
 
-            if (!char.IsLetterOrDigit(c) && !"-_".Contains(c))
+            if (!char.IsAsciiLetterOrDigit(c) && !"-_".Contains(c))
             {
                 continue;
             }

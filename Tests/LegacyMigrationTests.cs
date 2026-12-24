@@ -113,6 +113,12 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
         var link = Assert.Single(video.Links);
         Assert.IsType<SubtitlesShardLink>(link.Payload.Value);
         Assert.Equal(subtitlesShardId, link.DestinationId.ToString());
+        var subtitles = await Store.QuerySession().Events.AggregateStreamAsync<ShardInfo>(
+            subtitlesShardId,
+            token: ct
+        );
+        Assert.NotNull(subtitles);
+        Assert.Equal(video.FileName[..^4], subtitles.FileName[..^4]);
     }
 
     [Fact]

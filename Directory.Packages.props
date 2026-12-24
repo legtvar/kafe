@@ -11,6 +11,7 @@
     <PackageVersion Include="Ardalis.ApiEndpoints" Version="4.1.0" />
     <PackageVersion Include="Asp.Versioning.Mvc" Version="10.2.1" />
     <PackageVersion Include="coverlet.collector" Version="10.1.0" />
+    <PackageVersion Include="EmojiToolkit" Version="17.0.0" />
     <PackageVersion Include="FFMpegCore" Version="6.0.0" />
     <PackageVersion Include="JunitXml.TestLogger" Version="8.1.0" />
     <PackageVersion Include="MailKit" Version="5.0.0" />

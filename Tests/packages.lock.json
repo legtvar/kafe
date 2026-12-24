@@ -1157,6 +1157,7 @@
       "kafe.legacy": {
         "type": "Project",
         "dependencies": {
+          "EmojiToolkit": "[17.0.0, )",
           "Kafe.Common": "[0.0.0-local, )",
           "Kafe.Data": "[0.0.0-local, )",
           "Kafe.Mate": "[0.0.0-local, )",
@@ -1198,6 +1199,12 @@
         "dependencies": {
           "Asp.Versioning.Http": "10.2.1"
         }
+      },
+      "EmojiToolkit": {
+        "type": "CentralTransitive",
+        "requested": "[17.0.0, )",
+        "resolved": "17.0.0",
+        "contentHash": "mtdxLaW+g/1T/SWtf2+uG6ZYDZkV54TqN6XRA9XTqRU+PWsnvj4GML/k9cgPoybHrFxtH45TYMmKuAXKyJVXBg=="
       },
       "FFMpegCore": {
         "type": "CentralTransitive",

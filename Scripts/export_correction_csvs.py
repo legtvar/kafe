@@ -42,6 +42,9 @@ ARTIFACT_COLUMNS = [
 SHARD_COLUMNS = [
     "shard_id",
     "shard_kind",
+    "artifact_id",
+    "is_generated",
+    "is_artifact_deleted",
     "old_name",
     "new_name",
     "old_artifact_name_iv",
@@ -69,7 +72,7 @@ REQUIRED_CORRECTIONS = {
     "WmaMigrationInfoCorrection",
     "ProjectArtifactCorrection",
     "VariantShardCorrection",
-    "ShardFilenamesCorrection",
+    "ShardRenameCorrection",
 }
 
 
@@ -265,6 +268,8 @@ class Export:
             self.log_dir / "build.log",
             env=self.env,
         )
+        # The rebuilt database needs the space otherwise retained by temporary BuildKit layers.
+        run(["docker", "builder", "prune", "--force"], stdout=subprocess.DEVNULL)
 
     def rebuild_projections(self) -> None:
         print("Rebuilding all Marten projections...")
@@ -558,6 +563,11 @@ def export_csvs(export: Export) -> tuple[int, int]:
         row = {
             "shard_id": shard_id,
             "shard_kind": shard_kinds[shard_id],
+            "artifact_id": artifact_id or "",
+            "is_generated": "TRUE" if shard_id not in old_shards else "FALSE",
+            "is_artifact_deleted": (
+                "TRUE" if artifact_id in deleted_artifact_ids else "FALSE"
+            ),
             "old_name": old_file_name or "",
             "new_name": shard.get("FileName") or "",
         }

@@ -124,6 +124,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
                     environment:
                       FrontEndUrl: https://{TestHost}:3001
                       VideoConversion__PollWaitTime: 00:00:01
+                      VideoConversion__IsDry: false
 
                   web:
                     image: {GetServiceImage("web", usePrebuiltImages)}

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace Kafe.Media;
 
+[StaticKafeType, ShardAnalyzer(typeof(ImageShardAnalyzer))]
 public record ImageInfo(
     string FileExtension,
     string MimeType,
@@ -13,8 +14,15 @@ public record ImageInfo(
     int Width,
     int Height,
     bool IsCorrupted = false
-)
+) : IShardPayload
 {
+    public static string Moniker => "image";
+
+    public static LocalizedString Title { get; } = LocalizedString.Create(
+        (Const.InvariantCulture, "Image"),
+        (Const.CzechCulture, "Obrázek")
+    );
+
     public static ImageInfo Invalid { get; } = new(
         FileExtension: Const.InvalidFileExtension,
         MimeType: Const.InvalidMimeType,

@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using ImTools;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Options;
 using Kafe.Data.Services;
@@ -15,26 +16,13 @@ using Microsoft.Extensions.Options;
 
 namespace Kafe.Data;
 
-public class UserSeedData : IInitialData
+public class UserSeedData(
+    IOptions<StorageOptions> storageOptions,
+    IOptions<SeedOptions> options,
+    IServiceProvider services,
+    ILogger<UserSeedData> logger
+) : IInitialData
 {
-    private readonly IOptions<StorageOptions> storageOptions;
-    private readonly IOptions<SeedOptions> options;
-    private readonly IServiceProvider services;
-    private readonly ILogger<UserSeedData> logger;
-
-    public UserSeedData(
-        IOptions<StorageOptions> storageOptions,
-        IOptions<SeedOptions> options,
-        IServiceProvider services,
-        ILogger<UserSeedData> logger
-    )
-    {
-        this.storageOptions = storageOptions;
-        this.options = options;
-        this.services = services;
-        this.logger = logger;
-    }
-
     public async Task Populate(IDocumentStore store, CancellationToken token)
     {
         logger.LogInformation("Populating user seed data.");
@@ -51,28 +39,28 @@ public class UserSeedData : IInitialData
 
         foreach (var account in options.Value.Accounts)
         {
-            var data = await accountService.FindByEmail(account.EmailAddress, token);
-            if (data is null)
+            var dataErr = await accountService.FindByEmail(account.EmailAddress, token);
+            if (dataErr.HasError)
             {
-                var res = await accountService.Create(
+                dataErr = await accountService.Create(
                     AccountInfo.Create(account.EmailAddress, account.PreferredCulture),
                     token: token
                 );
-                if (res.HasErrors)
+                if (dataErr.HasError)
                 {
-                    throw res.AsException();
+                    logger.LogErr(dataErr);
+                    continue;
                 }
 
                 logger.LogInformation("Seed account '{AccountEmailAddress}' created.", account.EmailAddress);
-                data = res.Value;
             }
 
+            var data = dataErr.Value;
             if (account.Permissions is not null)
             {
                 var missingPermissions = account.Permissions
-                    .ToDictionary(p => p.Key, p => p.Value)
-                    .Except(data.Permissions ?? ImmutableDictionary<string, Permission>.Empty)
-                    .Select(kv => ((Hrib)kv.Key, kv.Value))
+                    .Where(p => !data.Permissions.Contains(p))
+                    .Select(kv => (id: (Hrib)kv.Key, permissions: kv.Value))
                     .ToImmutableArray();
 
                 if (missingPermissions.Length > 0)
@@ -98,8 +86,8 @@ public class UserSeedData : IInitialData
             }
 
             var name = LocalizedString.CreateInvariant(organization.Name);
-            var existing = await organizationService.Load(organization.Id, token);
-            if (existing is not null)
+            var existingErr = await organizationService.Load(organization.Id, token);
+            if (existingErr.HasValue)
             {
                 logger.LogDebug(
                     "Ignoring seed organization '{OrganizationId}' as it already exists.",
@@ -108,7 +96,7 @@ public class UserSeedData : IInitialData
                 continue;
             }
 
-            var createResult = await organizationService.Create(
+            var createErr = await organizationService.Create(
                 OrganizationInfo.Create(name) with
                 {
                     Id = organization.Id,
@@ -116,9 +104,9 @@ public class UserSeedData : IInitialData
                 },
                 token
             );
-            if (createResult.HasErrors)
+            if (createErr.HasError)
             {
-                throw createResult.AsException();
+                throw createErr.AsException();
             }
 
             logger.LogInformation("Seed organization '{OrganizationId}' created.", organization.Id);
@@ -132,9 +120,8 @@ public class UserSeedData : IInitialData
                 continue;
             }
 
-            var name = LocalizedString.CreateInvariant(group.Name);
-            var existing = await projectGroupService.Load(group.Id, token);
-            if (existing is not null)
+            var existingErr = await projectGroupService.Load(group.Id, token);
+            if (existingErr.HasValue)
             {
                 logger.LogDebug(
                     "Ignoring seed project group '{ProjectGroupId}' as it already exists.",
@@ -144,7 +131,7 @@ public class UserSeedData : IInitialData
             }
 
             var deadline = group.Deadline is null ? default : DateTimeOffset.Parse(group.Deadline);
-            var createResult = await projectGroupService.Create(
+            var createErr = await projectGroupService.Create(
                 new ProjectGroupInfo(
                     Id: group.Id,
                     CreationMethod: CreationMethod.Seed,
@@ -152,11 +139,12 @@ public class UserSeedData : IInitialData
                     Name: LocalizedString.CreateInvariant(group.Name),
                     Description: null,
                     Deadline: deadline
-                )
+                ),
+                ct: token
             );
-            if (createResult.HasErrors)
+            if (createErr.HasError)
             {
-                throw createResult.AsException();
+                throw createErr.AsException();
             }
 
             logger.LogInformation("Seed project group '{ProjectGroupId}' created.", group.Id);

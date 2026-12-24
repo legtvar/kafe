@@ -1,15 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using Kafe.Data;
 using Kafe.Data.Aggregates;
+using Kafe.Legacy.Corrections;
+using Kafe.Mate;
 using Kafe.Media;
 
 namespace Kafe.Api.Transfer;
 
 public static class TransferMaps
 {
+    [Obsolete("Use the new artifact abstraction instead.")]
     public static ProjectBlueprintDto ToProjectBlueprintDto(ProjectBlueprint projectBlueprint)
     {
         return new ProjectBlueprintDto(
@@ -35,6 +39,8 @@ public static class TransferMaps
         );
     }
 
+
+    [Obsolete("Use the new artifact abstraction instead.")]
     public static ProjectBlueprintDto GetProjectBlueprintDtoByOrgId(string id)
     {
         switch (id)
@@ -48,25 +54,33 @@ public static class TransferMaps
         }
     }
 
-    public static readonly ProjectBlueprintDto TemporaryProjectBlueprintMockup =
-        ToProjectBlueprintDto(ProjectBlueprint.TemporaryProjectBlueprint);
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static readonly ProjectBlueprintDto TemporaryProjectBlueprintMockup
+        = ToProjectBlueprintDto(ProjectBlueprint.TemporaryProjectBlueprint);
 
-    public static ProjectBlueprintDto TemporaryLemmaProjectBlueprintMockup =
-        ToProjectBlueprintDto(ProjectBlueprint.TemporaryLemmaProjectBlueprint);
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static readonly ProjectBlueprintDto TemporaryLemmaProjectBlueprintMockup
+        = ToProjectBlueprintDto(ProjectBlueprint.TemporaryLemmaProjectBlueprint);
 
-    public static ProjectBlueprintDto TemporaryMateProjectBlueprintMockup =
-        ToProjectBlueprintDto(ProjectBlueprint.TemporaryMateProjectBlueprint);
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static readonly ProjectBlueprintDto TemporaryMateProjectBlueprintMockup
+        = ToProjectBlueprintDto(ProjectBlueprint.TemporaryMateProjectBlueprint);
 
-    public static ProjectListDto ToProjectListDto(ProjectInfo data, Permission userPermission = Permission.None)
+
+    public static ProjectListDto ToProjectListDto(
+        ProjectDetail data,
+        ArtifactInfo? artifact,
+        Permission userPermission = Permission.None
+    )
     {
         return new ProjectListDto(
             Id: data.Id,
             ProjectGroupId: data.ProjectGroupId,
-            Name: (LocalizedString)data.Name,
-            Description: data.Description,
+            Name: artifact?.Name ?? Const.UnnamedProjectName,
+            Description: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.DescriptionProp),
             GlobalPermissions: ToPermissionArray(data.GlobalPermissions),
             UserPermissions: ToPermissionArray(data.GlobalPermissions | userPermission),
-            ReleasedOn: data.ReleasedOn,
+            ReleasedOn: artifact?.GetProperty<DateTimeOffset>(LegacyBlueprintsCorrection.ReleasedOnProp),
             IsLocked: data.IsLocked,
             LatestReviewKind: data.Reviews != null && !data.Reviews.IsDefaultOrEmpty
                 ? data.Reviews.MaxBy(r => r.AddedOn)?.Kind ?? ReviewKind.NotReviewed
@@ -75,22 +89,29 @@ public static class TransferMaps
         );
     }
 
-    public static ProjectDetailDto ToProjectDetailDto(ProjectInfo data, Permission userPermission = Permission.None)
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static ProjectDetailDto ToProjectDetailDto(
+        ProjectInfo data,
+        ArtifactInfo? artifact,
+        Permission userPermission = Permission.None
+    )
     {
         return new ProjectDetailDto(
             Id: data.Id,
             ProjectGroupId: data.ProjectGroupId,
             ProjectGroupName: null,
             ValidationSettings: ProjectValidationSettings.Default,
-            Genre: data.Genre,
-            Name: data.Name,
-            Description: data.Description,
-            AiUsageDeclaration: data.AiUsageDeclaration,
-            HearAboutUs: data.HearAboutUs,
-            IsPublishedForUnlimitedTime: data.IsPublishedForUnlimitedTime,
+            Genre: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.GenreProp),
+            Name: artifact?.Name ?? Const.UnnamedProjectName,
+            Description: artifact?.GetProperty<LocalizedString>(LegacyBlueprintsCorrection.DescriptionProp),
+            IsPublishedForUnlimitedTime: artifact?.GetProperty<bool>(
+                LegacyBlueprintsCorrection.IsPublishedForUnlimitedTimeProp
+            ) ?? false,
             GlobalPermissions: ToPermissionArray(data.GlobalPermissions),
             UserPermissions: ToPermissionArray(data.GlobalPermissions | userPermission),
-            ReleasedOn: data.ReleasedOn,
+            ReleasedOn: artifact?.GetProperty<DateTimeOffset>(LegacyBlueprintsCorrection.ReleasedOnProp),
+            AiUsageDeclaration: artifact?.GetProperty<string>(LegacyBlueprintsCorrection.AiUsageDeclarationProp),
+            HearAboutUs: artifact?.GetProperty<string>(LegacyBlueprintsCorrection.HearAboutUsProp),
             Crew: [],
             Cast: [],
             OwnerId: data.OwnerId,
@@ -111,6 +132,27 @@ public static class TransferMaps
             ReviewerRole: review.ReviewerRole,
             Comment: review.Comment,
             AddedOn: review.AddedOn
+        );
+    }
+
+    public static BlueprintListDto ToBlueprintListDto(BlueprintInfo data)
+    {
+        return new BlueprintListDto(
+            Id: data.Id,
+            OrganizationId: data.OrganizationId is null ? null : (Hrib)data.OrganizationId,
+            Name: data.Name
+        );
+    }
+
+    public static BlueprintDetailDto ToBlueprintDetailDto(BlueprintInfo data)
+    {
+        return new BlueprintDetailDto(
+            Id: data.Id,
+            OrganizationId: data.OrganizationId is null ? null : (Hrib)data.OrganizationId,
+            Name: data.Name,
+            Description: data.Description,
+            Properties: data.Properties,
+            AllowAdditionalProperties: data.AllowAdditionalProperties
         );
     }
 
@@ -189,51 +231,45 @@ public static class TransferMaps
         );
     }
 
-    public static ArtifactDetailDto ToArtifactDetailDto(ArtifactDetail data)
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static ArtifactDetailDto ToArtifactDetailDto(ArtifactInfo data)
     {
         return new ArtifactDetailDto(
             Id: data.Id,
             Name: data.Name,
-            Shards: [.. data.Shards.Select(ToShardListDto)],
-            ContainingProjects:
-            [
-                .. data.ContainingProjectIds.Select(i =>
-                    new ArtifactDetailContainingProjectDto(i, LocalizedString.Empty)
-                )
-            ],
+            Shards: [],
+            ContainingProjects: [],
             AddedOn: data.AddedOn
         );
     }
 
-    public static ProjectArtifactDto ToProjectArtifactDto(ArtifactDetail data)
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static ProjectArtifactDto ToProjectArtifactDto(ArtifactInfo data)
     {
         return new ProjectArtifactDto(
             Id: data.Id,
             Name: data.Name,
             AddedOn: data.AddedOn,
             BlueprintSlot: null,
-            Shards: data.Shards.Select(ToShardListDto).ToImmutableArray()
+            Shards: []
         );
     }
 
-    public static ShardListDto ToShardListDto(ArtifactShardInfo data)
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static ShardListDto ToShardListDto(ShardInfo data)
     {
         return new ShardListDto(
-            Id: data.ShardId,
-            Kind: data.Kind,
-            Variants: data.Variants.ToImmutableArray(),
-            UploadFileName: data.UploadFileName
-        );
-    }
-
-    public static VideoShardDetailDto ToVideoShardDetailDto(VideoShardInfo data)
-    {
-        return new VideoShardDetailDto(
             Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(v => v.Key, v => ToMediaInfoDto(v.Value)),
-            UploadFileName: data.UploadFileName
+            Kind: ShardCompat.ToShardKind(data.Payload.Value.GetType()),
+            Variants:
+            [
+                Const.OriginalShardVariant,
+                ..data.Links.Select(l => l.Payload.Value)
+                    .OfType<VariantShardLink>()
+                    .Select(v => v.Preset)
+                    .OfType<string>()
+            ],
+            FileName: data.FileName
         );
     }
 
@@ -281,17 +317,6 @@ public static class TransferMaps
         );
     }
 
-    public static ImageShardDetailDto ToImageShardDetailDto(ImageShardInfo data)
-    {
-        return new ImageShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(v => v.Key, v => ToImageDto(v.Value)),
-            UploadFileName: data.UploadFileName
-        );
-    }
-
     public static ImageDto ToImageDto(ImageInfo data)
     {
         return new ImageDto(
@@ -303,48 +328,81 @@ public static class TransferMaps
         );
     }
 
-    public static ShardDetailBaseDto ToShardDetailDto(IShardEntity data)
+    [Obsolete("Use the new artifact abstraction instead.")]
+    public static ShardDetailBaseDto ToShardDetailDto(ShardInfo data)
     {
-        return data switch
+        var kind = ShardCompat.ToShardKind(data.Payload.Value.GetType());
+        return kind switch
         {
-            VideoShardInfo v => ToVideoShardDetailDto(v),
-            ImageShardInfo i => ToImageShardDetailDto(i),
-            SubtitlesShardInfo s => ToSubtitlesShardDetailDto(s),
-            BlendShardInfo b => ToBlendShardDetailDto(b),
-            BlobShardInfo b => ToBlobShardDetailDto(b),
+            ShardKind.Video => new VideoShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Video,
+                ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, MediaDto>(
+                            Const.OriginalShardVariant,
+                            ToMediaInfoDto((MediaInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Image => new ImageShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Image,
+                ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, ImageDto>(
+                            Const.OriginalShardVariant,
+                            ToImageDto((ImageInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Subtitles => new SubtitlesShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Subtitles,
+                ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, SubtitlesDto>(
+                            Const.OriginalShardVariant,
+                            ToSubtitlesDto((SubtitlesInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Blend => new BlendShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Blend,
+                ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
+                Variants: ImmutableDictionary.CreateRange(
+                    [
+                        new KeyValuePair<string, BlendDto>(
+                            Const.OriginalShardVariant,
+                            ToBlendDto((BlendInfo)data.Payload.Value)
+                        )
+                    ]
+                )
+            ),
+            ShardKind.Blob => new BlobShardDetailDto(
+                Id: data.Id,
+                Kind: ShardKind.Blob,
+                ArtifactId: Hrib.Empty,
+                FileName: data.FileName,
+                Info: new BlobDto(
+                    FileExtension: Path.GetExtension(data.FileName),
+                    MimeType: data.MimeType,
+                    FileLength: data.FileLength
+                )
+            ),
             _ => throw new NotSupportedException($"Shards of '{data.GetType()}' are not supported.")
         };
-    }
-
-    public static BlobShardDetailDto ToBlobShardDetailDto(BlobShardInfo data)
-    {
-        return new BlobShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Info: ToBlobDto(data.Info),
-            UploadFileName: data.UploadFileName
-        );
-    }
-
-    public static BlobDto ToBlobDto(BlobInfo data)
-    {
-        return new BlobDto(
-            FileExtension: data.FileExtension,
-            MimeType: data.MimeType,
-            FileLength: data.FileLength
-        );
-    }
-
-    public static SubtitlesShardDetailDto ToSubtitlesShardDetailDto(SubtitlesShardInfo data)
-    {
-        return new SubtitlesShardDetailDto(
-            Id: data.Id,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(p => p.Key, p => ToSubtitlesDto(p.Value)),
-            UploadFileName: data.UploadFileName
-        );
     }
 
     public static SubtitlesDto ToSubtitlesDto(SubtitlesInfo data)
@@ -358,24 +416,11 @@ public static class TransferMaps
         );
     }
 
-    public static BlendShardDetailDto ToBlendShardDetailDto(BlendShardInfo data)
-    {
-        return new BlendShardDetailDto(
-            Id: data.Id,
-            FileName: data.FileName,
-            Kind: data.Kind,
-            ArtifactId: data.ArtifactId,
-            Variants: data.Variants.ToImmutableDictionary(p => p.Key, p => ToBlendDto(p.Value)),
-            UploadFileName: data.UploadFileName
-        );
-    }
-
     public static BlendDto ToBlendDto(BlendInfo data)
     {
         return new BlendDto(
             FileExtension: data.FileExtension,
             MimeType: data.MimeType,
-            Tests: data.Tests?.Select(ToBlendTestResponseDto).ToImmutableArray(),
             Error: data.Error
         );
     }
@@ -388,16 +433,6 @@ public static class TransferMaps
             Datablock: data.Datablock,
             Message: data.Message,
             Traceback: data.Traceback
-        );
-    }
-
-
-    public static TemporaryAccountInfoDto ToTemporaryAccountInfoDto(AccountInfo data)
-    {
-        return new TemporaryAccountInfoDto(
-            Id: data.Id,
-            EmailAddress: data.EmailAddress,
-            PreferredCulture: data.PreferredCulture
         );
     }
 
@@ -487,19 +522,21 @@ public static class TransferMaps
             return [];
         }
 
-        return Enum.GetValues<Permission>()
-            .Where(v => v != Permission.None
-                && v != Permission.All
-                && v != Permission.Inheritable
-                && v != Permission.Publishable
-                && (value & v) == v
-            )
-            .ToImmutableArray();
+        return
+        [
+            ..Enum.GetValues<Permission>()
+                .Where(v => v != Permission.None
+                    && v != Permission.All
+                    && v != Permission.Inheritable
+                    && v != Permission.Publishable
+                    && (value & v) == v
+                )
+        ];
     }
 
     public static OrganizationDetailDto ToOrganizationDetailDto(OrganizationInfo data)
     {
-        return new(
+        return new OrganizationDetailDto(
             Id: data.Id,
             Name: data.Name,
             CreatedOn: data.CreatedOn
@@ -508,7 +545,7 @@ public static class TransferMaps
 
     public static OrganizationListDto ToOrganizationListDto(OrganizationInfo data)
     {
-        return new(
+        return new OrganizationListDto(
             Id: data.Id,
             Name: data.Name
         );
@@ -516,7 +553,7 @@ public static class TransferMaps
 
     public static RoleDetailDto ToRoleDetailDto(RoleInfo data)
     {
-        return new(
+        return new RoleDetailDto(
             Id: data.Id,
             OrganizationId: data.OrganizationId,
             Name: data.Name,
@@ -529,7 +566,7 @@ public static class TransferMaps
 
     public static RoleListDto ToRoleListDto(RoleInfo data)
     {
-        return new(
+        return new RoleListDto(
             Id: data.Id,
             OrganizationId: data.OrganizationId,
             Name: data.Name

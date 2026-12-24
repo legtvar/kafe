@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections.Immutable;
 using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Kafe;
 
@@ -11,6 +14,7 @@ public static class Const
     public const string InvalidFormatName = "invalid";
     public const string InvalidEmailAddress = "invalid@example.com";
     public const string InvalidName = "Invalid";
+    public const string InvalidId = "invalid";
     public const string InvalidMimeType = "invalid/invalid";
     public const long InvalidFileLength = -1;
     public const long ShardSizeLimit = 8L << 30; // 8 GiB
@@ -19,17 +23,12 @@ public static class Const
     public const string VisualReviewer = "visual";
     public const string DramaturgyReviewer = "dramaturgy";
 
-    public const string FilmBlueprintSlot = "film";
-    public const string VideoAnnotationBlueprintSlot = "video-annotation";
-    public const string CoverPhotoBlueprintSlot = "cover-photo";
-    public const string BTSPhotoBlueprintSlot = "bts-photo";
     public const int CoverPhotoMinCount = 1;
     public const int CoverPhotoMaxCount = 5;
     public const int LemmaCoverPhotoMinCount = 2;
     public const int BTSPhotoMinCount = 0;
     public const int BTSPhotoMaxCount = 5;
 
-    public const string LicenseFileBlueprintSlot = "license-file";
     public const int LicenseFileMinCount = 0;
     public const int LicenseFileMaxCount = 50;
 
@@ -50,13 +49,10 @@ public static class Const
     public const string MovMimeType = "video/quicktime";
     public const string MovFileExtension = ".mov";
 
-    public const string BlendBlueprintSlot = "blend";
     public const string BlendMimeType = "application/x-blender";
     public const string BlendFileExtension = ".blend";
 
-    public const string TextureBlueprintSlot = "texture";
-    public const string RenderedImageBlueprintSlot = "rendered-image";
-    public const string RenderedAnimationBlueprintSlot = "rendered-animation";
+    public const string FallbackFileExtension = ".blob";
 
     public const string InvariantCultureCode = "iv";
     public static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
@@ -73,6 +69,8 @@ public static class Const
     public const string CzechOrSlovakPseudoCultureName = $"{CzechCultureName}|{SlovakCultureName}";
 
     public static readonly LocalizedString UnknownAuthor;
+    public static readonly LocalizedString UnnamedArtifactName;
+    public static readonly LocalizedString UnnamedProjectName;
     public static readonly LocalizedString UnknownProjectGroup;
     public static readonly LocalizedString ConfirmationEmailSubject;
     public static readonly LocalizedString InvitationEmailSubject;
@@ -87,6 +85,12 @@ public static class Const
     public static readonly LocalizedString InvariantLanguageName;
     public static readonly LocalizedString EnglishLanguageName;
 
+    public const string TempFileScheme = "temp";
+    public const string ArchiveFileScheme = "archive";
+    public const string GeneratedFileScheme = "generated";
+
+    public const string ArtifactNameProperty = "Name";
+
     static Const()
     {
         EnglishCulture = CultureInfo.CreateSpecificCulture(EnglishCultureName);
@@ -97,6 +101,12 @@ public static class Const
             (InvariantCulture, "Unknown author"),
             (CzechCulture, "Neznámý autor"),
             (SlovakCulture, "Neznámy autor"));
+        UnnamedArtifactName = LocalizedString.Create(
+            (InvariantCulture, "Unknown artifact"),
+            (CzechCulture, "Neznámý artefakt"));
+        UnnamedProjectName = LocalizedString.Create(
+            (InvariantCulture, "Unknown project"),
+            (CzechCulture, "Neznámý projekt"));
         UnknownProjectGroup = LocalizedString.Create(
             (InvariantCulture, "Unknown project group"),
             (CzechCulture, "Neznámá skupina projektů"),
@@ -290,4 +300,32 @@ Vaše KAFE
         return @new;
     }
 
+    /// <summary>
+    /// Returns <paramref name="new"/> if it's different from <paramref name="old"/>, otherwise returns null.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T? PreferNew<T>(T? old, T? @new)
+        where T : IEquatable<T>
+    {
+        if (old is null && @new is null)
+        {
+            return default;
+        }
+
+        if (old?.Equals(@new) == true || @new?.Equals(old) == true)
+        {
+            return default;
+        }
+
+        return @new;
+    }
+
+    public static ImmutableDictionary<string, object?> ToDictionary(object obj)
+    {
+        return obj.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .ToImmutableDictionary(
+                p => p.Name,
+                p => p.GetValue(obj)
+            );
+    }
 }

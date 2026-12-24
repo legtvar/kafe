@@ -4,7 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Common\Kafe.Common.csproj" />
-    <ProjectReference Include="..\Media\Kafe.Media.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Marten" />
@@ -15,9 +14,6 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="MimeKit" />
-    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Sql/Functions/*.sql" LogicalName="Sql/Functions/%(filename)%(extension)" />
-  </ItemGroup>
+
 </Project>

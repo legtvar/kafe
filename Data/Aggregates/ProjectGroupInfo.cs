@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record ProjectGroupInfo(
     [Hrib] string Id,
 
@@ -20,6 +21,8 @@ public record ProjectGroupInfo(
     [property:Sortable]
     [property:LocalizedString]
     ImmutableDictionary<string, string>? Description = null,
+
+    [Hrib] string? BlueprintId = null,
 
     [property:Sortable]
     DateTimeOffset Deadline = default,
@@ -43,6 +46,8 @@ public record ProjectGroupInfo(
     )
     {
     }
+
+    Hrib IEntity.Id => Id;
 
     /// <summary>
     /// Creates a bare-bones but valid <see cref="ProjectGroupInfo"/>.
@@ -71,7 +76,8 @@ public class ProjectGroupInfoProjection : SingleStreamProjection<ProjectGroupInf
             Id: e.ProjectGroupId,
             CreationMethod: e.CreationMethod,
             OrganizationId: e.OrganizationId ?? Hrib.InvalidValue,
-            Name: e.Name
+            Name: e.Name,
+            BlueprintId: e.BlueprintId
         );
     }
 
@@ -81,6 +87,7 @@ public class ProjectGroupInfoProjection : SingleStreamProjection<ProjectGroupInf
         {
             Name = e.Name ?? g.Name,
             Description = e.Description ?? g.Description,
+            BlueprintId = e.BlueprintId ?? g.BlueprintId,
             Deadline = e.Deadline ?? g.Deadline,
         };
     }

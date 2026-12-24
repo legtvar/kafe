@@ -1,6 +1,7 @@
 ﻿using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;
+using Kafe.Diagnostics;
 using Marten;
 using Marten.Linq;
 using System;
@@ -12,28 +13,15 @@ using System.Threading.Tasks;
 
 namespace Kafe.Data.Services;
 
-public class PlaylistService
+public class PlaylistService(
+    IDocumentSession db,
+    OrganizationService organizationService,
+    AccountService accountService,
+    EntityMetadataProvider entityMetadataProvider,
+    ArtifactService artifactService,
+    ShardService shardService
+)
 {
-    private readonly IDocumentSession db;
-    private readonly OrganizationService organizationService;
-    private readonly ArtifactService artifactService;
-    private readonly AccountService accountService;
-    private readonly EntityMetadataProvider entityMetadataProvider;
-
-    public PlaylistService(
-        IDocumentSession db,
-        OrganizationService organizationService,
-        ArtifactService artifactService,
-        AccountService accountService,
-        EntityMetadataProvider entityMetadataProvider)
-    {
-        this.db = db;
-        this.organizationService = organizationService;
-        this.artifactService = artifactService;
-        this.accountService = accountService;
-        this.entityMetadataProvider = entityMetadataProvider;
-    }
-
     /// <summary>
     /// Filter of playlists.
     /// </summary>
@@ -82,16 +70,16 @@ public class PlaylistService
         return result;
     }
 
-    public async Task<PlaylistInfo?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<PlaylistInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        return await db.LoadAsync<PlaylistInfo>(id.ToString(), token);
+        return await db.KafeLoadAsync<PlaylistInfo>(id, token);
     }
 
-    public async Task<ImmutableArray<PlaylistInfo>> LoadMany(
-        IEnumerable<Hrib> ids,
+    public async Task<Err<ImmutableArray<PlaylistInfo>>> LoadMany(
+        IReadOnlyList<Hrib> ids,
         CancellationToken token = default)
     {
-        return (await db.KafeLoadManyAsync<PlaylistInfo>(ids.ToImmutableArray(), token)).Unwrap();
+        return await db.KafeLoadManyAsync<PlaylistInfo>(ids, token);
     }
 
     public async Task<Err<PlaylistInfo>> Create(
@@ -99,19 +87,17 @@ public class PlaylistService
         Hrib? ownerId = null,
         CancellationToken token = default)
     {
-        var parseResult = Hrib.Parse(@new.Id);
-        if (parseResult.HasErrors)
+        if (!Hrib.TryParse(@new.Id, out var id, out _))
         {
-            return parseResult.Errors;
+            return Err.Fail<PlaylistInfo>(new BadHribDiagnostic(@new.Id));
         }
 
-        var organization = await organizationService.Load(@new.OrganizationId, token);
-        if (organization is null)
+        var organizationErr = await organizationService.Load(@new.OrganizationId, token);
+        if (organizationErr.HasError)
         {
-            return Error.NotFound(@new.OrganizationId, "An organization");
+            return organizationErr.Diagnostic;
         }
 
-        var id = parseResult.Value;
         if (id == Hrib.Empty)
         {
             id = Hrib.Create();
@@ -145,12 +131,10 @@ public class PlaylistService
 
         if (!@new.EntryIds.IsDefaultOrEmpty)
         {
-            var existanceCheck = await CheckArtifactsExist(
-                @new.EntryIds.Select(i => (Hrib)i).ToImmutableArray(),
-                token);
-            if (existanceCheck.HasErrors)
+            var existanceCheck = await CheckEntriesExist(@new.EntryIds, token);
+            if (existanceCheck.HasError)
             {
-                return existanceCheck.Errors;
+                return existanceCheck.Diagnostic;
             }
 
             var entriesSet = new PlaylistEntriesSet(
@@ -178,11 +162,12 @@ public class PlaylistService
         PlaylistInfo @new,
         CancellationToken token = default)
     {
-        var old = await Load(@new.Id, token);
-        if (old is null)
+        var oldErr = await Load(@new.Id, token);
+        if (oldErr.HasError)
         {
-            return Error.NotFound(@new.Id, "A playlist");
+            return oldErr.Diagnostic;
         }
+        var old = oldErr.Value;
 
         var eventStream = await db.Events.FetchForExclusiveWriting<PlaylistInfo>(@new.Id, token);
         var infoChanged = new PlaylistInfoChanged(
@@ -207,12 +192,10 @@ public class PlaylistService
 
         if (!@new.EntryIds.SequenceEqual(old.EntryIds))
         {
-            var existanceCheck = await CheckArtifactsExist(
-                @new.EntryIds.Select(i => (Hrib)i).ToImmutableArray(),
-                token);
-            if (existanceCheck.HasErrors)
+            var existanceCheck = await CheckEntriesExist(@new.EntryIds, token);
+            if (existanceCheck.HasError)
             {
-                return existanceCheck.Errors;
+                return existanceCheck.Diagnostic;
             }
 
             eventStream.AppendOne(new PlaylistEntriesSet(
@@ -222,9 +205,11 @@ public class PlaylistService
 
         if (@new.OrganizationId != old.OrganizationId)
         {
-            if (!((Hrib)@new.OrganizationId).IsValidNonEmpty)
+            if (!Hrib.TryParse(@new.OrganizationId, out var organizationId, out _)
+                || !organizationId.IsValidNonEmpty)
             {
-                return Error.InvalidOrEmptyHrib(nameof(PlaylistInfo.OrganizationId));
+                return Err.Fail<PlaylistInfo>(new BadHribDiagnostic(@new.OrganizationId))
+                    .ForParameter(p => p.OrganizationId);
             }
 
             eventStream.AppendOne(new PlaylistMovedToOrganization(
@@ -237,17 +222,54 @@ public class PlaylistService
         return await db.Events.KafeAggregateRequiredStream<PlaylistInfo>(@old.Id, token: token);
     }
 
-    private async Task<Err<bool>> CheckArtifactsExist(
-        ImmutableArray<Hrib> artifactIds,
+    private async Task<Err<bool>> CheckEntriesExist(
+        ImmutableArray<PlaylistEntry> entries,
         CancellationToken token = default
     )
     {
-        var artifacts = await db.KafeLoadManyAsync<ArtifactInfo>(artifactIds, token);
-        if (artifacts.HasErrors)
+        foreach (var entry in entries)
         {
-            return artifacts.Errors;
+            var resolved = await ResolveEntry(entry, token);
+            if (resolved.HasError)
+            {
+                return resolved.Diagnostic;
+            }
         }
 
         return true;
+    }
+
+    public async Task<Err<(ArtifactInfo Artifact, ShardInfo Shard)>> ResolveEntry(
+        PlaylistEntry entry,
+        CancellationToken token = default
+    )
+    {
+        var artifactErr = await artifactService.Load(entry.ArtifactId, token);
+        if (artifactErr.HasError)
+        {
+            return artifactErr.Diagnostic;
+        }
+
+        var artifact = artifactErr.Value;
+        if (artifact.IsArchived)
+        {
+            return Err.Fail<(ArtifactInfo, ShardInfo)>(
+                new EntityNotFoundDiagnostic(typeof(ArtifactInfo), [entry.ArtifactId])
+            );
+        }
+        if (artifact.GetProperty(entry.PropertyName) is not ShardReference reference)
+        {
+            return Err.Fail<(ArtifactInfo, ShardInfo)>(
+                new PropertyNotFoundDiagnostic(entry.ArtifactId, entry.PropertyName)
+            );
+        }
+
+        var shardErr = await shardService.Load(reference.ShardId, token);
+        if (shardErr.HasError)
+        {
+            return shardErr.Diagnostic;
+        }
+
+        return (artifact, shardErr.Value);
     }
 }

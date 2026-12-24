@@ -30,13 +30,6 @@ public record StorageOptions
 
     public bool AllowSeedData { get; set; } = true;
 
-    public Dictionary<ShardKind, string> ShardDirectories { get; init; } = new()
-    {
-        [ShardKind.Image] = "images",
-        [ShardKind.Video] = "videos",
-        [ShardKind.Subtitles] = "subtitles",
-        [ShardKind.Blend] = "blends",
-        [ShardKind.Blob] = "blobs",
-        [ShardKind.Unknown] = "unknown"
-    };
+    // TODO: Deprecate ShardDirectories, just store it one big pile instead (see issue #273).
+    public Dictionary<KafeType, string> ShardDirectories { get; init; } = [];
 }

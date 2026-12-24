@@ -1,6 +1,9 @@
+#pragma warning disable CS0618
+
 using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Services;
+using Kafe.Legacy.Corrections;
 using Xunit;
 
 namespace Kafe.Tests;
@@ -11,7 +14,7 @@ public class ProjectBlueprintTests
     public void TemporaryLemmaProjectBlueprint_LicenseFiles_HasExpectedBlobShardAndLimits()
     {
         var licenseFiles = ProjectBlueprint.TemporaryLemmaProjectBlueprint
-            .ArtifactBlueprints[Kafe.Const.LicenseFileBlueprintSlot];
+            .ArtifactBlueprints[LegacyBlueprintsCorrection.LicenseFileBlueprintSlot];
 
         Assert.Equal(0, licenseFiles.Arity.Min);
         Assert.Equal(50, licenseFiles.Arity.Max);

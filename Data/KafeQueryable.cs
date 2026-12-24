@@ -33,14 +33,18 @@ public static class KafeQueryable
         return db.AdvancedSql.QueryAsync<T, EntityPermissionInfo>(
             $"""
             SELECT
-                ROW(entity.id, entity.data, entity.mt_version),
-                ROW(perms.id, perms.data, perms.mt_version)
+                ROW(entity.data, entity.id, entity.mt_version),
+                ROW(perms.data, perms.id, perms.mt_version)
             FROM
                 {schema.For<T>()} AS entity
+            LEFT JOIN
+                {schema.For<EntityPermissionRedirectInfo>()} AS redirect
+            ON
+                entity.id = redirect.id
             INNER JOIN
                 {schema.For<EntityPermissionInfo>()} AS perms
             ON
-                entity.id = perms.id
+                perms.id = COALESCE(redirect.data ->> 'TargetId', entity.id)
             WHERE
                 (
                     (
@@ -67,6 +71,8 @@ public static class KafeQueryable
         EnsureValidPermission(requiredPermission);
         EnsureValidAccountId(accountId);
 
+        var permissionTargetSql = $"COALESCE((SELECT redirect.data ->> 'TargetId' FROM {schema.For<EntityPermissionRedirectInfo>()} AS redirect WHERE redirect.id = d.id), d.id)";
+
         // NB: Anonymous users
         if (accountId.IsEmpty)
         {
@@ -75,7 +81,7 @@ public static class KafeQueryable
             (
                 SELECT (perms.data -> 'GlobalPermission' -> 'EffectivePermission')::int
                 FROM {schema.For<EntityPermissionInfo>()} AS perms
-                WHERE perms.id = d.id
+                WHERE perms.id = {permissionTargetSql}
             )::int & ? = ?
             """;
 
@@ -91,7 +97,7 @@ public static class KafeQueryable
                 COALESCE((perms.data -> 'AccountEntries' -> ? -> 'EffectivePermission')::int, 0)
                     | COALESCE((perms.data -> 'GlobalPermission' -> 'EffectivePermission')::int, 0)
             FROM {schema.For<EntityPermissionInfo>()} AS perms
-            WHERE perms.id = d.id
+            WHERE perms.id = {permissionTargetSql}
         )::int & ? = ?
         """;
         return query.Where(e => e.MatchesSql(
@@ -130,7 +136,7 @@ public static class KafeQueryable
                 nameof(sortString));
         }
 
-        var isNaturalNameSort = typeof(T) == typeof(ProjectInfo)
+        var isNaturalNameSort = typeof(T) == typeof(ProjectInfo) || typeof(T) == typeof(ProjectDetail)
             || typeof(T) == typeof(ProjectGroupInfo)
             || typeof(T) == typeof(PlaylistInfo);
         isNaturalNameSort &= sortString == "name" || sortString.StartsWith("name.", StringComparison.Ordinal);

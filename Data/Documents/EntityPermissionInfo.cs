@@ -45,6 +45,7 @@ public record EntityPermissionEntry(
 
 /// <param name="AccountEntries"> Accounts with permissions to this entity along with source metadata.</param>
 /// <param name="RoleEntries"> Roles with permissions to this entity along with source metadata.</param>
+[StaticKafeType]
 public record EntityPermissionInfo(
     [Hrib] string Id,
     EntityPermissionEntry GlobalPermission,
@@ -54,6 +55,8 @@ public record EntityPermissionInfo(
 ) : IEntity
 {
     public static readonly EntityPermissionInfo Invalid = new();
+
+    Hrib IEntity.Id => Id;
 
     public EntityPermissionInfo() : this(
         Id: Hrib.InvalidValue,

@@ -9,8 +9,12 @@ artifacts/
 *.received.*
 **/node_modules/
 .pnpm-store/
+*.user
 .pi/cache/
 .pi/sessions/
 BenchmarkDotNet.Artifacts/
 *.tar.gz
 *_work_items_*.csv
+archive/
+__pycache__/
+*.sql

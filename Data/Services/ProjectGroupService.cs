@@ -3,51 +3,54 @@ using Kafe.Data.Events;
 using Kafe.Data.Metadata;
 using Marten;
 using Marten.Linq;
-using Marten.Linq.MatchesSql;
 using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Kafe.Data.Documents;
 
 namespace Kafe.Data.Services;
 
-public class ProjectGroupService
+public class ProjectGroupService(
+    IDocumentSession db,
+    BlueprintService blueprintService,
+    EntityMetadataProvider entityMetadataProvider
+)
 {
-    private readonly IDocumentSession db;
-    private readonly OrganizationService organizationService;
-    private readonly EntityMetadataProvider entityMetadataProvider;
-
-    public ProjectGroupService(
-        IDocumentSession db,
-        OrganizationService organizationService,
-        EntityMetadataProvider entityMetadataProvider)
-    {
-        this.db = db;
-        this.organizationService = organizationService;
-        this.entityMetadataProvider = entityMetadataProvider;
-    }
-
     public async Task<Err<ProjectGroupInfo>> Create(
         ProjectGroupInfo @new,
         bool shouldWaitForDaemon = true,
-        CancellationToken token = default
+        CancellationToken ct = default
     )
     {
-        var parseResult = Hrib.Parse(@new.Id);
-        if (parseResult.HasErrors)
+        if (!Hrib.TryParse(@new.Id, out var id, out _))
         {
-            return parseResult.Errors;
+            return Err.Fail<ProjectGroupInfo>(new BadHribDiagnostic(@new.Id));
         }
 
-        var organization = await organizationService.Load(@new.OrganizationId, token);
-        if (organization is null)
+        if (!Hrib.TryParse(@new.OrganizationId, out var organizationId, out _))
         {
-            return Error.NotFound(@new.OrganizationId, "An organization");
+            return Err.Fail<ProjectGroupInfo>(new BadHribDiagnostic(@new.OrganizationId));
         }
 
-        var id = parseResult.Value;
+        var orgErr = await db.KafeLoadAsync<OrganizationInfo>(organizationId, ct);
+        if (orgErr.HasError)
+        {
+            return orgErr.Diagnostic;
+        }
+
+        BlueprintInfo? blueprint = null;
+        if (@new.BlueprintId is not null)
+        {
+            var blueprintErr = await blueprintService.Load(@new.BlueprintId, ct);
+            if (blueprintErr.HasError)
+            {
+                return blueprintErr.Diagnostic;
+            }
+
+            blueprint = blueprintErr.Value;
+        }
+
         if (id == Hrib.Empty)
         {
             id = Hrib.Create();
@@ -59,7 +62,9 @@ public class ProjectGroupService
                 ? @new.CreationMethod
                 : CreationMethod.Api,
             OrganizationId: @new.OrganizationId,
-            Name: @new.Name);
+            Name: @new.Name,
+            BlueprintId: blueprint?.Id
+        );
         db.Events.KafeStartStream<ProjectGroupInfo>(id, created);
 
         if (@new.Description is not null
@@ -88,14 +93,14 @@ public class ProjectGroupService
             db.Events.KafeAppend(id, validationSettingsChanged);
         }
 
-        await db.SaveChangesAsync(token);
+        await db.SaveChangesAsync(ct);
 
         if (shouldWaitForDaemon)
         {
-            await db.TryWaitForEntityPermissions(id, token);
+            await db.TryWaitForEntityPermissions(id, ct);
         }
 
-        return await db.Events.KafeAggregateRequiredStream<ProjectGroupInfo>(id, token: token);
+        return await db.Events.KafeAggregateRequiredStream<ProjectGroupInfo>(id, token: ct);
     }
 
     /// <summary>
@@ -166,29 +171,52 @@ public class ProjectGroupService
     //         .Select(TransferMaps.ToProjectGroupListDto).ToImmutableArray();
     // }
 
-    public async Task<ProjectGroupInfo?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<ProjectGroupInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        return await db.LoadAsync<ProjectGroupInfo>(id.ToString(), token);
+        return await db.KafeLoadAsync<ProjectGroupInfo>(id, token);
     }
 
-    public async Task<Err<ProjectGroupInfo>> Edit(ProjectGroupInfo @new, CancellationToken token = default)
+    public async Task<Err<ProjectGroupInfo>> Edit(ProjectGroupInfo @new, CancellationToken ct = default)
     {
-        var @old = await Load(@new.Id, token);
-        if (@old is null)
+        if (!Hrib.TryParse(@new.Id, out var id, out _))
         {
-            return Error.NotFound(@new.Id);
+            return Err.Fail<ProjectGroupInfo>(new BadHribDiagnostic(@new.Id));
         }
 
-        var eventStream = await db.Events.FetchForExclusiveWriting<ProjectGroupInfo>(@new.Id, token);
+        var oldErr = await db.KafeLoadAsync<ProjectGroupInfo>(id, ct);
+        if (oldErr.HasError)
+        {
+            return oldErr;
+        }
+
+        var @old = oldErr.Value;
+
+        BlueprintInfo? blueprint = null;
+        if (@new.BlueprintId is not null)
+        {
+            var blueprintErr = await blueprintService.Load(@new.BlueprintId, ct);
+            if (blueprintErr.HasError)
+            {
+                return blueprintErr.Diagnostic;
+            }
+
+            blueprint = blueprintErr.Value;
+        }
+
+        var eventStream = await db.Events.FetchForExclusiveWriting<ProjectGroupInfo>(@new.Id, ct);
 
         var infoChanged = new ProjectGroupInfoChanged(
             ProjectGroupId: @new.Id,
             Name: (LocalizedString)@old.Name != @new.Name ? @new.Name : null,
             Description: (LocalizedString?)@old.Description != @new.Description ? @new.Description : null,
-            Deadline: @old.Deadline != @new.Deadline ? @new.Deadline : null);
+            Deadline: @old.Deadline != @new.Deadline ? @new.Deadline : null,
+            BlueprintId: @old.BlueprintId != @new.BlueprintId ? @new.BlueprintId : null
+        );
         if (infoChanged.Name is not null
             || infoChanged.Description is not null
-            || infoChanged.Deadline is not null)
+            || infoChanged.Deadline is not null
+            || infoChanged.BlueprintId is not null
+        )
         {
             eventStream.AppendOne(infoChanged);
         }
@@ -202,9 +230,11 @@ public class ProjectGroupService
 
         if (@old.OrganizationId != @new.OrganizationId)
         {
-            if (!((Hrib)@new.OrganizationId).IsValidNonEmpty)
+            var organizationIdErr = Hrib.TryParseValid(@new.OrganizationId);
+            if (organizationIdErr.HasError)
             {
-                return Error.InvalidOrEmptyHrib(nameof(ProjectGroupInfo.OrganizationId));
+                return new Err<ProjectGroupInfo>(organizationIdErr.Diagnostic)
+                    .ForParameter(group => group.OrganizationId);
             }
 
             eventStream.AppendOne(new ProjectGroupMovedToOrganization(
@@ -221,22 +251,9 @@ public class ProjectGroupService
             ));
         }
 
-        await db.SaveChangesAsync(token);
-        return await db.Events.AggregateStreamAsync<ProjectGroupInfo>(@old.Id, token: token)
+        await db.SaveChangesAsync(ct);
+        return await db.Events.AggregateStreamAsync<ProjectGroupInfo>(@old.Id, token: ct)
                ?? throw new InvalidOperationException($"The project group is no longer present in the database. "
                                                       + "This should never happen.");
-    }
-
-    public async Task<Err<ProjectGroupInfo>> CreateOrEdit(
-        ProjectGroupInfo info,
-        bool shouldWaitForDaemon = true,
-        CancellationToken token = default
-    )
-    {
-        // TODO: Get rid of the unnecessary trip to DB (by calling Load twice).
-        var existing = info.Id == Hrib.InvalidValue ? null : await Load(info.Id, token);
-        return existing is null
-            ? await Create(info, shouldWaitForDaemon: shouldWaitForDaemon, token: token)
-            : await Edit(info, token);
     }
 }

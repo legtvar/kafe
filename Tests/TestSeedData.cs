@@ -26,6 +26,8 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
     public const string Project1Hrib = "testprj0001";
     public const string Project2Hrib = "testprj0002";
     public const string Artifact1Hrib = "testart0001";
+    public const string Project1ArtifactHrib = "testartprj1";
+    public const string Project2ArtifactHrib = "testartprj2";
 
     public async Task Populate(IDocumentStore store, CancellationToken ct)
     {
@@ -37,7 +39,7 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
         var accountService = scope.ServiceProvider.GetRequiredService<AccountService>();
 
         var admin = await accountService.Create(AccountInfo.Create(AdminEmail) with { Id = AdminHrib }, ct);
-        if (admin.HasErrors)
+        if (admin.HasError)
         {
             throw admin.AsException();
         }
@@ -70,7 +72,7 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
                 IsOpen = true
             },
             shouldWaitForDaemon: false,
-            token: ct
+            ct: ct
         );
         await projectGroupService.Create(
             ProjectGroupInfo.Create(Org2Hrib, (LocalizedString)"Test Group 2") with
@@ -79,32 +81,35 @@ public class TestSeedData(IServiceProvider services, ILogger<TestSeedData> logge
                 IsOpen = true
             },
             shouldWaitForDaemon: false,
-            token: ct
+            ct: ct
         );
+
+        var artifactService = scope.ServiceProvider.GetRequiredService<ArtifactService>();
+        await artifactService.Upsert(ArtifactInfo.Create() with { Id = Project1ArtifactHrib }, ct);
+        await artifactService.Upsert(ArtifactInfo.Create() with { Id = Project2ArtifactHrib }, ct);
 
         var projectService = scope.ServiceProvider.GetRequiredService<ProjectService>();
         (await projectService.Upsert(
-            project: ProjectInfo.Create(Group1Hrib, (LocalizedString)"Test Project 1") with
+            project: ProjectInfo.Create(Group1Hrib) with
             {
-                Id = Project1Hrib
+                Id = Project1Hrib,
+                ArtifactId = Project1ArtifactHrib
             },
             existingEntityHandling: ExistingEntityHandling.Insert,
-            shouldSkipValidation: true,
             token: ct
         )).Unwrap();
         (await projectService.Upsert(
-            project: ProjectInfo.Create(Group2Hrib, (LocalizedString)"Test Project 2") with
+            project: ProjectInfo.Create(Group2Hrib) with
             {
-                Id = Project2Hrib
+                Id = Project2Hrib,
+                ArtifactId = Project2ArtifactHrib
             },
             existingEntityHandling: ExistingEntityHandling.Insert,
-            shouldSkipValidation: true,
             token: ct
         )).Unwrap();
 
-        var artifactService = scope.ServiceProvider.GetRequiredService<ArtifactService>();
-        await artifactService.Create(
-            ArtifactInfo.Create(LocalizedString.CreateInvariant("Test Artifact 1")) with
+        await artifactService.Upsert(
+            ArtifactInfo.Create() with
             {
                 Id = Artifact1Hrib
             },

@@ -1,0 +1,25 @@
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Kafe.Mate;
+
+public class BlendShardAnalyzer
+    : IShardAnalyzer
+{
+    public ValueTask<Err<ShardAnalysis>> Analyze(ShardAnalyzerContext context, CancellationToken token = default)
+    {
+        // TODO: This is where the analysis of the blend file should happen (i.e. at the very least this method
+        //       should make sure that the file is really a valid Blender scene and is not corrupted.)
+        return ValueTask.FromResult(Err.Succeed(new ShardAnalysis(
+            payload: new BlendInfo(
+                FileExtension: Const.BlendFileExtension,
+                MimeType: Const.BlendMimeType,
+                Error: null
+            ),
+            fileExtension: Const.BlendFileExtension
+        )
+        {
+            MimeType = Const.BlendMimeType
+        }));
+    }
+}

@@ -1,35 +1,42 @@
-﻿using Marten.Events.CodeGeneration;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Text.Json.Serialization;
-using System.Threading.Tasks;
+﻿using System;
 
 namespace Kafe.Data.Events;
 
-public interface IShardEvent
-{
-    [Hrib]
-    string ShardId { get; }
-}
+public record ShardCreated(
+    [Hrib] string ShardId,
+    string FileName,
+    CreationMethod CreationMethod,
+    long? FileLength,
+    string? MimeType,
+    KafeObject Payload,
+    DateTimeOffset? CreatedAt = null
+);
 
-public interface IShardCreated : IShardEvent
-{
-    CreationMethod CreationMethod { get; }
+public record ShardPayloadSet(
+    [Hrib] string ShardId,
+    KafeObject Payload,
+    ExistingValueHandling ExistingValueHandling
+);
 
-    [Hrib]
-    string ArtifactId { get; }
+public record ShardInfoChanged(
+    [Hrib] string ShardId,
+    string? FileName,
+    long? FileLength,
+    string? MimeType
+);
 
-    string? UploadFileName { get; }
-}
+public record ShardLinkAdded(
+    [Hrib] string SourceShardId,
+    [Hrib] string DestinationShardId,
+    KafeObject LinkPayload
+);
 
-public interface IShardVariantAdded : IShardEvent
-{
-    string Name { get; }
-}
-
-public interface IShardVariantRemoved : IShardEvent
-{
-    string Name { get; }
-}
+/// <summary>
+/// Removes a shard link. <see cref="DestinationShardId"/> and <see cref="LinkPayload"/> can be used to specify which
+/// links will be removed.
+/// </summary>
+public record ShardLinkRemoved(
+    [Hrib] string SourceShardId,
+    [Hrib] string? DestinationShardId,
+    KafeObject? LinkPayload
+);

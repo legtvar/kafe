@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Alba;
 using Alba.Security;
 using Kafe.Data.Options;
+using Kafe.Data.Projections;
 using Marten;
 using Marten.Events.Daemon.Coordination;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,8 +18,21 @@ using Xunit.Sdk;
 
 namespace Kafe.Tests;
 
-public class ApiFixture(IMessageSink diagnosticSink) : IAsyncLifetime
+public class ApiFixture : IAsyncLifetime
 {
+    private readonly string? permissionProjection;
+
+    public ApiFixture(IMessageSink diagnosticSink)
+        : this(diagnosticSink, null)
+    {
+    }
+
+    protected ApiFixture(IMessageSink diagnosticSink, string? permissionProjection)
+    {
+        DiagnosticSink = diagnosticSink;
+        this.permissionProjection = permissionProjection;
+    }
+
     public const string TestLogTemplate
         = "[{Timestamp:HH:mm:ss.fff} {Level:u3} {SourceContext}]{NewLine}{Message:lj}{NewLine}{Exception}";
 
@@ -26,7 +40,7 @@ public class ApiFixture(IMessageSink diagnosticSink) : IAsyncLifetime
         = $"test_{DateTimeOffset.UtcNow:yyyy_MM_dd_T_HH_mm}_{Guid.NewGuid().ToString()[..8]}";
 
     public IAlbaHost Host { get; private set; } = null!;
-    public IMessageSink DiagnosticSink { get; } = diagnosticSink;
+    public IMessageSink DiagnosticSink { get; }
 
     public async ValueTask InitializeAsync()
     {
@@ -53,6 +67,10 @@ public class ApiFixture(IMessageSink diagnosticSink) : IAsyncLifetime
                         mo.Projections.Errors.SkipSerializationErrors = false;
                         mo.Projections.RebuildErrors.SkipApplyErrors = false;
                         mo.Projections.RebuildErrors.SkipSerializationErrors = false;
+                        if (permissionProjection == "trickling")
+                        {
+                            PermissionProjectionRegistration.UseTricklingProjection(mo);
+                        }
                     }
                 );
                 services.InitializeMartenWith<TestSeedData>();

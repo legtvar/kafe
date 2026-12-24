@@ -1,43 +1,38 @@
-using System.Collections;
-using System.Collections.Generic;
+using System;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kafe.Api;
 
 public static class ControllerBaseExtensions
 {
-    public static ActionResult KafeErrResult<T>(this ControllerBase controller, Err<T> err)
+    extension(ControllerBase controller)
     {
-        if (!err.HasErrors)
+        public ActionResult KafeErrResult<T>(Err<T> err)
         {
+            if (err.HasError)
+            {
+                var factory = controller.HttpContext.RequestServices.GetRequiredService<KafeProblemDetailsFactory>();
+                return factory.CreateProblemDetails(err.Diagnostic.Value).ToActionResult();
+            }
+
             return new OkObjectResult(err.Value);
         }
 
-        var pd = KafeProblemDetails.Create(
-            httpContext: controller.HttpContext,
-            modelState: controller.ModelState,
-            skipFrames: 2
-        );
-        pd.Errors = pd.Errors.AddRange(err.Errors);
-
-        return new ObjectResult(pd)
+        public ActionResult KafeErrorResult(Diagnostic? diagnostic)
         {
-            StatusCode = pd.Status
-        };
-    }
+            if (diagnostic is null)
+            {
+                throw new ArgumentNullException(nameof(diagnostic), "An error result cannot contain a null diagnostic.");
+            }
 
-    public static ActionResult KafeErrorResult(this ControllerBase controller, params IEnumerable<Error> errors)
-    {
-        var pd = KafeProblemDetails.Create(
-            httpContext: controller.HttpContext,
-            modelState: controller.ModelState,
-            skipFrames: 2
-        );
-        pd.Errors = pd.Errors.AddRange(errors);
+            return controller.KafeErrorResult(diagnostic.Value);
+        }
 
-        return new ObjectResult(pd)
+        public ActionResult KafeErrorResult(Diagnostic diagnostic)
         {
-            StatusCode = pd.Status
-        };
+            var factory = controller.HttpContext.RequestServices.GetRequiredService<KafeProblemDetailsFactory>();
+            return factory.CreateProblemDetails(diagnostic).ToActionResult();
+        }
     }
 }

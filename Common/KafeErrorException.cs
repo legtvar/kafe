@@ -1,25 +1,33 @@
 using System;
-using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 
 namespace Kafe;
 
 public class KafeErrorException : Exception
 {
-    public KafeErrorException(Error error) : base(error.Message.ToString(), error.InnerException)
+    public KafeErrorException(Diagnostic diagnostic)
+        : base($"A diagnostic with a '{diagnostic.Payload.GetType().Name}' payload has been thrown as exception. "
+            + FormatDiagnostic(diagnostic))
     {
-        InnerErrors = [error];
-        StackTrace = error.StackTrace;
+        Diagnostic = diagnostic;
+        StackTrace = diagnostic.StackTrace;
     }
 
-    public KafeErrorException(ImmutableArray<Error> errors)
-        : base($"One or more KAFE errors occurred:{string.Join("\n- ", errors.Select(e => e.Message))}")
-    {
-        InnerErrors = errors;
-        StackTrace = errors.FirstOrDefault().StackTrace;
-    }
-
-    public ImmutableArray<Error> InnerErrors { get; }
+    public Diagnostic Diagnostic { get; }
 
     public override string? StackTrace { get; }
+
+    private static string FormatDiagnostic(Diagnostic diagnostic)
+    {
+        var message = diagnostic.ToString(CultureInfo.InvariantCulture);
+        if (diagnostic.ParameterPath is not null)
+        {
+            message = $"{message} (Parameter: {diagnostic.ParameterPath.ToJsonPointer()})";
+        }
+
+        return diagnostic.Children.IsDefaultOrEmpty
+            ? message
+            : $"{message} {string.Join(" | ", diagnostic.Children.Select(FormatDiagnostic))}";
+    }
 }

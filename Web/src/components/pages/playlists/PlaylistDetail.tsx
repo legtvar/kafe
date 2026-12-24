@@ -60,19 +60,25 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                     <>
                         <WithTitle title={t('title.playlist', { playlist: playlist.getName() })} />
                         <AwaitMultiAPI
-                            request={(api) => artifacts.map((artifact) => api.artifacts.getById(artifact.id))}
+                            request={(api) =>
+                                artifacts.map(async (entry) =>
+                                    entry.isAvailable
+                                        ? api.artifacts.getById(entry.id)
+                                        : ({ data: null, status: 200 } as ApiResponse<null>),
+                                )
+                            }
                         >
                             {(artifacts) => (
                                 <AwaitMultiAPI
                                     request={(api) =>
                                         artifacts.map(async (artifact) => {
-                                            const videoShard = artifact.shards.filter(
+                                            const videoShard = artifact?.shards.filter(
                                                 (shard) => shard.kind === 'video',
                                             )[0];
                                             if (videoShard) {
                                                 return api.shards.getById(videoShard.id);
                                             }
-                                            return { data: null } as ApiResponse<null>;
+                                            return { data: null, status: 200 } as ApiResponse<null>;
                                         })
                                     }
                                 >
@@ -87,10 +93,12 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                                                             <Box></Box>
                                                         ) : artifacts.length < item ? (
                                                             <Navigate to="../1" />
+                                                        ) : !artifacts[item - 1] ? (
+                                                            <Text>{playlist.getEntryDisplayName(playlist.entries[item - 1])}</Text>
                                                         ) : (
                                                             <ContentViewer
                                                                 key={0}
-                                                                artifact={artifacts[item - 1]}
+                                                                artifact={artifacts[item - 1]!}
                                                                 autoplay
                                                                 videoProps={{
                                                                     onEnded: () => {
@@ -115,16 +123,16 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                                                     {artifacts.length > 0 && (
                                                         <VStack alignItems="start">
                                                             <Text fontSize="2xl" fontWeight="bold">
-                                                                {artifacts[item - 1].getDisplayName()}
+                                                                {artifacts[item - 1]?.getDisplayName()}
                                                             </Text>
-                                                            {artifacts[item - 1].containingProjects[0] && (
+                                                            {artifacts[item - 1]?.containingProjects[0] && (
                                                                 <AwaitAPI
                                                                     request={(api) =>
                                                                         api.projects.getById(
-                                                                            artifacts[item - 1].containingProjects[0].id,
+                                                                            artifacts[item - 1]!.containingProjects[0].id,
                                                                         )
                                                                     }
-                                                                    key={artifacts[item - 1].containingProjects[0].id}
+                                                                    key={artifacts[item - 1]!.containingProjects[0].id}
                                                                     loader={<></>}
                                                                     error={<></>}
                                                                 >
@@ -247,7 +255,7 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                                                                                     overflowX="hidden"
                                                                                     whiteSpace="nowrap"
                                                                                 >
-                                                                                    {artifact.getDisplayName()}
+                                                                                    {artifact ? artifact.getDisplayName() : playlist.getEntryDisplayName(playlist.entries[i])}
                                                                                 </Box>
                                                                                 <Box
                                                                                     w={20}
@@ -257,7 +265,7 @@ export function PlaylistDetail(props: IPlaylistDetailProps) {
                                                                                 >
                                                                                     {(
                                                                                         shards[i]?.variants as any
-                                                                                    ).original?.duration?.split(
+                                                                                    )?.original?.duration?.split(
                                                                                         '.',
                                                                                     )[0] || 'unknown'}
                                                                                 </Box>

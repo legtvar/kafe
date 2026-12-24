@@ -9,6 +9,7 @@ using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record OrganizationInfo(
     [Hrib] string Id,
 
@@ -35,6 +36,8 @@ public record OrganizationInfo(
     )
     {
     }
+
+    Hrib IEntity.Id => Id;
 
     /// <summary>
     /// Creates a bare-bones but valid <see cref="OrganizationInfo"/>.

@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;
@@ -12,40 +13,30 @@ using Marten.Linq;
 
 namespace Kafe.Data.Services;
 
-public class OrganizationService
+public class OrganizationService(
+    IDocumentSession db,
+    EntityMetadataProvider entityMetadataProvider
+)
 {
-    private readonly IDocumentSession db;
-    private readonly EntityMetadataProvider entityMetadataProvider;
-
-    public OrganizationService(
-        IDocumentSession db,
-        EntityMetadataProvider entityMetadataProvider)
+    public async Task<Err<OrganizationInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        this.db = db;
-        this.entityMetadataProvider = entityMetadataProvider;
+        return await db.KafeLoadAsync<OrganizationInfo>(id, token);
     }
 
-    public async Task<OrganizationInfo?> Load(Hrib id, CancellationToken token = default)
-    {
-        return await db.LoadAsync<OrganizationInfo>(id.ToString(), token: token);
-    }
-
-    public async Task<ImmutableArray<OrganizationInfo>> LoadMany(
-        IEnumerable<Hrib> ids,
+    public async Task<Err<ImmutableArray<OrganizationInfo>>> LoadMany(
+        IReadOnlyList<Hrib> ids,
         CancellationToken token = default)
     {
-        return (await db.KafeLoadManyAsync<OrganizationInfo>(ids.ToImmutableArray(), token)).Unwrap();
+        return await db.KafeLoadManyAsync<OrganizationInfo>(ids, token);
     }
 
     public async Task<Err<OrganizationInfo>> Create(OrganizationInfo @new, CancellationToken token = default)
     {
-        var parseResult = Hrib.Parse(@new.Id);
-        if (parseResult.HasErrors)
+        if (!Hrib.TryParse(@new.Id, out var id, out _))
         {
-            return parseResult.Errors;
+            return Err.Fail<OrganizationInfo>(new BadHribDiagnostic(@new.Id));
         }
 
-        var id = parseResult.Value;
         if (id == Hrib.Empty)
         {
             id = Hrib.Create();
@@ -66,11 +57,12 @@ public class OrganizationService
 
     public async Task<Err<OrganizationInfo>> Edit(OrganizationInfo modified, CancellationToken token = default)
     {
-        var @old = await Load(modified.Id, token);
-        if (@old is null)
+        var oldErr = await Load(modified.Id, token);
+        if (oldErr.HasError)
         {
-            return Error.NotFound(modified.Id);
+            return oldErr.Diagnostic;
         }
+        var @old = oldErr.Value;
 
         if ((LocalizedString)@old.Name != modified.Name)
         {
@@ -84,9 +76,9 @@ public class OrganizationService
                     + "This should never happen.");
         }
 
-        return Error.Unmodified($"organization {modified.Id}");
+        return Err.Warn(modified, new EntityUnmodifiedDiagnostic(typeof(OrganizationInfo), [modified.Id]));
     }
-    
+
     /// <summary>
     /// Filter of organizations.
     /// </summary>
@@ -125,7 +117,7 @@ public class OrganizationService
             query = (IMartenQueryable<OrganizationInfo>)query
                 .WhereContainsLocalized(nameof(OrganizationInfo.Name), filter.Name);
         }
-        
+
         if (!string.IsNullOrEmpty(sort))
         {
             query = (IMartenQueryable<OrganizationInfo>)query.OrderBySortString(entityMetadataProvider, sort);

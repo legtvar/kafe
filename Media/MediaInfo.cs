@@ -1,13 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Kafe.Media;
 
+[StaticKafeType, ShardAnalyzer(typeof(MediaShardAnalyzer))]
 public record MediaInfo(
     string FileExtension,
     string FormatName,
@@ -20,8 +16,15 @@ public record MediaInfo(
     ImmutableArray<SubtitleStreamInfo> SubtitleStreams,
     bool IsCorrupted = false,
     string? Error = null
-)
+) : IShardPayload
 {
+    public static string Moniker => "media";
+
+    public static LocalizedString Title { get; } = LocalizedString.Create(
+        (Const.InvariantCulture, "Audiovisual file"),
+        (Const.CzechCulture, "Audiovizuální soubor")
+    );
+
     public static MediaInfo Invalid { get; } = new(
         FileExtension: Const.InvalidFileExtension,
         FormatName: Const.InvalidFormatName,

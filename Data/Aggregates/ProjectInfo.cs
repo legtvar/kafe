@@ -1,51 +1,31 @@
 using System;
 using System.Collections.Immutable;
-using System.Linq;
 using JasperFx.Events;
 using Kafe.Data.Events;
-using Marten.Events;
 using Marten.Events.Aggregation;
 using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record ProjectInfo(
-    [Hrib] string Id,
+    [property:Hrib]
+    string Id,
 
     CreationMethod CreationMethod,
 
-    [Hrib] string ProjectGroupId,
+    [property:Hrib]
+    string ProjectGroupId,
 
-    ImmutableArray<ProjectAuthorInfo> Authors,
-
-    ImmutableArray<ProjectArtifactInfo> Artifacts,
+    [property:Hrib]
+    string? ArtifactId,
 
     ImmutableArray<ProjectReviewInfo> Reviews,
 
-    [property:Sortable]
-    [property:LocalizedString]
-    ImmutableDictionary<string, string> Name,
-
-    [Hrib] string? OwnerId,
-
-    [property:Sortable]
-    [property:LocalizedString]
-    ImmutableDictionary<string, string>? Description = null,
-
-    [property:Sortable]
-    [property:LocalizedString]
-    ImmutableDictionary<string, string>? Genre = null,
-
-    string? AiUsageDeclaration = null,
-
-    string? HearAboutUs = null,
-
-    bool IsPublishedForUnlimitedTime = false,
+    [property:Hrib]
+    string? OwnerId,
 
     Permission GlobalPermissions = Permission.None,
-
-    [property:Sortable]
-    DateTimeOffset ReleasedOn = default,
 
     [property:Sortable]
     bool IsLocked = false
@@ -53,21 +33,22 @@ public record ProjectInfo(
 {
     public static readonly ProjectInfo Invalid = new();
 
+    static string IKafeTypeMetadata.Moniker => "project";
+
+    static LocalizedString IKafeTypeMetadata.Title { get; } = LocalizedString.Create(
+        (Const.InvariantCulture, "Project"),
+        (Const.CzechCulture, "Projekt")
+    );
+
+    Hrib IEntity.Id => Id;
+
     public ProjectInfo() : this(
         Id: Hrib.InvalidValue,
         CreationMethod: CreationMethod.Unknown,
         ProjectGroupId: Hrib.InvalidValue,
-        Authors: [],
-        Artifacts: [],
+        ArtifactId: Hrib.InvalidValue,
         Reviews: [],
-        Name: LocalizedString.CreateInvariant(Const.InvalidName),
-        Description: null,
-        Genre: null,
-        AiUsageDeclaration: null,
-        HearAboutUs: null,
-        IsPublishedForUnlimitedTime: false,
         GlobalPermissions: Permission.None,
-        ReleasedOn: default,
         IsLocked: false,
         OwnerId: null
     )
@@ -78,27 +59,16 @@ public record ProjectInfo(
     /// Creates a bare-bones but valid <see cref="ProjectInfo"/>.
     /// </summary>
     [MartenIgnore]
-    public static ProjectInfo Create(Hrib projectGroupId, LocalizedString name)
+    public static ProjectInfo Create(Hrib projectGroupId)
     {
         return new()
         {
             Id = Hrib.EmptyValue,
-            ProjectGroupId = projectGroupId.RawValue,
-            Name = name
+            ArtifactId = Hrib.EmptyValue,
+            ProjectGroupId = projectGroupId.RawValue
         };
     }
 }
-
-public record ProjectAuthorInfo(
-    [Hrib] string Id,
-    ProjectAuthorKind Kind,
-    ImmutableArray<string> Roles
-) : IEntity;
-
-public record ProjectArtifactInfo(
-    [Hrib] string Id,
-    string? BlueprintSlot
-) : IEntity;
 
 public record ProjectReviewInfo(
     [Hrib] string? ReviewerId,
@@ -120,122 +90,17 @@ public class ProjectInfoProjection : SingleStreamProjection<ProjectInfo, string>
             Id: e.ProjectId,
             CreationMethod: e.CreationMethod,
             ProjectGroupId: e.ProjectGroupId,
-            Authors: ImmutableArray<ProjectAuthorInfo>.Empty,
-            Artifacts: ImmutableArray<ProjectArtifactInfo>.Empty,
-            Reviews: ImmutableArray<ProjectReviewInfo>.Empty,
-            Name: e.Name,
-            OwnerId: e.OwnerId);
+            ArtifactId: e.ArtifactId,
+            Reviews: [],
+            OwnerId: e.OwnerId
+        );
     }
 
-    public ProjectInfo Apply(ProjectInfoChanged e, ProjectInfo p)
+    public ProjectInfo Apply(ProjectArtifactSet e, ProjectInfo p)
     {
         return p with
         {
-            Name = e.Name ?? p.Name,
-            Description = e.Description ?? p.Description,
-            ReleasedOn = e.ReleasedOn ?? p.ReleasedOn,
-            Genre = e.Genre ?? p.Genre,
-            AiUsageDeclaration = e.AiUsageDeclaration ?? p.AiUsageDeclaration,
-            HearAboutUs = e.HearAboutUs ?? p.HearAboutUs,
-            IsPublishedForUnlimitedTime = e.IsPublishedForUnlimitedTime ?? p.IsPublishedForUnlimitedTime
-        };
-    }
-
-    public ProjectInfo Apply(ProjectAuthorAdded e, ProjectInfo p)
-    {
-        if (p.Authors.IsDefault)
-        {
-            p = p with { Authors = ImmutableArray<ProjectAuthorInfo>.Empty };
-        }
-
-        var author = p.Authors.SingleOrDefault(a => a.Id == e.AuthorId && a.Kind == e.Kind);
-        if (author is not null && e.Roles.HasValue && !e.Roles.Value.IsDefault)
-        {
-            author.Roles
-                .Union(e.Roles)
-                .ToImmutableArray();
-        }
-        else
-        {
-            author = new ProjectAuthorInfo(
-                Id: e.AuthorId,
-                Kind: e.Kind,
-                Roles: e.Roles.HasValue && !e.Roles.Value.IsDefault ? e.Roles.Value : []);
-        }
-
-        return p with
-        {
-            Authors = p.Authors.Add(author)
-        };
-    }
-
-    public ProjectInfo Apply(ProjectAuthorRemoved e, ProjectInfo p)
-    {
-        if (p.Authors.IsDefault)
-        {
-            return p;
-        }
-
-        if (e.Roles is null)
-        {
-            return p with
-            {
-                Authors = p.Authors.RemoveAll(a => a.Id == e.AuthorId && a.Kind == (e.Kind ?? a.Kind))
-            };
-        }
-
-        return p with
-        {
-            Authors = p.Authors
-                .Select(a =>
-                {
-                    if (a.Id != e.AuthorId || a.Kind != (e.Kind ?? a.Kind))
-                    {
-                        return a;
-                    }
-
-                    return a with
-                    {
-                        Roles = a.Roles.RemoveAll(r => e.Roles.Value.Contains(r))
-                    };
-                })
-                .Where(a => a.Roles.Length > 0)
-                .ToImmutableArray()
-        };
-
-    }
-
-    public ProjectInfo Apply(ProjectArtifactAdded e, ProjectInfo p)
-    {
-        var projectArtifact = new ProjectArtifactInfo(
-            Id: e.ArtifactId,
-            BlueprintSlot: e.BlueprintSlot);
-
-        if (p.Artifacts.IsDefault)
-        {
-            p = p with
-            {
-                Artifacts = [projectArtifact]
-            };
-        }
-
-        return p with
-        {
-            Artifacts = p.Artifacts.RemoveAll(a => a.Id == e.ArtifactId)
-                .Add(projectArtifact)
-        };
-    }
-
-    public ProjectInfo Apply(ProjectArtifactRemoved e, ProjectInfo p)
-    {
-        if (p.Artifacts.IsDefault)
-        {
-            return p;
-        }
-
-        return p with
-        {
-            Artifacts = p.Artifacts.RemoveAll(a => a.Id == e.ArtifactId)
+            ArtifactId = e.ArtifactId
         };
     }
 

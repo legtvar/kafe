@@ -1,8 +1,22 @@
+using Kafe;
+
+using Kafe.Data;
+using Kafe.Data.Options;
+using Kafe.Data.Services;
+using Kafe.Pigeons;
 using Kafe.Pigeons.Endpoints;
+using Kafe.Pigeons.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddKafe(builder.Configuration, builder.Environment, options => options.AddMod<CommonMod>());
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSingleton<PigeonsService>();
+builder.Services.AddSingleton<StorageService>();
+builder.Services.AddSingleton<IFindShardFile, LocalFindShardFile>();
+builder.Services.AddOptions<StorageOptions>()
+    .BindConfiguration("Storage")
+    .ValidateDataAnnotations();
 builder.WebHost.UseKestrel();
 
 var app = builder.Build();

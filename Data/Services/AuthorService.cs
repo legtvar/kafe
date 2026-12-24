@@ -1,4 +1,5 @@
-﻿using Kafe.Data.Aggregates;
+﻿using Kafe.Diagnostics;
+using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;
 using Marten;
@@ -12,30 +13,20 @@ using System.Threading.Tasks;
 
 namespace Kafe.Data.Services;
 
-public class AuthorService
+public class AuthorService(
+    IDocumentSession db,
+    AccountService accountService,
+    EntityMetadataProvider entityMetadataProvider
+)
 {
-    private readonly IDocumentSession db;
-    private readonly AccountService accountService;
-    private readonly EntityMetadataProvider entityMetadataProvider;
-
-    public AuthorService(
-        IDocumentSession db,
-        AccountService accountService,
-        EntityMetadataProvider entityMetadataProvider)
-    {
-        this.db = db;
-        this.accountService = accountService;
-        this.entityMetadataProvider = entityMetadataProvider;
-    }
-
     public async Task<Err<AuthorInfo>> Create(
         AuthorInfo @new,
         Hrib? ownerId = null,
         CancellationToken token = default)
     {
-        if (!Hrib.TryParse(@new.Id, out var id, out var error))
+        if (!Hrib.TryParse(@new.Id, out var id, out _))
         {
-            return new Error(error);
+            return Err.Fail<AuthorInfo>(new BadHribDiagnostic(@new.Id));
         }
 
         if (id == Hrib.Empty)
@@ -86,11 +77,13 @@ public class AuthorService
 
     public async Task<Err<AuthorInfo>> Edit(AuthorInfo modified, CancellationToken token = default)
     {
-        var @old = await Load(modified.Id, token);
-        if (@old is null)
+        var oldErr = await Load(modified.Id, token);
+        if (oldErr.HasError)
         {
-            return Error.NotFound(modified.Id);
+            return oldErr;
         }
+
+        var @old = oldErr.Value;
 
         if (@old.Uco != modified.Uco
             || @old.Bio != modified.Bio
@@ -115,7 +108,7 @@ public class AuthorService
                     + "This should never happen.");
         }
 
-        return Error.Unmodified($"author {modified.Id}");
+        return Err.Warn(modified, new EntityUnmodifiedDiagnostic(typeof(AuthorInfo), [modified.Id]));
     }
 
     /// <summary>
@@ -186,13 +179,16 @@ public class AuthorService
         return (await query.ToListAsync(token)).ToImmutableArray();
     }
 
-    public async Task<AuthorInfo?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<AuthorInfo>> Load(Hrib id, CancellationToken ct = default)
     {
-        return await db.LoadAsync<AuthorInfo>(id.ToString(), token);
+        return await db.KafeLoadAsync<AuthorInfo>(id, ct);
     }
 
-    public async Task<ImmutableArray<AuthorInfo>> LoadMany(IEnumerable<Hrib> ids, CancellationToken token = default)
+    public async Task<Err<ImmutableArray<AuthorInfo>>> LoadMany(
+        IReadOnlyList<Hrib> ids,
+        CancellationToken ct = default
+    )
     {
-        return (await db.KafeLoadManyAsync<AuthorInfo>(ids.ToImmutableArray(), token)).Unwrap();
+        return await db.KafeLoadManyAsync<AuthorInfo>(ids, ct);
     }
 }

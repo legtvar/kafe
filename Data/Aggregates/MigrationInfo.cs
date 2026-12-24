@@ -12,9 +12,9 @@ public record MigrationInfo(
     [Hrib] string Id,
     [Hrib] string EntityId,
     string OriginalStorageName,
-    string OriginalId,
-    ImmutableDictionary<string, string> MigrationMetadata,
-    DateTimeOffset CreatedOn,
+    object OriginalId,
+    ImmutableDictionary<string, object> MigrationMetadata,
+    DateTimeOffset MigratedOn,
     DateTimeOffset ChangedOn)
     : IEntity
 {
@@ -25,18 +25,20 @@ public record MigrationInfo(
         EntityId: Hrib.InvalidValue,
         OriginalStorageName: string.Empty,
         OriginalId: string.Empty,
-        MigrationMetadata: ImmutableDictionary<string, string>.Empty,
-        CreatedOn: default,
+        MigrationMetadata: ImmutableDictionary<string, object>.Empty,
+        MigratedOn: default,
         ChangedOn: default
     )
     {
     }
 
+    Hrib IEntity.Id => Id;
+
     /// <summary>
     /// Creates a bare-bones but valid <see cref="MigrationInfo"/>.
     /// </summary>
     [MartenIgnore]
-    public static MigrationInfo Create(string originalStorageName, string originalId, Hrib migratedEntityId)
+    public static MigrationInfo Create(string originalStorageName, object originalId, Hrib migratedEntityId)
     {
         return new MigrationInfo
         {
@@ -54,15 +56,15 @@ public class MigrationInfoProjection : SingleStreamProjection<MigrationInfo, str
     {
     }
 
-    public static MigrationInfo Create(IEvent<MigrationUndergone> e)
+    public static MigrationInfo Create(IEvent<MigrationCreated> e)
     {
         return new MigrationInfo(
             Id: e.Data.MigrationId,
             EntityId: e.Data.EntityId,
             OriginalStorageName: e.Data.OriginalStorageName,
             OriginalId: e.Data.OriginalId,
-            MigrationMetadata: e.Data.MigrationMetadata ?? ImmutableDictionary<string, string>.Empty,
-            CreatedOn: e.Timestamp,
+            MigrationMetadata: e.Data.MigrationMetadata ?? ImmutableDictionary<string, object>.Empty,
+            MigratedOn: e.Timestamp,
             ChangedOn: e.Timestamp);
     }
 
@@ -73,7 +75,7 @@ public class MigrationInfoProjection : SingleStreamProjection<MigrationInfo, str
             OriginalStorageName = e.Data.OriginalStorageName ?? m.OriginalStorageName,
             OriginalId = e.Data.OriginalId ?? m.OriginalId,
             MigrationMetadata = m.MigrationMetadata.SetItems(
-                e.Data.MigrationMetadata ?? ImmutableDictionary<string, string>.Empty),
+                e.Data.MigrationMetadata ?? ImmutableDictionary<string, object>.Empty),
             ChangedOn = e.Timestamp
         };
     }

@@ -7,6 +7,7 @@ using JasperFx.Core;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record AuthorInfo(
     [Hrib] string Id,
 
@@ -42,6 +43,8 @@ public record AuthorInfo(
     )
     {
     }
+
+    Hrib IEntity.Id => Id;
 
     /// <summary>
     /// Creates a bare-bones but valid <see cref="AuthorInfo"/>.

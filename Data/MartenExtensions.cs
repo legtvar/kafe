@@ -5,13 +5,16 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using JasperFx.Events;
+using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
+using Kafe.Data.Diagnostics;
 using Kafe.Data.Documents;
 using Marten;
 using Marten.Events;
 using IEventOperations = Marten.Events.IEventOperations;
 using IEventStoreOperations = Marten.Events.IEventStoreOperations;
 using IQueryEventStore = Marten.Events.IQueryEventStore;
+using Marten.Exceptions;
 
 namespace Kafe.Data;
 
@@ -20,165 +23,223 @@ namespace Kafe.Data;
 /// </summary>
 public static class MartenExtensions
 {
-    public static async Task<Err<T>> KafeLoadAsync<T>(
-        this IQuerySession db,
-        Hrib id,
-        CancellationToken token = default
-    )
-        where T : IEntity
+    extension(IEventOperations ops)
     {
-        var entity = await db.LoadAsync<T>(id.ToString(), token: token);
-        if (entity is not null)
+        public StreamAction KafeStartStream<TAggregate>(
+            Hrib id,
+            params IEnumerable<object> events
+        ) where TAggregate : class, IEntity
         {
-            return entity;
+            return ops.StartStream<TAggregate>(streamKey: id.ToString(), events: events);
         }
 
-        return Error.NotFound(id, DataConst.GetLocalizedName(typeof(T)).Invariant);
-    }
-
-    /// <summary>
-    /// Asynchronously loads entities of type <typeparamref name="T"/> specified by <paramref name="ids"/>.
-    /// </summary>
-    /// <remarks>
-    /// Returns entities in the same order as in <paramref name="ids"/> and respects duplicates.
-    /// Returns an <see cref="Error"/>, if any of the ids cannot be found.
-    /// Even in case of error, returns the entities that were found.
-    /// </remarks>
-    public static async Task<Err<ImmutableArray<T>>> KafeLoadManyAsync<T>(
-        this IQuerySession db,
-        ImmutableArray<Hrib> ids,
-        CancellationToken token = default
-    ) where T : notnull, IEntity
-    {
-        var stringIds = ids.Select(i => (string)i).ToImmutableArray();
-        var entities = (await db.LoadManyAsync<T>(
-                token: token,
-                ids: stringIds
-            ))
-            .ToImmutableArray()
-            .SortEntitiesBy(ids);
-        if (entities.Length != ids.Length)
+        public StreamAction KafeStartStream<TAggregate>(
+            Hrib id,
+            params object[] events
+        ) where TAggregate : class, IEntity
         {
-            var missingIds = stringIds.Except(entities.Select(e => e.Id)).ToImmutableArray();
-            var notFoundError = Error.NotFound(
-                "Some of the sought entities could not be found: "
-                + $"{string.Join(", ", missingIds)}."
-            );
-            return (entities, notFoundError);
+            return ops.KafeStartStream<TAggregate>(id, events.AsEnumerable());
         }
 
-        return entities;
+        public StreamAction KafeAppend(
+            Hrib streamId,
+            params IEnumerable<object> events
+        )
+        {
+            return ops.Append(streamId.ToString(), events);
+        }
+
+        public StreamAction KafeAppend(
+            Hrib streamId,
+            params object[] events
+        )
+        {
+            return ops.KafeAppend(streamId, events.AsEnumerable());
+        }
     }
 
-    public static StreamAction KafeStartStream<TAggregate>(
-        this IEventOperations ops,
-        Hrib id,
-        IEnumerable<object> events
-    ) where TAggregate : class, IEntity
+    extension(IQueryEventStore store)
     {
-        return ops.StartStream<TAggregate>(streamKey: id.ToString(), events: events);
-    }
-
-    public static StreamAction KafeStartStream<TAggregate>(
-        this IEventOperations ops,
-        Hrib id,
-        params object[] events
-    ) where TAggregate : class, IEntity
-    {
-        return KafeStartStream<TAggregate>(ops, id, events.AsEnumerable());
-    }
-
-    public static StreamAction KafeAppend(
-        this IEventOperations ops,
-        Hrib streamId,
-        IEnumerable<object> events
-    )
-    {
-        return ops.Append(streamId.ToString(), events);
-    }
-
-    public static StreamAction KafeAppend(
-        this IEventOperations ops,
-        Hrib streamId,
-        params object[] events
-    )
-    {
-        return KafeAppend(ops, streamId, events.AsEnumerable());
-    }
-
-    public static Task<T?> KafeAggregateStream<T>(
-        this IQueryEventStore store,
-        Hrib id,
-        long version = 0L,
-        DateTimeOffset? timestamp = null,
-        T? state = null,
-        long fromVersion = 0L,
-        CancellationToken token = default
-    )
-        where T : class, IEntity
-    {
-        return store.AggregateStreamAsync(
-            streamKey: id.ToString(),
-            version: version,
-            timestamp: timestamp,
-            state: state,
-            fromVersion: fromVersion,
-            token: token
-        );
-    }
-
-    public static async Task<T> KafeAggregateRequiredStream<T>(
-        this IQueryEventStore store,
-        Hrib id,
-        long version = 0L,
-        DateTimeOffset? timestamp = null,
-        T? state = null,
-        long fromVersion = 0L,
-        CancellationToken token = default
-    )
-        where T : class, IEntity
-    {
-        return await KafeAggregateStream(
-                store: store,
-                id: id,
+        public async Task<Err<T>> KafeAggregateStream<T>(
+            Hrib id,
+            long version = 0L,
+            DateTimeOffset? timestamp = null,
+            T? state = null,
+            long fromVersion = 0L,
+            CancellationToken token = default
+        )
+            where T : class, IEntity
+        {
+            var aggregate = await store.AggregateStreamAsync(
+                streamKey: id.ToString(),
                 version: version,
                 timestamp: timestamp,
                 state: state,
                 fromVersion: fromVersion,
                 token: token
-            )
-            ?? throw new InvalidOperationException($"{typeof(T).Name} '{id}' could not be live-aggregated.");
-    }
-
-    public static async Task<bool> TryWaitForEntityPermissions(
-        this IQuerySession db,
-        Hrib entityId,
-        CancellationToken ct = default
-    )
-    {
-        try
-        {
-            await db.QueryForNonStaleData<EntityPermissionInfo>(TimeSpan.FromSeconds(5))
-                .Where(i => i.Id == entityId.ToString())
-                .SingleOrDefaultAsync(ct);
-            return true;
-        }
-        catch (Exception e) when (e is TimeoutException or TaskCanceledException)
-        {
-            return false;
-        }
-    }
-
-    public static async Task<T> RequireLatest<T>(
-        this IEventStoreOperations db,
-        Hrib entityId,
-        CancellationToken ct = default
-    )
-        where T : class, IEntity
-    {
-        return await db.FetchLatest<T>(entityId.ToString(), ct)
-            ?? throw new InvalidOperationException(
-                $"The latest version of {typeof(T).Name} '{entityId}' could not be fetched."
             );
+            if (aggregate is null)
+            {
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [id]));
+            }
+
+            return aggregate;
+        }
+
+        public async Task<T> KafeAggregateRequiredStream<T>(
+            Hrib id,
+            long version = 0L,
+            DateTimeOffset? timestamp = null,
+            T? state = null,
+            long fromVersion = 0L,
+            CancellationToken token = default
+        )
+            where T : class, IEntity
+        {
+            return (await store.KafeAggregateStream(
+                    id: id,
+                    version: version,
+                    timestamp: timestamp,
+                    state: state,
+                    fromVersion: fromVersion,
+                    token: token
+                )).Unwrap();
+        }
+    }
+
+    extension(IQuerySession db)
+    {
+        public async Task<bool> TryWaitForEntityPermissions(
+            Hrib entityId,
+            CancellationToken ct = default
+        )
+        {
+            try
+            {
+                await db.QueryForNonStaleData<EntityPermissionInfo>(TimeSpan.FromSeconds(5))
+                    .Where(i => i.Id == entityId.ToString())
+                    .SingleOrDefaultAsync(ct);
+                return true;
+            }
+            catch (Exception e) when (e is TimeoutException or TaskCanceledException)
+            {
+                return false;
+            }
+        }
+
+        public async Task<Err<T>> KafeLoadAsync<T>(
+            Hrib id,
+            CancellationToken token = default
+        )
+            where T : IEntity
+        {
+            var entity = await db.LoadAsync<T>(id.ToString(), token: token);
+            if (entity is not null)
+            {
+                return entity;
+            }
+
+            return Err.Fail<T>(
+                new EntityNotFoundDiagnostic(
+                    EntityType: typeof(T),
+                    Ids: [id]
+                )
+            );
+        }
+
+        /// <summary>
+        /// Asynchronously loads entities of type <typeparamref name="T"/> specified by <paramref name="ids"/>.
+        /// </summary>
+        /// <remarks>
+        /// Returns entities in the same order as in <paramref name="ids"/> and respects duplicates.
+        /// Returns an <see cref="Kafe.Diagnostic"/>, if any of the ids cannot be found.
+        /// Even in case of error, returns the entities that were found.
+        /// </remarks>
+        public async Task<Err<ImmutableArray<T>>> KafeLoadManyAsync<T>(
+            IReadOnlyList<Hrib> ids,
+            CancellationToken token = default
+        ) where T : IEntity
+        {
+            var stringIds = ids.Select(i => (string)i).ToImmutableArray();
+
+            var entities = (await db.LoadManyAsync<T>(
+                    token: token,
+                    ids: stringIds
+                ))
+                .ToImmutableArray()
+                .SortEntitiesBy(ids);
+            if (entities.Length != ids.Count)
+            {
+                var missingIds = ids.Except(entities.Select(e => e.Id)).ToImmutableArray();
+                var notFoundError = Diagnostic.Fail(new EntityNotFoundDiagnostic(typeof(T), missingIds));
+                return (entities, notFoundError);
+            }
+
+            return entities;
+        }
+    }
+
+    extension(IEventStoreOperations db)
+    {
+        public async Task<Err<T>> KafeFetchLatest<T>(
+            Hrib entityId,
+            CancellationToken ct = default
+        )
+            where T : class, IEntity
+        {
+            var entity = await db.FetchLatest<T>(entityId.ToString(), ct);
+            if (entity is null)
+            {
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [entityId]));
+            }
+
+            return entity;
+        }
+
+        public async Task<T> RequireLatest<T>(
+            Hrib entityId,
+            CancellationToken ct = default
+        )
+            where T : class, IEntity
+        {
+            return (await db.KafeFetchLatest<T>(entityId, ct)).Unwrap();
+        }
+
+        public async Task<Err<IEventStream<T>>> KafeFetchForWriting<T>(
+            Hrib entityId,
+            CancellationToken ct = default
+        )
+            where T : class, IEntity
+        {
+            var eventStream = await db.FetchForWriting<T>(entityId.ToString(), ct);
+            if (eventStream.Aggregate is null)
+            {
+                return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [entityId]));
+            }
+
+            return new Err<IEventStream<T>>(eventStream);
+        }
+
+        public async Task<Err<IEventStream<T>>> KafeFetchForExclusiveWriting<T>(
+            Hrib entityId,
+            CancellationToken ct = default
+        )
+            where T : class, IEntity
+        {
+            try
+            {
+                var eventStream = await db.FetchForExclusiveWriting<T>(entityId.ToString(), ct);
+                if (eventStream.Aggregate is null)
+                {
+                    return Err.Fail(new EntityNotFoundDiagnostic(typeof(T), [entityId]));
+                }
+
+                return new Err<IEventStream<T>>(eventStream);
+            }
+            catch (Marten.Exceptions.StreamLockedException)
+            {
+                return Err.Fail(new EntityBusyDiagnostic(typeof(T), [entityId]));
+            }
+        }
     }
 }

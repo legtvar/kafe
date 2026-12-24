@@ -241,6 +241,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @deprecated */
         post: {
             parameters: {
                 query?: never;
@@ -293,6 +294,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @deprecated */
         get: {
             parameters: {
                 query?: never;
@@ -483,6 +485,166 @@ export interface paths {
                         "text/plain": components["schemas"]["AuthorListDto"][];
                         "application/json": components["schemas"]["AuthorListDto"][];
                         "text/json": components["schemas"]["AuthorListDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blueprint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BlueprintCreationDto"];
+                    "text/json": components["schemas"]["BlueprintCreationDto"];
+                    "application/*+json": components["schemas"]["BlueprintCreationDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BlueprintEditDto"];
+                    "text/json": components["schemas"]["BlueprintEditDto"];
+                    "application/*+json": components["schemas"]["BlueprintEditDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
+                        "application/json": string;
+                        "text/json": string;
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/blueprint/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BlueprintDetailDto"];
+                        "application/json": components["schemas"]["BlueprintDetailDto"];
+                        "text/json": components["schemas"]["BlueprintDetailDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["KafeProblemDetails"];
+                        "application/json": components["schemas"]["KafeProblemDetails"];
+                        "text/json": components["schemas"]["KafeProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blueprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    organization?: string;
+                    sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BlueprintListDto"][];
+                        "application/json": components["schemas"]["BlueprintListDto"][];
+                        "text/json": components["schemas"]["BlueprintListDto"][];
                     };
                 };
             };
@@ -991,6 +1153,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @deprecated */
         post: {
             parameters: {
                 query?: never;
@@ -1022,6 +1185,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** @deprecated */
         patch: {
             parameters: {
                 query?: never;
@@ -1059,6 +1223,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @deprecated */
         get: {
             parameters: {
                 query?: never;
@@ -1666,6 +1831,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @deprecated */
         post: {
             parameters: {
                 query?: never;
@@ -1678,6 +1844,18 @@ export interface paths {
                     "multipart/form-data": {
                         Kind?: components["schemas"]["ShardKind"];
                         ArtifactId?: string;
+                        ArtifactProperty?: string;
+                        /**
+                         * Format: hrib
+                         * @description Human-Readable Identifier Ballast (HRIB)
+                         * @example AAAAbadf00d
+                         */
+                        SourceShardId?: string;
+                        /**
+                         * Format: kafe-type
+                         * @example common:diagnostic/generic-error
+                         */
+                        LinkType?: string;
                         /** Format: binary */
                         File?: string;
                     };
@@ -1721,6 +1899,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @deprecated */
         get: {
             parameters: {
                 query?: never;
@@ -2222,8 +2401,98 @@ export interface components {
             name: string;
             globalPermissions: components["schemas"]["Permission"];
         };
+        BlueprintCreationDto: {
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            organizationId?: null | string;
+            name: components["schemas"]["LocalizedString"];
+            description?: components["schemas"]["LocalizedString"];
+            properties: {
+                [key: string]: components["schemas"]["BlueprintProperty"];
+            };
+            allowAdditionalProperties: boolean;
+        };
+        BlueprintDetailDto: {
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            id: string;
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            organizationId?: null | string;
+            name: components["schemas"]["LocalizedString"];
+            description?: components["schemas"]["LocalizedString"];
+            properties: {
+                [key: string]: components["schemas"]["BlueprintProperty"];
+            };
+            allowAdditionalProperties: boolean;
+        };
+        BlueprintEditDto: {
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            id: string;
+            name?: components["schemas"]["LocalizedString"];
+            description?: components["schemas"]["LocalizedString"];
+            properties?: null | {
+                [key: string]: components["schemas"]["BlueprintProperty"];
+            };
+            allowAdditionalProperties?: null | boolean;
+        };
+        BlueprintListDto: {
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            id: string;
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            organizationId?: null | string;
+            name: components["schemas"]["LocalizedString"];
+        };
+        BlueprintProperty: {
+            name?: null | {
+                [key: string]: string;
+            };
+            description?: null | {
+                [key: string]: string;
+            };
+            requirements: components["schemas"]["KafeObject"][];
+        };
+        /** @description A culture-specific Kafe.Diagnostic structure meant to be serialized and sent. */
+        DiagnosticMessage: {
+            /**
+             * Format: kafe-type
+             * @example common:diagnostic/generic-error
+             */
+            type: string;
+            title: string;
+            message: string;
+            severity: components["schemas"]["DiagnosticSeverity"];
+            language: string;
+            arguments: {
+                [key: string]: unknown;
+            };
+            parameter?: null | string;
+            children: components["schemas"]["DiagnosticMessage"][];
+            stackTrace?: null | string;
+        };
         /** @enum {string} */
-        DiagnosticKind: "unknown" | "info" | "warning" | "error";
+        DiagnosticSeverity: "debug" | "info" | "warning" | "error";
         EntityPermissionsAccountEditDto: {
             /**
              * Format: hrib
@@ -2267,14 +2536,6 @@ export interface components {
             globalPermissions?: null | components["schemas"]["Permission"][];
             accountPermissions?: null | components["schemas"]["EntityPermissionsAccountEditDto"][];
         };
-        Error: {
-            id: string;
-            message: string;
-            arguments: {
-                [key: string]: unknown;
-            };
-            stackTrace?: string;
-        };
         ImageDto: {
             fileExtension: string;
             mimeType: string;
@@ -2295,6 +2556,16 @@ export interface components {
              */
             kind: "Image";
         };
+        /** @description A storage and transport wrapper for Kafe.IKafeTypeMetadata. */
+        KafeObject: {
+            /**
+             * Format: kafe-type
+             * @example common:diagnostic/generic-error
+             */
+            type: string;
+            value: unknown;
+        };
+        /** @description A wrapper around a Kafe.Api.KafeProblemDetails.Diagnostic that adheres to RFC 7807 (Problem details for HTTP APIs). */
         KafeProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -2302,7 +2573,8 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
-            errors: components["schemas"]["Error"][];
+            /** @description A culture-specific Kafe.Diagnostic structure meant to be serialized and sent. */
+            diagnostic: components["schemas"]["DiagnosticMessage"];
             traceId?: null | string;
         } & {
             [key: string]: unknown;
@@ -2388,7 +2660,7 @@ export interface components {
             organizationId: string;
             description?: components["schemas"]["LocalizedString"];
             globalPermissions?: null | components["schemas"]["Permission"][];
-            entryIds?: null | string[];
+            entryIds?: null | components["schemas"]["PlaylistEntry"][];
         };
         PlaylistDetailDto: {
             /**
@@ -2424,7 +2696,16 @@ export interface components {
             name?: components["schemas"]["LocalizedString"];
             description?: components["schemas"]["LocalizedString"];
             globalPermissions?: null | components["schemas"]["Permission"][];
-            entryIds?: null | string[];
+            entryIds?: null | components["schemas"]["PlaylistEntry"][];
+        };
+        PlaylistEntry: {
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            artifactId: string;
+            propertyName: string;
         };
         PlaylistEntryDto: {
             /**
@@ -2434,6 +2715,9 @@ export interface components {
              */
             id: string;
             name: components["schemas"]["LocalizedString"];
+            propertyName: string;
+            isAvailable: boolean;
+            error?: null | string;
         };
         PlaylistListDto: {
             /**
@@ -2451,15 +2735,6 @@ export interface components {
             name: components["schemas"]["LocalizedString"];
             description?: components["schemas"]["LocalizedString"];
             globalPermissions: components["schemas"]["Permission"][];
-        };
-        ProjectArtifactAdditionDto: {
-            /**
-             * Format: hrib
-             * @description Human-Readable Identifier Ballast (HRIB)
-             * @example AAAAbadf00d
-             */
-            id: string;
-            blueprintSlot?: null | string;
         };
         ProjectArtifactBlueprintDto: {
             name: components["schemas"]["LocalizedString"];
@@ -2484,7 +2759,7 @@ export interface components {
             id: string;
             name: components["schemas"]["LocalizedString"];
             /** Format: date-time */
-            addedOn: string;
+            addedOn?: null | string;
             blueprintSlot?: null | string;
             shards: components["schemas"]["ShardListDto"][];
         };
@@ -2560,7 +2835,7 @@ export interface components {
             globalPermissions: components["schemas"]["Permission"][];
             userPermissions: components["schemas"]["Permission"][];
             /** Format: date-time */
-            releasedOn: string;
+            releasedOn?: null | string;
             crew: components["schemas"]["ProjectAuthorDto"][];
             cast: components["schemas"]["ProjectAuthorDto"][];
             /**
@@ -2575,9 +2850,9 @@ export interface components {
             isLocked: boolean;
         };
         ProjectDiagnosticDto: {
-            kind: components["schemas"]["DiagnosticKind"];
+            kind: components["schemas"]["DiagnosticSeverity"];
             message: components["schemas"]["LocalizedString"];
-            validationStage: string;
+            validationStage?: null | string;
         };
         ProjectEditDto: {
             /**
@@ -2594,7 +2869,7 @@ export interface components {
             isPublishedForUnlimitedTime?: null | boolean;
             crew?: null | components["schemas"]["ProjectCreationAuthorDto"][];
             cast?: null | components["schemas"]["ProjectCreationAuthorDto"][];
-            artifacts?: null | components["schemas"]["ProjectArtifactAdditionDto"][];
+            shards?: null | components["schemas"]["ProjectShardAdditionDto"][];
             isLocked?: null | boolean;
         };
         ProjectGroupCreationDto: {
@@ -2650,6 +2925,12 @@ export interface components {
             deadline?: null | string;
             isOpen?: null | boolean;
             validationSettings?: components["schemas"]["ProjectValidationSettings"];
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            blueprintId?: null | string;
         };
         ProjectGroupListDto: {
             /**
@@ -2691,7 +2972,7 @@ export interface components {
             /** @description Permissions that apply to the currently logged in user. Includes the global permissions. */
             userPermissions: components["schemas"]["Permission"][];
             /** Format: date-time */
-            releasedOn: string;
+            releasedOn?: null | string;
             latestReviewKind: components["schemas"]["ReviewKind"];
             isLocked: boolean;
             /**
@@ -2724,6 +3005,15 @@ export interface components {
             comment?: components["schemas"]["LocalizedString"];
             /** Format: date-time */
             addedOn: string;
+        };
+        ProjectShardAdditionDto: {
+            /**
+             * Format: hrib
+             * @description Human-Readable Identifier Ballast (HRIB)
+             * @example AAAAbadf00d
+             */
+            id: string;
+            blueprintSlot?: null | string;
         };
         ProjectValidationDto: {
             /**
@@ -2825,7 +3115,7 @@ export interface components {
              * @example AAAAbadf00d
              */
             artifactId: string;
-            uploadFileName?: null | string;
+            fileName?: null | string;
         };
         /** @enum {string} */
         ShardKind: "unknown" | "video" | "image" | "subtitles" | "blend" | "blob";
@@ -2838,7 +3128,7 @@ export interface components {
             id: string;
             kind: components["schemas"]["ShardKind"];
             variants: string[];
-            uploadFileName?: null | string;
+            fileName?: null | string;
         };
         SubtitleStreamDto: {
             codec?: null | string;

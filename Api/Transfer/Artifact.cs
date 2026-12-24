@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 
 namespace Kafe.Api.Transfer;
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ArtifactDetailDto(
     Hrib Id,
     LocalizedString Name,
@@ -16,6 +17,7 @@ public record ArtifactDetailContainingProjectDto(
     LocalizedString Name
 );
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ArtifactCreationDto(
     LocalizedString Name,
     DateTimeOffset? AddedOn,

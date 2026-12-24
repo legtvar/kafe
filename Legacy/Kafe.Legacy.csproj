@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(DefaultTargetFrameworks)</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="EmojiToolkit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Common\Kafe.Common.csproj" />
+    <ProjectReference Include="..\Data\Kafe.Data.csproj" />
+    <ProjectReference Include="..\Media\Kafe.Media.csproj" />
+    <ProjectReference Include="..\Mate\Kafe.Mate.csproj" />
+  </ItemGroup>
+
+</Project>

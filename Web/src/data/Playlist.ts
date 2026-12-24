@@ -10,6 +10,9 @@ import { Serializer } from './serialize/Serializer';
 export type PlaylistEntry = {
     id: HRIB;
     name: localizedString;
+    propertyName: string;
+    isAvailable: boolean;
+    error?: string | null;
 };
 
 export class Playlist extends AbstractType {
@@ -30,6 +33,10 @@ export class Playlist extends AbstractType {
 
     public getDescription() {
         return getPrefered(this.description);
+    }
+
+    public getEntryDisplayName(entry: PlaylistEntry) {
+        return entry.isAvailable ? getPrefered(entry.name) : (entry.error ?? getPrefered(entry.name));
     }
 
     serialize(update: boolean = false): components['schemas']['PlaylistCreationDto'] {

@@ -1,22 +1,16 @@
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
 namespace Kafe.Api;
 
-public class KafeProblemDetailsWriter : IProblemDetailsWriter
+public class KafeProblemDetailsWriter(IOptions<JsonOptions> jsonOptions) : IProblemDetailsWriter
 {
     private static readonly MediaTypeHeaderValue JsonMediaType = new("application/json");
     private static readonly MediaTypeHeaderValue ProblemDetailsJsonMediaType = new("application/problem+json");
-    private readonly JsonSerializerOptions serializerOptions;
-
-    public KafeProblemDetailsWriter(IOptions<JsonOptions> jsonOptions)
-    {
-        serializerOptions = jsonOptions.Value.SerializerOptions;
-    }
 
     public bool CanWrite(ProblemDetailsContext context)
     {
@@ -50,7 +44,8 @@ public class KafeProblemDetailsWriter : IProblemDetailsWriter
     {
         return new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(
             value: context.ProblemDetails,
-            jsonTypeInfo: serializerOptions.GetTypeInfo(context.ProblemDetails.GetType()),
-            contentType: ProblemDetailsJsonMediaType.ToString()));
+            jsonTypeInfo: jsonOptions.Value.JsonSerializerOptions.GetTypeInfo(context.ProblemDetails.GetType()),
+            contentType: ProblemDetailsJsonMediaType.ToString())
+        );
     }
 }

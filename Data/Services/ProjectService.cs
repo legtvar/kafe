@@ -1,4 +1,5 @@
-﻿using Kafe.Data.Aggregates;
+﻿using Kafe.Diagnostics;
+using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;
 using Marten;
@@ -11,124 +12,109 @@ using System.Data;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kafe.Data.Diagnostics;
+using Kafe.Data.Documents;
 
 namespace Kafe.Data.Services;
 
-public partial class ProjectService
+public class ProjectService(
+    IDocumentSession db,
+    AccountService accountService,
+    ArtifactService artifactService,
+    EntityMetadataProvider entityMetadataProvider
+)
 {
-    private readonly IDocumentSession db;
-    private readonly AccountService accountService;
-    private readonly ArtifactService artifactService;
-    private readonly AuthorService authorService;
-    private readonly EntityMetadataProvider entityMetadataProvider;
-
-    public ProjectService(
-        IDocumentSession db,
-        AccountService accountService,
-        ArtifactService artifactService,
-        AuthorService authorService,
-        EntityMetadataProvider entityMetadataProvider
-    )
-    {
-        this.db = db;
-        this.accountService = accountService;
-        this.artifactService = artifactService;
-        this.authorService = authorService;
-        this.entityMetadataProvider = entityMetadataProvider;
-    }
+    public const long LicenseFileMaxFileLength = 10L << 20;
 
     public async Task<Err<ProjectInfo>> Upsert(
         ProjectInfo project,
         Hrib? ownerId = null,
         ExistingEntityHandling existingEntityHandling = ExistingEntityHandling.Upsert,
         bool shouldOverrideLock = false,
-        string? preferredCulture = null,
-        bool shouldSkipValidation = false,
         CancellationToken token = default
     )
     {
-        var parseResult = Hrib.Parse(project.Id);
-        if (parseResult.HasErrors)
+        var idErr = Hrib.TryParseValid(project.Id, shouldReplaceEmpty: true);
+        if (idErr.HasError)
         {
-            return parseResult.Errors;
+            return new Err<ProjectInfo>(idErr.Diagnostic).ForParameter(p => p.Id);
         }
 
-        var id = parseResult.Value;
+        var id = idErr.Value;
+
         if (id.IsEmpty)
         {
             id = Hrib.Create();
         }
 
-        var existing = await Load(id, token);
-        if (existing is null && existingEntityHandling == ExistingEntityHandling.Update)
+        var existingErr = (await Load(id, token)).HandleExistingEntity(existingEntityHandling);
+        if (existingErr is { HasError: true, Diagnostic.Payload: not EntityNotCreatedDiagnostic })
         {
-            return Error.NotFound(id, "A project");
-        }
-        else if (existing is not null && existingEntityHandling == ExistingEntityHandling.Insert)
-        {
-            return Error.AlreadyExists(id, "A project");
+            return existingErr;
         }
 
-        if (existing?.IsLocked == true && !shouldOverrideLock)
+        var groupErr = await db.KafeLoadAsync<ProjectGroupInfo>(project.ProjectGroupId, token);
+        if (groupErr.HasError)
         {
-            return Error.Locked(id, "The project");
+            return groupErr.Diagnostic;
         }
 
-        var group = await db.KafeLoadAsync<ProjectGroupInfo>(project.ProjectGroupId, token);
-        if (group.HasErrors)
+        var group = groupErr.Value;
+
+        var artifactIdErr = project.ArtifactId is null or Hrib.EmptyValue
+            ? new Err<Hrib>(Hrib.Empty)
+            : Hrib.TryParseValid(project.ArtifactId);
+        if (artifactIdErr.HasError)
         {
-            return group.Errors;
+            return new Err<ProjectInfo>(artifactIdErr.Diagnostic).ForParameter(p => p.ArtifactId);
         }
 
-        if (!shouldSkipValidation)
+        var artifactId = artifactIdErr.Value;
+
+        Err<ArtifactInfo> artifactErr;
+        if (artifactId.IsEmpty)
         {
-            var report = ValidateBasicInfo(project, group.Value.ValidationSettings);
-            if (report.Diagnostics.Any(d => d.Kind == DiagnosticKind.Error))
-            {
-                return report.Diagnostics
-                    .Where(d => d.Kind == DiagnosticKind.Error)
-                    .Select(d => Error.ValidationError(d.Message.ToString(preferredCulture)))
-                    .ToImmutableArray();
-            }
+            artifactErr = await artifactService.Upsert(ArtifactInfo.Create(), token);
+        }
+        else
+        {
+            artifactErr = await artifactService.Load(artifactId, token);
         }
 
-        if (existing is null)
+        if (artifactErr.HasError)
+        {
+            return new Err<ProjectInfo>(artifactErr.Diagnostic).ForParameter(p => p.ArtifactId);
+        }
+
+        artifactId = artifactErr.Value.Id;
+
+        if (existingErr is { HasError: true, Diagnostic.Payload: EntityNotCreatedDiagnostic })
         {
             var created = new ProjectCreated(
                 ProjectId: id.ToString(),
+                ArtifactId: artifactId.ToString(),
                 OwnerId: ownerId?.ToString(),
                 CreationMethod: CreationMethod.Api,
-                ProjectGroupId: project.ProjectGroupId,
-                Name: project.Name
+                ProjectGroupId: group.Id
             );
             db.Events.KafeStartStream<ProjectInfo>(id, created);
             await db.SaveChangesAsync(token);
+            existingErr = await db.Events.KafeAggregateStream<ProjectInfo>(id, token: token);
         }
 
-        existing = await db.Events.KafeAggregateRequiredStream<ProjectInfo>(id, token: token);
-        var eventStream = await db.Events.FetchForExclusiveWriting<ProjectInfo>(id.ToString(), token);
-
-        var infoChanged = new ProjectInfoChanged(
-            ProjectId: id.ToString(),
-            Name: LocalizedString.MakeOverride(existing.Name, project.Name),
-            Description: LocalizedString.MakeOverride(existing.Description, project.Description),
-            Genre: LocalizedString.MakeOverride(existing.Genre, project.Genre),
-            AiUsageDeclaration: Const.MakeOverride(existing.AiUsageDeclaration, project.AiUsageDeclaration),
-            HearAboutUs: Const.MakeOverride(existing.HearAboutUs, project.HearAboutUs),
-            IsPublishedForUnlimitedTime: project.IsPublishedForUnlimitedTime != existing.IsPublishedForUnlimitedTime
-                ? project.IsPublishedForUnlimitedTime
-                : null
-        );
-        if (infoChanged.Name is not null
-            || infoChanged.Description is not null
-            || infoChanged.Genre is not null
-            || infoChanged.AiUsageDeclaration is not null
-            || infoChanged.HearAboutUs is not null
-            || infoChanged.IsPublishedForUnlimitedTime is not null
-        )
+        if (existingErr.HasError)
         {
-            eventStream.AppendOne(infoChanged);
+            return existingErr.Diagnostic;
         }
+
+        var existing = existingErr.Value;
+
+        if (existing.IsLocked && !shouldOverrideLock)
+        {
+            return Err.Fail(new EntityLockedDiagnostic(typeof(ProjectInfo), [id]));
+        }
+
+        var eventStream = await db.Events.FetchForExclusiveWriting<ProjectInfo>(id.ToString(), token);
 
         if (project.IsLocked != existing.IsLocked)
         {
@@ -139,41 +125,12 @@ public partial class ProjectService
             );
         }
 
-        var authorsRemoved = existing.Authors.Except(project.Authors)
-            .Select(a => new ProjectAuthorRemoved(id.ToString(), a.Id, a.Kind, a.Roles));
-        eventStream.AppendMany(authorsRemoved);
-
-        var authorsAdded = project.Authors.Except(existing.Authors)
-            .Select(a => new ProjectAuthorAdded(id.ToString(), a.Id, a.Kind, a.Roles));
-        // TODO: Check the authors not only exist but also the current user may Read them.
-        var authorsAddedInfos = await db.KafeLoadManyAsync<AuthorInfo>(
-            authorsAdded.Select(a => (Hrib)a.AuthorId).ToImmutableArray(),
-            token
-        );
-        if (authorsAddedInfos.HasErrors)
+        if (existing.ArtifactId != artifactId.ToString())
         {
-            return authorsAddedInfos.Errors;
+            eventStream.AppendOne(
+                new ProjectArtifactSet(id.ToString(), artifactId.ToString())
+            );
         }
-
-        eventStream.AppendMany(authorsAdded);
-
-        var artifactsRemoved = existing.Artifacts.Except(project.Artifacts)
-            .Select(a => new ProjectArtifactRemoved(id.ToString(), a.Id));
-        eventStream.AppendMany(artifactsRemoved);
-
-        var artifactsAdded = project.Artifacts.Except(existing.Artifacts)
-            .Select(a => new ProjectArtifactAdded(id.ToString(), a.Id, a.BlueprintSlot));
-        // TODO: Check the artifacts not only exist but also the current user may Read them.
-        var artifactsAddedInfos = await db.KafeLoadManyAsync<ArtifactInfo>(
-            artifactsAdded.Select(a => (Hrib)a.ArtifactId).ToImmutableArray(),
-            token
-        );
-        if (artifactsAddedInfos.HasErrors)
-        {
-            return artifactsAddedInfos.Errors;
-        }
-
-        eventStream.AppendMany(artifactsAdded);
 
         await db.SaveChangesAsync(token);
 
@@ -186,7 +143,7 @@ public partial class ProjectService
             );
         }
 
-        return await db.Events.KafeAggregateRequiredStream<ProjectInfo>(id, token: token);
+        return await db.Events.KafeAggregateStream<ProjectInfo>(id, token: token);
     }
 
     /// <summary>
@@ -208,7 +165,7 @@ public partial class ProjectService
         Hrib? AccessingAccountId = null
     );
 
-    public async Task<ImmutableArray<ProjectInfo>> List(
+    public async Task<ImmutableArray<ProjectDetail>> List(
         ProjectFilter? filter = null,
         string? sort = null,
         CancellationToken token = default
@@ -216,11 +173,11 @@ public partial class ProjectService
     {
         filter ??= new ProjectFilter();
 
-        var query = db.Query<ProjectInfo>();
+        var query = db.Query<ProjectDetail>();
 
         if (filter.AccessingAccountId is not null)
         {
-            query = (IMartenQueryable<ProjectInfo>)query
+            query = (IMartenQueryable<ProjectDetail>)query
                 .WhereAccountHasPermission(
                     db.DocumentStore.Options.Schema,
                     Permission.Read,
@@ -230,7 +187,7 @@ public partial class ProjectService
 
         if (filter.ProjectGroupId is not null)
         {
-            query = (IMartenQueryable<ProjectInfo>)query
+            query = (IMartenQueryable<ProjectDetail>)query
                 .Where(e => e.ProjectGroupId == filter.ProjectGroupId.ToString());
         }
 
@@ -244,127 +201,45 @@ public partial class ProjectService
                      WHERE g.id = d.data ->> 'ProjectGroupId'
                  ) = ?
                  """;
-            query = (IMartenQueryable<ProjectInfo>)query
+            query = (IMartenQueryable<ProjectDetail>)query
                 .Where(p => p.MatchesSql(sql, filter.OrganizationId.ToString()));
         }
 
         if (!string.IsNullOrEmpty(sort))
         {
-            query = (IMartenQueryable<ProjectInfo>)query.OrderBySortString(entityMetadataProvider, sort);
+            query = (IMartenQueryable<ProjectDetail>)query.OrderBySortString(entityMetadataProvider, sort);
         }
 
         var results = (await query.ToListAsync(token)).ToImmutableArray();
         return results;
     }
 
-    public async Task<ProjectInfo?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<ProjectInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        return await db.LoadAsync<ProjectInfo>(id.ToString(), token);
+        return await db.KafeLoadAsync<ProjectInfo>(id, token);
     }
 
     public async Task<ImmutableArray<ProjectInfo>> LoadMany(IEnumerable<Hrib> ids, CancellationToken token = default)
     {
-        return (await db.KafeLoadManyAsync<ProjectInfo>(ids.ToImmutableArray(), token)).Unwrap();
-    }
-
-    // private async Task<ImmutableArray<ProjectAuthorInfo>> GetProjectAuthors(
-    //     IEnumerable<ProjectCreationAuthorDto> crew,
-    //     IEnumerable<ProjectCreationAuthorDto> cast,
-    //     CancellationToken token = default)
-    // {
-    //     var authors = crew.Select(c => new ProjectAuthorInfo(
-    //         Id: c.Id,
-    //         Kind: ProjectAuthorKind.Crew,
-    //         Roles: c.Roles.IsDefaultOrEmpty
-    //             ? ImmutableArray<string>.Empty
-    //             : c.Roles))
-    //         .Concat(cast.Select(c => new ProjectAuthorInfo(
-    //             Id: c.Id,
-    //             Kind: ProjectAuthorKind.Cast,
-    //             Roles: c.Roles.IsDefaultOrEmpty
-    //                 ? ImmutableArray<string>.Empty
-    //                 : c.Roles)))
-    //         .ToImmutableArray();
-
-    //     var ids = authors.Select(d => d.Id).ToImmutableArray();
-
-    //     var infos = (await db.Query<AuthorInfo>()
-    //         .WhereCanRead(userProvider)
-    //         .Where(a => ids.Contains(a.Id))
-    //         .ToListAsync(token))
-    //         .ToImmutableDictionary(a => a.Id);
-
-    //     foreach (var author in authors)
-    //     {
-    //         if (!infos.TryGetValue(author.Id, out _))
-    //         {
-    //             throw new IndexOutOfRangeException($"Author '{author.Id}' either doesn't exist or is not accessible.");
-    //         }
-    //     }
-
-    //     return authors;
-    // }
-
-    public async Task<Err<ProjectInfo>> AddArtifacts(
-        Hrib projectId,
-        ImmutableArray<(Hrib id, string? blueprintSlot)> artifacts,
-        CancellationToken token = default
-    )
-    {
-        var project = await Load(projectId, token);
-        if (project is null)
-        {
-            return Error.NotFound(projectId, "A project");
-        }
-
-        var addedLicenseFileCount = artifacts.Count(a => a.blueprintSlot == Const.LicenseFileBlueprintSlot);
-        var existingLicenseFileCount = project.Artifacts.Count(a => a.BlueprintSlot == Const.LicenseFileBlueprintSlot);
-        if (existingLicenseFileCount + addedLicenseFileCount > Const.LicenseFileMaxCount)
-        {
-            return Error.ValidationError($"A project can contain at most {Const.LicenseFileMaxCount} license files.");
-        }
-
-        var existingArtifactIds = (await artifactService.LoadMany(artifacts.Select(a => a.id), token))
-            .Select(a => a.Id)
-            .ToImmutableHashSet();
-        if (existingArtifactIds.Count != artifacts.Length)
-        {
-            return artifacts.Where(a => !existingArtifactIds.Contains(a.id.ToString()))
-                .Select(a => Error.NotFound(a.id, "An artifact"))
-                .ToImmutableArray();
-        }
-
-        var projectStream = await db.Events.FetchForWriting<ProjectInfo>(projectId.ToString(), token);
-        foreach (var artifact in artifacts)
-        {
-            var artifactAdded = new ProjectArtifactAdded(
-                ProjectId: projectId.ToString(),
-                ArtifactId: artifact.id.ToString(),
-                BlueprintSlot: artifact.blueprintSlot?.ToString()
-            );
-            projectStream.AppendOne(artifactAdded);
-        }
-
-        await db.SaveChangesAsync(token);
-        return await db.Events.KafeAggregateRequiredStream<ProjectInfo>(projectId, token: token);
+        return (await db.KafeLoadManyAsync<ProjectInfo>([.. ids], token)).Unwrap();
     }
 
     public Task<Err<bool>> Lock(Hrib projectId, CancellationToken token = default)
     {
-        return LockUnlock(projectId: projectId, shouldLock: true, token: token);
+        return SetLockStatus(projectId: projectId, shouldLock: true, token: token);
     }
 
     public Task<Err<bool>> Unlock(Hrib projectId, CancellationToken token = default)
     {
-        return LockUnlock(projectId: projectId, shouldLock: false, token: token);
+        return SetLockStatus(projectId: projectId, shouldLock: false, token: token);
     }
 
-    private async Task<Err<bool>> LockUnlock(Hrib projectId, bool shouldLock, CancellationToken token = default)
+    private async Task<Err<bool>> SetLockStatus(Hrib projectId, bool shouldLock, CancellationToken token = default)
     {
         var stream = await db.Events.FetchForExclusiveWriting<ProjectInfo>(projectId.ToString(), token);
-        if (stream is null || stream.Aggregate is null)
+        if (stream.Aggregate is null)
         {
-            return Error.NotFound(projectId, "A project");
+            return Err.Fail(new EntityNotFoundDiagnostic(typeof(ProjectInfo), [projectId]));
         }
 
         if (shouldLock && !stream.Aggregate.IsLocked)
@@ -378,5 +253,88 @@ public partial class ProjectService
 
         await db.SaveChangesAsync(token);
         return true;
+    }
+
+    public async Task<Err<bool>> AddReview(
+        Hrib projectId,
+        Hrib? reviewerId,
+        ReviewKind kind,
+        string reviewerRole,
+        LocalizedString? comment,
+        CancellationToken token = default
+    )
+    {
+        var projectErr = await Load(projectId, token);
+        if (projectErr.HasError)
+        {
+            return projectErr.Diagnostic;
+        }
+
+        db.Events.KafeAppend(
+            projectId,
+            new ProjectReviewAdded(
+                ProjectId: projectId.ToString(),
+                ReviewerId: reviewerId?.ToString(),
+                Kind: kind,
+                ReviewerRole: reviewerRole,
+                Comment: comment
+            )
+        );
+        await db.SaveChangesAsync(token);
+        return true;
+    }
+
+    public async Task<Err<ArtifactValidationInfo>> Validate(
+        Hrib id,
+        CancellationToken ct = default
+    )
+    {
+        var projectErr = await Load(id, ct);
+        if (projectErr.HasError)
+        {
+            return projectErr.Diagnostic;
+        }
+
+        var project = projectErr.Value;
+        if (project.ArtifactId is null)
+        {
+            return Err.Fail(new MissingProjectArtifactDiagnostic(project.Id));
+        }
+
+        var projectGroupErr = await db.KafeLoadAsync<ProjectGroupInfo>(project.ProjectGroupId, ct);
+        if (projectGroupErr.HasError)
+        {
+            return projectGroupErr.Diagnostic;
+        }
+
+        var projectGroup = projectGroupErr.Value;
+        if (projectGroup.BlueprintId is null)
+        {
+            return Err.Fail(new MissingBlueprintDiagnostic(projectGroup.Id));
+        }
+
+        var validation = await db.LoadAsync<ArtifactValidationInfo>(project.ArtifactId, ct);
+        if (validation is null)
+        {
+            return new ArtifactValidationInfo(
+                project.ArtifactId,
+                projectGroup.BlueprintId,
+                0,
+                ArtifactValidationInfo.CurrentGeneration,
+                default,
+                [new Diagnostic(new ArtifactNotValidatedDiagnostic(project.ArtifactId))]
+            );
+        }
+
+        if (validation.Generation != ArtifactValidationInfo.CurrentGeneration)
+        {
+            return validation with
+            {
+                Diagnostics = validation.Diagnostics.Add(
+                    new Diagnostic(new ArtifactValidationOutdatedDiagnostic(project.ArtifactId)))
+            };
+        }
+
+        return validation;
     }
 }

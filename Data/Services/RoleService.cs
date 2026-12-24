@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kafe.Diagnostics;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
 using Kafe.Data.Metadata;
@@ -12,52 +13,39 @@ using Marten.Linq;
 
 namespace Kafe.Data.Services;
 
-public class RoleService
+public class RoleService(
+    IDocumentSession db,
+    OrganizationService organizationService,
+    EntityMetadataProvider entityMetadataProvider
+)
 {
-    private readonly IDocumentSession db;
-    private readonly OrganizationService organizationService;
-    private readonly EntityMetadataProvider entityMetadataProvider;
 
-    public RoleService(
-        IDocumentSession db,
-        OrganizationService organizationService,
-        EntityMetadataProvider entityMetadataProvider)
+    public async Task<Err<RoleInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        this.db = db;
-        this.organizationService = organizationService;
-        this.entityMetadataProvider = entityMetadataProvider;
+        return await db.KafeLoadAsync<RoleInfo>(id, token);
     }
 
-    public async Task<RoleInfo?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<ImmutableArray<RoleInfo>>> LoadMany(
+        IReadOnlyList<Hrib> ids,
+        CancellationToken token = default
+    )
     {
-        return await db.LoadAsync<RoleInfo>(id.ToString(), token: token);
-    }
-
-    public async Task<ImmutableArray<RoleInfo>> LoadMany(
-        IEnumerable<Hrib> ids,
-        CancellationToken token = default)
-    {
-        return (await db.KafeLoadManyAsync<RoleInfo>(ids.ToImmutableArray(), token)).Unwrap();
+        return await db.KafeLoadManyAsync<RoleInfo>(ids, token);
     }
 
     public async Task<Err<RoleInfo>> Create(RoleInfo @new, CancellationToken token = default)
     {
-        var parseResult = Hrib.Parse(@new.Id);
-        if (parseResult.HasErrors)
+        var idErr = Hrib.TryParseValid(@new.Id, shouldReplaceEmpty: true);
+        if (idErr.HasError)
         {
-            return parseResult.Errors;
+            return idErr.Diagnostic;
         }
+        var id = idErr.Value;
 
-        var organization = await organizationService.Load(@new.OrganizationId, token);
-        if (organization is null)
+        var organizationErr = await organizationService.Load(@new.OrganizationId, token);
+        if (organizationErr.HasError)
         {
-            return Error.NotFound(@new.OrganizationId, "An organization");
-        }
-
-        var id = parseResult.Value;
-        if (id == Hrib.Empty)
-        {
-            id = Hrib.Create();
+            return organizationErr.Diagnostic;
         }
 
         var created = new RoleCreated(
@@ -87,11 +75,12 @@ public class RoleService
 
     public async Task<Err<RoleInfo>> Edit(RoleInfo modified, CancellationToken token = default)
     {
-        var @old = await Load(modified.Id, token);
-        if (@old is null)
+        var oldErr = await Load(modified.Id, token);
+        if (oldErr.HasError)
         {
-            return Error.NotFound(modified.Id);
+            return oldErr.Diagnostic;
         }
+        var @old = oldErr.Value;
 
         var hasChanged = false;
         if ((LocalizedString)@old.Name != modified.Name
@@ -129,7 +118,7 @@ public class RoleService
 
         if (!hasChanged)
         {
-            return Error.Unmodified($"role {modified.Id}");
+            return Err.Warn(old, new EntityUnmodifiedDiagnostic(typeof(RoleInfo), [old.Id]));
         }
 
         await db.SaveChangesAsync(token);
@@ -145,11 +134,12 @@ public class RoleService
         CancellationToken token = default)
     {
         // TODO: Find a cheaper way of knowing that an account exists.
-        var role = await Load(roleId, token);
-        if (role is null)
+        var roleErr = await Load(roleId, token);
+        if (roleErr.HasError)
         {
-            return Error.NotFound(roleId, "A role");
+            return roleErr.Diagnostic;
         }
+        var role = roleErr.Value;
 
         foreach (var permissionPair in permissions)
         {
@@ -220,7 +210,7 @@ public class RoleService
             query = (IMartenQueryable<RoleInfo>)query
                 .WhereContainsLocalized(nameof(RoleInfo.Name), filter.Name);
         }
-        
+
         if (!string.IsNullOrEmpty(sort))
         {
             query = (IMartenQueryable<RoleInfo>)query.OrderBySortString(entityMetadataProvider, sort);

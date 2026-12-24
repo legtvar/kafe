@@ -218,15 +218,29 @@ export class API {
 
         return {
             async create(
-                artifactId: string,
                 file: File,
                 shardKind: components['schemas']['ShardKind'],
+                artifactId?: string,
+                artifactProperty?: string,
+                sourceShardId?: string,
+                linkType?: string,
                 onUploadProgress?: (progressEvent: AxiosProgressEvent) => void,
             ) {
                 const formData = new FormData();
                 formData.append('file', file, file.name);
                 formData.append('kind', shardKind);
-                formData.append('artifactId', artifactId);
+                if (artifactId) {
+                    formData.append('artifactId', artifactId);
+                }
+                if (artifactProperty) {
+                    formData.append('artifactProperty', artifactProperty);
+                }
+                if (sourceShardId) {
+                    formData.append('sourceShardId', sourceShardId);
+                }
+                if (linkType) {
+                    formData.append('linkType', linkType);
+                }
 
                 return await api.upload<FormData, string>(`shard`, formData, onUploadProgress);
             },

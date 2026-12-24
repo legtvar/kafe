@@ -16,20 +16,16 @@ function getErrorDescription(
         children.push(<Text>{problemDetails.title}</Text>);
     }
 
-    if (problemDetails.errors != null) {
-        for (let i = 0; i < problemDetails.errors.length; ++i) {
-            const error = problemDetails.errors[i];
-            const errorChildren = [];
-            if (error.arguments["parameter"]) {
-                errorChildren.push(
-                    <Text fontWeight={"bold"}>{error.arguments["parameter"] as string}:</Text>,
-                );
-            }
-
-            errorChildren.push(<Text>{error.message}</Text>);
-            children.push(<HStack>{errorChildren}</HStack>);
-        }
+    const diagnostic = problemDetails.diagnostic;
+    const errorChildren = [];
+    if (diagnostic.arguments["parameter"]) {
+        errorChildren.push(
+            <Text fontWeight={"bold"}>{diagnostic.arguments["parameter"] as string}:</Text>,
+        );
     }
+
+    errorChildren.push(<Text>{diagnostic.message}</Text>);
+    children.push(<HStack>{errorChildren}</HStack>);
 
     return <>{children}</>;
 }

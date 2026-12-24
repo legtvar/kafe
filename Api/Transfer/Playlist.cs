@@ -20,14 +20,17 @@ public record PlaylistDetailDto(
 
 public record PlaylistEntryDto(
     Hrib Id,
-    LocalizedString Name);
+    LocalizedString Name,
+    string PropertyName,
+    bool IsAvailable,
+    string? Error = null);
 
 public record PlaylistCreationDto(
     LocalizedString Name,
     Hrib OrganizationId,
     LocalizedString? Description,
     ImmutableArray<Permission>? GlobalPermissions,
-    ImmutableArray<string>? EntryIds);
+    ImmutableArray<PlaylistEntry>? EntryIds);
 
 public record PlaylistEditDto(
     Hrib Id,
@@ -35,4 +38,4 @@ public record PlaylistEditDto(
     LocalizedString? Name,
     LocalizedString? Description,
     ImmutableArray<Permission>? GlobalPermissions,
-    ImmutableArray<string>? EntryIds);
+    ImmutableArray<PlaylistEntry>? EntryIds);

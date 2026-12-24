@@ -1,6 +1,9 @@
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Kafe.Data;
+using Kafe.Media;
+using Kafe.Legacy;
+using Kafe.Mate;
 using Kafe.Api.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +23,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Kafe.Api.Options;
 using Kafe.Data.Options;
-using Kafe.Api.Daemons;
 using Kafe.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -44,6 +46,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Kafe.Api.Middleware;
 using Microsoft.AspNetCore.Localization;
 using Kafe.Media.Services;
+using Microsoft.AspNetCore.StaticFiles;
 using Kafe.Api.Swagger;
 using Microsoft.OpenApi;
 
@@ -161,7 +164,7 @@ public partial class Startup
 
                         var result = await c.HttpContext.RequestServices.GetRequiredService<AccountService>()
                             .AssociateExternalAccount(c.Principal);
-                        if (result.HasErrors)
+                        if (result.HasError)
                         {
                             c.Fail(result.AsException());
                             return;
@@ -311,6 +314,11 @@ public partial class Startup
 
     public void Configure(IApplicationBuilder app)
     {
+        PopulateMimeTypes(
+            app.ApplicationServices.GetRequiredService<FileExtensionMimeMap>(),
+            new FileExtensionContentTypeProvider()
+        );
+
         app.UseMiddleware<ClacksMiddleware>();
         app.UseSecurityHeaders(ApiSecurityHeaders.Create());
 
@@ -377,14 +385,37 @@ public partial class Startup
 
     private void RegisterKafe(IServiceCollection services)
     {
-        services.AddKafeMedia();
-        services.AddKafeData();
+        services.AddKafe(
+            Configuration,
+            Environment,
+            o =>
+            {
+                o.AddMod<CommonMod>();
+                o.AddMod<DataMod>();
+                o.AddMod<MediaMod>();
+                o.AddMod<MateMod>();
+                o.AddMod<LegacyMod>();
+                o.AddMod<ApiMod>();
+
+                services.AddOptions<StorageOptions>().Configure(o =>
+                {
+                    // NB: These settings below are legacy. Ideally, we would want just a flat structure but need to
+                    //     make sure that it won't break our backups if we change it.
+                    o.ShardDirectories[MediaMod.Types.Shard.Image] = "images";
+                    o.ShardDirectories[MediaMod.Types.Shard.Media] = "videos";
+                    o.ShardDirectories[MediaMod.Types.Shard.Subtitles] = "subtitles";
+                    o.ShardDirectories[MateMod.Types.Shard.Blend] = "blends";
+                    o.ShardDirectories[CommonMod.Types.Shard.Blob] = "blobs";
+                });
+            }
+        );
 
         services.AddScoped<UserProvider>();
 
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 
-        services.AddSingleton<ProblemDetailsFactory, UnsupportedProblemDetailsFactory>();
+        services.AddSingleton<KafeProblemDetailsFactory>();
+        services.AddSingleton<ProblemDetailsFactory>(sp => sp.GetRequiredService<KafeProblemDetailsFactory>());
         services.AddSingleton<IClientErrorFactory, KafeProblemDetailsClientErrorFactory>();
 
         services.AddOptions<ApiOptions>()
@@ -402,7 +433,7 @@ public partial class Startup
             .ValidateOnStart()
             .Configure(o =>
                 {
-                    o.Languages = o.Languages.Select(o => o.ToLower()).ToList();
+                    o.Languages = o.Languages.Select(l => l.ToLower()).ToList();
 
                     if (!o.Languages.Contains(Const.InvariantCultureCode))
                     {
@@ -423,17 +454,6 @@ public partial class Startup
                     }
                 }
             );
-        services.AddOptions<VideoConversionOptions>()
-            .BindConfiguration("VideoConversion")
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-
-        services.AddSingleton<VideoConversionDaemon>();
-        services.AddHostedService<VideoConversionDaemon>(s => s.GetRequiredService<VideoConversionDaemon>());
-
-        services.AddSingleton<IPigeonsTestQueue, PigeonsTestQueue>();
-        services.AddSingleton<PigeonsTestQueueDaemon>();
-        services.AddHostedService<PigeonsTestQueueDaemon>(s => s.GetRequiredService<PigeonsTestQueueDaemon>());
 
         var emailServiceType = Configuration.GetSection("Email").Get<EmailOptions>()?.ServiceType
             ?? EmailOptions.EmailServiceType.Default;
@@ -473,6 +493,20 @@ public partial class Startup
 
         services.AddDataProtection()
             .PersistKeysToFileSystem(new DirectoryInfo(secretsFullPath));
+    }
+
+    private void PopulateMimeTypes(FileExtensionMimeMap map, FileExtensionContentTypeProvider provider)
+    {
+        foreach (var entry in provider.Mappings)
+        {
+            map.Add(entry.Key, entry.Value);
+        }
+
+        map.Add(Const.MatroskaFileExtension, Const.MatroskaMimeType);
+        map.Add(".webm", "video/webm");
+        map.Add(Const.MovFileExtension, Const.MovMimeType);
+        map.Add(".srt", "application/x-subrip");
+        map.Add(".vtt", "text/vtt");
     }
 
     [GeneratedRegex(@"^https?:\/\/localhost(?::\d+)?$")]

@@ -1,4 +1,5 @@
 <Project>
+
   <PropertyGroup>
     <DefaultTargetFrameworks>net10.0</DefaultTargetFrameworks>
     <DefaultExecutableFramework>net10.0</DefaultExecutableFramework>
@@ -6,7 +7,8 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591;CS1573;NU1608</NoWarn>
+  <!-- NB: For the time being, CS8620 is ignored because of https://github.com/dotnet/roslyn/issues/80024. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573;NU1608;CS8620</NoWarn>
     <PackageOutputPath>$(MSBuildThisFileDirectory)artifacts</PackageOutputPath>
     <DebugType>embedded</DebugType>
     <EmbedAllSources>true</EmbedAllSources>
@@ -18,11 +20,21 @@
     <Authors>LeGTVaR</Authors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RuntimeIdentifiers>win-x64;osx-x64;linux-x64;linux-musl-x64</RuntimeIdentifiers>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(KAFE_BUILD_ENVIRONMENT)' != ''">
+    <BaseIntermediateOutputPath>obj/$(KAFE_BUILD_ENVIRONMENT)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/$(KAFE_BUILD_ENVIRONMENT)/</BaseOutputPath>
+    <!-- The SDK only excludes $(BaseIntermediateOutputPath)** and $(BaseOutputPath)** from
+         default Compile items. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
   </PropertyGroup>
   
-  <ItemGroup>
-    <PackageReference Include="GitInfo" PrivateAssets="all">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Kafe.SourceGenerators'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)SourceGenerators/Kafe.SourceGenerators.csproj"
+                      PrivateAssets="all"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

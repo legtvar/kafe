@@ -8,6 +8,7 @@ using Marten.Events.CodeGeneration;
 
 namespace Kafe.Data.Aggregates;
 
+[StaticKafeType]
 public record RoleInfo(
     [Hrib] string Id,
 
@@ -42,6 +43,8 @@ public record RoleInfo(
     )
     {
     }
+
+    Hrib IEntity.Id => Id;
 
     /// <summary>
     /// Creates a bare-bones but valid <see cref="RoleInfo"/>.

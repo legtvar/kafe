@@ -82,6 +82,28 @@ test-api:
       --report-spekt-junit "MethodFormat=Class;FailureBodyFormat=Verbose"
       --report-spekt-junit-filename "./artifacts/{assembly}-test-result.xml"
 
+test-common:
+  image: mcr.microsoft.com/dotnet/sdk:10.0-alpine
+  stage: test
+  needs: []
+  tags:
+    - shared-fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+  artifacts:
+    when: always
+    expire_in: 42 s
+    paths:
+      - ./**/*test-result.xml
+    reports:
+      junit:
+        - ./**/*test-result.xml
+  script:
+    - dotnet restore Common/Tests/Kafe.Common.Tests.csproj --locked-mode
+    - dotnet build Common/Tests/Kafe.Common.Tests.csproj --no-restore
+    - dotnet Common/Tests/bin/Debug/net10.0/Kafe.Common.Tests.dll
+      -result-junit "./artifacts/Common.Tests-test-result.xml"
+
 deploy-production:
   stage: deploy
   variables:

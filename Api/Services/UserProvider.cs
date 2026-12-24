@@ -1,5 +1,4 @@
-﻿using Kafe.Api.Transfer;
-using Kafe.Data;
+﻿using Kafe.Data;
 using Kafe.Data.Aggregates;
 using Kafe.Data.Services;
 using Marten;
@@ -97,14 +96,8 @@ public class UserProvider(
             return;
         }
 
-        var account = await accountService.Load(id, token: token);
-        if (account is null)
-        {
-            throw new IndexOutOfRangeException($"Account with id '{id}' does not exist.");
-        }
-
+        var account = (await accountService.Load(id, token: token)).Unwrap();
         logger.LogDebug("Account '{AccountEmailAddress}' ({AccountId}) found.", account.EmailAddress, account.Id);
-
         Account = account;
     }
 

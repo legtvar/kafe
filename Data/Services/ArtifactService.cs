@@ -7,94 +7,181 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kafe.Diagnostics;
+using Marten.Linq.MatchesSql;
+using Kafe.Diagnostics;
 
 namespace Kafe.Data.Services;
 
-public class ArtifactService
+public class ArtifactService(
+    BlueprintService blueprintService,
+    RequirementValidator requirementValidator,
+    IDocumentSession db
+)
 {
-    private readonly IDocumentSession db;
-
-    public ArtifactService(IDocumentSession db)
+    public async Task<Err<ArtifactInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        this.db = db;
+        return await db.KafeLoadAsync<ArtifactInfo>(id, token);
     }
 
-    public async Task<ArtifactInfo?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<ImmutableArray<ArtifactInfo>>> LoadMany(
+        IReadOnlyList<Hrib> ids,
+        CancellationToken token = default
+    )
     {
-        return await db.LoadAsync<ArtifactInfo>(id.ToString(), token);
+        return await db.KafeLoadManyAsync<ArtifactInfo>(ids, token);
     }
 
-    public async Task<ImmutableArray<ArtifactInfo>> LoadMany(
-        IEnumerable<Hrib> ids,
-        CancellationToken token = default)
+    public async Task<Err<ArtifactInfo>> Upsert(
+        ArtifactInfo artifact,
+        CancellationToken ct = default
+    )
     {
-        return (await db.KafeLoadManyAsync<ArtifactInfo>(ids.ToImmutableArray(), token)).Unwrap();
-    }
-
-    public async Task<ArtifactDetail?> LoadDetail(Hrib id, CancellationToken token = default)
-    {
-        return await db.LoadAsync<ArtifactDetail>(id.ToString(), token);
-    }
-
-    public async Task<ImmutableArray<ArtifactDetail>> LoadDetailMany(
-        IEnumerable<Hrib> ids,
-        CancellationToken token = default)
-    {
-        return (await db.LoadManyAsync<ArtifactDetail>(token, ids.Select(i => (string)i)))
-            .Where(a => a is not null)
-            .ToImmutableArray();
-    }
-
-    public async Task<Err<ArtifactInfo>> Create(ArtifactInfo @new, CancellationToken token = default)
-    {
-        var parseResult = Hrib.Parse(@new.Id);
-        if (parseResult.HasErrors)
+        var idErr = Hrib.TryParseValid(artifact.Id, shouldReplaceEmpty: true);
+        if (idErr.HasError)
         {
-            return parseResult.Errors;
+            return idErr.Diagnostic;
         }
 
-        var id = parseResult.Value;
-        if (id == Hrib.Empty)
+        var id = idErr.Value;
+        var existingErr = await db.Events.KafeFetchForWriting<ArtifactInfo>(id, ct);
+        if (existingErr is { HasError: true, Diagnostic.Payload: not EntityNotFoundDiagnostic })
         {
-            id = Hrib.Create();
+            return existingErr.Diagnostic;
         }
 
-        var created = new ArtifactCreated(
-            ArtifactId: id.ToString(),
-            CreationMethod: @new.CreationMethod is not CreationMethod.Unknown
-                ? @new.CreationMethod
-                : CreationMethod.Api,
-            Name: @new.Name,
-            AddedOn: @new.AddedOn != default ? @new.AddedOn.ToUniversalTime() : DateTimeOffset.UtcNow
-        );
-        db.Events.KafeStartStream<ArtifactInfo>(created.ArtifactId, created);
+        if (existingErr is { HasError: true, Diagnostic.Payload: EntityNotFoundDiagnostic })
+        {
+            var created = new ArtifactCreated(
+                ArtifactId: id.ToString(),
+                CreationMethod: artifact.CreationMethod is not CreationMethod.Unknown
+                    ? artifact.CreationMethod
+                    : CreationMethod.Api,
+                Name: artifact.Name,
+                AddedOn: artifact.AddedOn != default ? artifact.AddedOn.ToUniversalTime() : DateTimeOffset.UtcNow
+            );
+            db.Events.KafeStartStream<ArtifactInfo>(created.ArtifactId, created);
+            await db.SaveChangesAsync(ct);
+            existingErr = await db.Events.KafeFetchForWriting<ArtifactInfo>(id, ct);
+        }
 
-        await db.SaveChangesAsync(token);
-        return await db.Events.KafeAggregateRequiredStream<ArtifactInfo>(id, token: token);
+        if (existingErr.HasError)
+        {
+            return existingErr.Diagnostic;
+        }
+
+        var existing = existingErr.Value;
+        // TODO: Add some mechanism to change
+        var changedProperties = artifact.Properties
+            .Where(p =>
+                !existing.Aggregate!.Properties.ContainsKey(p.Key)
+                || existing.Aggregate.Properties[p.Key] != artifact.Properties[p.Key]
+            )
+            .Select(p => new KeyValuePair<string, ArtifactPropertySetter>(
+                    p.Key,
+                    new ArtifactPropertySetter(p.Value, ExistingValueHandling.OverwriteExisting)
+                )
+            )
+            .Concat(
+                existing.Aggregate!.Properties
+                    .Where(p => !artifact.Properties.ContainsKey(p.Key))
+                    .Select(p => new KeyValuePair<string, ArtifactPropertySetter>(
+                            p.Key,
+                            new ArtifactPropertySetter(null, ExistingValueHandling.OverwriteExisting)
+                        )
+                    )
+            )
+            .ToImmutableDictionary();
+        if (changedProperties.Count > 0)
+        {
+            existing.AppendOne(new ArtifactPropertiesSet(id.ToString(), changedProperties));
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await db.Events.KafeAggregateRequiredStream<ArtifactInfo>(id, token: ct);
     }
 
-    public async Task<ImmutableArray<ImmutableDictionary<string, string>>> GetArtifactProjectGroupNames(string id, CancellationToken token = default)
+    public async Task<Err<ImmutableArray<ProjectInfo>>> GetContainingProjects(
+        Hrib id,
+        CancellationToken ct = default
+    )
     {
-        var containingProjectGroupIds = new List<ImmutableDictionary<string, string>>();
-        var artifact = await db.LoadAsync<ArtifactDetail>(id, token);
-        if (artifact is null)
+        var artifactErr = await Load(id, ct);
+        if (artifactErr.HasError)
         {
-            return containingProjectGroupIds.ToImmutableArray();
+            return artifactErr.Diagnostic;
         }
-        foreach (var projectId in artifact.ContainingProjectIds)
+
+        var containingProjects = await db.Query<ProjectInfo>()
+            .Where(g => g.MatchesSql(
+                    $"""
+                     EXISTS(
+                        SELECT a.* FROM {db.DocumentStore.Options.Schema.For<ProjectInfo>(true)} AS a
+                        WHERE a.id = d.id
+                            AND a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                     )
+                     """,
+                    id.ToString()
+                )
+            )
+            .ToListAsync(ct);
+        return containingProjects.ToImmutableArray();
+    }
+
+    public record ContainingProjectGroupInfo(
+        Hrib Id,
+        LocalizedString Name
+    );
+
+    public async Task<Err<ImmutableArray<ContainingProjectGroupInfo>>> GetContainingProjectGroups(
+        Hrib id,
+        CancellationToken ct = default
+    )
+    {
+        var artifactErr = await Load(id, ct);
+        if (artifactErr.HasError)
         {
-            var project = await db.LoadAsync<ProjectInfo>(projectId, token);
-            if (project is null)
-            {
-                continue;
-            }
-            var projectGroup = await db.LoadAsync<ProjectGroupInfo>(project.ProjectGroupId, token);
-            if (projectGroup is null)
-            {
-                continue;
-            }
-            containingProjectGroupIds.Add(projectGroup.Name.ToImmutableDictionary());
+            return artifactErr.Diagnostic;
         }
-        return containingProjectGroupIds.Distinct().ToImmutableArray();
+
+        var containingProjectGroups = await db.Query<ProjectGroupInfo>()
+            .Where(g => g.MatchesSql(
+                    $"""
+                     EXISTS(
+                        SELECT a.* FROM {db.DocumentStore.Options.Schema.For<ProjectInfo>(true)} AS a
+                        WHERE a.data ->> '{nameof(ProjectInfo.ProjectGroupId)}' = d.id
+                            AND a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                     )
+                     """,
+                    id.ToString()
+                )
+            )
+            .ToListAsync(ct);
+
+        return containingProjectGroups.DistinctBy(g => g.Id).Select(g => new ContainingProjectGroupInfo(
+                Id: Hrib.Parse(g.Id),
+                Name: g.Name
+            )
+        ).ToImmutableArray();
+    }
+
+    public async Task<Err<ArtifactValidationReport>> Validate(Hrib id, Hrib blueprintId, CancellationToken ct = default)
+    {
+        var artifactErr = await Load(id, ct);
+        if (artifactErr.HasError)
+        {
+            return artifactErr.Diagnostic;
+        }
+
+        var artifact = artifactErr.Value;
+        var blueprintErr = await blueprintService.Load(blueprintId, ct);
+        if (blueprintErr.HasError)
+        {
+            return blueprintErr.Diagnostic;
+        }
+
+        var blueprint = blueprintErr.Value;
+
+        return await requirementValidator.ValidateArtifact(artifact, blueprint, ct);
     }
 }

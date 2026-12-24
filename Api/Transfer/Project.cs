@@ -18,13 +18,14 @@ public record ProjectListDto(
     LocalizedString? Description,
     ImmutableArray<Permission> GlobalPermissions,
     ImmutableArray<Permission> UserPermissions,
-    DateTimeOffset ReleasedOn,
+    DateTimeOffset? ReleasedOn,
     ReviewKind LatestReviewKind,
     bool IsLocked,
     Hrib? OwnerId
     // TODO: Thumbnail
 );
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ProjectDetailDto(
     Hrib Id,
     Hrib ProjectGroupId,
@@ -38,7 +39,7 @@ public record ProjectDetailDto(
     bool IsPublishedForUnlimitedTime,
     ImmutableArray<Permission> GlobalPermissions,
     ImmutableArray<Permission> UserPermissions,
-    DateTimeOffset ReleasedOn,
+    DateTimeOffset? ReleasedOn,
     ImmutableArray<ProjectAuthorDto> Crew,
     ImmutableArray<ProjectAuthorDto> Cast,
     Hrib? OwnerId,
@@ -54,10 +55,11 @@ public record ProjectAuthorDto(
     ImmutableArray<string> Roles
 );
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ProjectArtifactDto(
     Hrib Id,
     LocalizedString Name,
-    DateTimeOffset AddedOn,
+    DateTimeOffset? AddedOn,
     string? BlueprintSlot,
     ImmutableArray<ShardListDto> Shards
 );
@@ -77,11 +79,13 @@ public record ProjectReviewCreationDto(
     LocalizedString? Comment
 );
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ProjectBlueprintDto(
     ImmutableArray<string> RequiredReviewers,
     ImmutableDictionary<string, ProjectArtifactBlueprintDto> ArtifactBlueprints
 );
 
+[Obsolete("This type is part of the old artifact abstraction and will soon be replaced.")]
 public record ProjectArtifactBlueprintDto(
     LocalizedString Name,
     LocalizedString? Description,
@@ -118,7 +122,7 @@ public record ProjectEditDto(
     bool? IsPublishedForUnlimitedTime,
     ImmutableArray<ProjectCreationAuthorDto>? Crew,
     ImmutableArray<ProjectCreationAuthorDto>? Cast,
-    ImmutableArray<ProjectArtifactAdditionDto>? Artifacts,
+    ImmutableArray<ProjectShardAdditionDto>? Shards,
     bool? IsLocked
 );
 
@@ -134,12 +138,12 @@ public record ProjectValidationDto(
 );
 
 public record ProjectDiagnosticDto(
-    DiagnosticKind Kind,
+    DiagnosticSeverity Kind,
     LocalizedString Message,
-    string ValidationStage
+    string? ValidationStage
 );
 
-public record ProjectArtifactAdditionDto(
+public record ProjectShardAdditionDto(
     Hrib Id,
     string? BlueprintSlot
 );

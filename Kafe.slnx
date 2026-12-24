@@ -21,12 +21,15 @@
   </Folder>
   <Project Path="Api/Kafe.Api.csproj" />
   <Project Path="Common/Kafe.Common.csproj" />
+  <Project Path="Common/Tests/Kafe.Common.Tests.csproj" />
   <Project Path="Data/Kafe.Data.csproj" />
+  <Project Path="Legacy/Kafe.Legacy.csproj" />
   <Project Path="Media/Kafe.Media.csproj" />
-  <Project Path="Migrator/Kafe.Migrator.csproj" />
   <Project Path="Pigeons/Kafe.Pigeons.csproj" />
+  <Project Path="Mate/Kafe.Mate.csproj" />
   <Project Path="Playground/Kafe.Playground.csproj" />
   <Project Path="Ruv/Kafe.Ruv.csproj" />
+  <Project Path="SourceGenerators/Kafe.SourceGenerators.csproj" />
   <Project Path="Tests/Kafe.Tests.csproj" />
   <Project Path="Tests.EndToEnd/Kafe.Tests.EndToEnd.csproj" />
 </Solution>

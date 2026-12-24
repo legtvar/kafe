@@ -1,7 +1,7 @@
-﻿using Kafe.Data.Aggregates;
+﻿using Kafe.Diagnostics;
+using Kafe.Data.Aggregates;
 using Kafe.Data.Events;
-using Kafe.Media;
-using Kafe.Media.Services;
+using Kafe.Data.Diagnostics;
 using Marten;
 using System;
 using System.Collections.Generic;
@@ -12,87 +12,384 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Linq;
+using Marten.Linq;
+using Marten.Linq.MatchesSql;
 
 namespace Kafe.Data.Services;
 
-public class ShardService
+public class ShardService(
+    IDocumentSession db,
+    StorageService storageService,
+    ShardAnalysisFactory analysisFactory,
+    FileExtensionMimeMap extMimeMap,
+    KafeTypeRegistry typeRegistry,
+    KafeObjectFactory kafeObjectFactory
+) : IReadById<IShard>
 {
-    public const int UploadFileNameMaxLength = 255;
 
-    private readonly IDocumentSession db;
-    private readonly StorageService storageService;
-    private readonly IMediaService mediaService;
-    private readonly IImageService imageService;
-    private readonly IPigeonsTestQueue pigeonsQueue;
-    private readonly IHttpClientFactory httpClientFactory;
+    public const int FileNameMaxLength = 255;
 
-    public ShardService(
-        IDocumentSession db,
-        StorageService storageService,
-        IMediaService mediaService,
-        IImageService imageService,
-        IPigeonsTestQueue pigeonsQueue,
-        IHttpClientFactory httpClientFactory
-    )
+    async Task<IShard?> IReadById<IShard>.Read(Hrib id, CancellationToken ct)
     {
-        this.db = db;
-        this.storageService = storageService;
-        this.mediaService = mediaService;
-        this.imageService = imageService;
-        this.pigeonsQueue = pigeonsQueue;
-        this.httpClientFactory = httpClientFactory;
+        return (await Load(id, ct)).GetValueOrDefault();
     }
 
-    public async Task<IShardEntity?> Load(Hrib id, CancellationToken token = default)
+    public async Task<Err<ShardInfo>> Load(Hrib id, CancellationToken token = default)
     {
-        var shardKind = await GetShardKind(id, token);
-        if (shardKind == ShardKind.Unknown)
-        {
-            return null;
-        }
-
-        IShardEntity? shard = shardKind switch
-        {
-            ShardKind.Video => await db.LoadAsync<VideoShardInfo>(id.ToString(), token),
-            ShardKind.Image => await db.LoadAsync<ImageShardInfo>(id.ToString(), token),
-            ShardKind.Subtitles => await db.LoadAsync<SubtitlesShardInfo>(id.ToString(), token),
-            ShardKind.Blend => await db.LoadAsync<BlendShardInfo>(id.ToString(), token),
-            ShardKind.Blob => await db.LoadAsync<BlobShardInfo>(id.ToString(), token),
-            _ => throw new NotSupportedException($"ShardKind '{shardKind}' is not supported.")
-        };
-        return shard;
+        return await db.KafeLoadAsync<ShardInfo>(id, token);
     }
 
-    public async Task<ImmutableArray<T>> LoadMany<T>(IEnumerable<Hrib> ids, CancellationToken ct = default)
-        where T : IShardEntity
+    public async Task<Err<ImmutableArray<ShardInfo>>> LoadMany(IReadOnlyList<Hrib> ids, CancellationToken ct = default)
     {
-        return (await db.KafeLoadManyAsync<T>([.. ids], ct)).Unwrap();
+        return await db.KafeLoadManyAsync<ShardInfo>(ids, ct);
     }
 
-    public async Task<Hrib?> Create(
-        ShardKind kind,
-        Hrib artifactId,
-        string? fileName,
+    public async Task<Err<ShardInfo>> Create(
+        Type shardType,
         Stream stream,
+        string? fileName,
         string mimeType,
         Hrib? shardId = null,
         CancellationToken token = default
     )
     {
-        fileName = SanitizeUploadFileName(fileName);
+        shardId ??= Hrib.Create();
+        fileName = SanitizeFileName(fileName);
+        stream.Seek(0, SeekOrigin.Begin);
 
-        return kind switch
+        var fileExtension = extMimeMap.GetFirstFileExtensionFor(mimeType);
+        if (fileExtension is null)
         {
-            ShardKind.Video => await CreateVideo(artifactId, fileName, stream, mimeType, shardId, token),
-            ShardKind.Image => await CreateImage(artifactId, fileName, stream, shardId, token),
-            ShardKind.Subtitles => await CreateSubtitles(artifactId, fileName, stream, shardId, token),
-            ShardKind.Blend => await CreateBlend(artifactId, fileName, stream, shardId, token),
-            ShardKind.Blob => await CreateBlob(artifactId, fileName, stream, mimeType, shardId, token),
-            _ => throw new NotSupportedException($"Creation of '{kind}' shards is not supported yet.")
-        };
+            return Err.Fail(new BadMimeTypeDiagnostic(mimeType));
+        }
+
+        var tmpUri = await storageService.StoreTemporaryShard(shardId, stream, fileExtension, token);
+        if (tmpUri.HasError)
+        {
+            return tmpUri.Diagnostic;
+        }
+
+        var analysis = await analysisFactory.Analyze(shardType, tmpUri.Value, mimeType, fileName, token);
+        if (analysis.HasError)
+        {
+            storageService.DeleteTemporaryShard(shardId, token);
+            return analysis.Diagnostic;
+        }
+
+        var created = new ShardCreated(
+            ShardId: shardId.ToString(),
+            FileName: fileName ?? $"{shardId}{fileExtension}",
+            CreationMethod: CreationMethod.Api,
+            FileLength: stream.Length,
+            MimeType: analysis.Value.MimeType ?? mimeType,
+            Payload: kafeObjectFactory.Wrap(analysis.Value.Payload!)
+        );
+
+        db.Events.KafeStartStream<ShardInfo>(created.ShardId, created);
+        await db.SaveChangesAsync(token);
+        var moveErr = storageService.MoveTemporaryToArchive(
+            tmpShardId: shardId,
+            shardType: shardType,
+            fileExtension: analysis.Value.FileExtension ?? fileExtension
+        );
+        if (moveErr.HasError)
+        {
+            return moveErr.Diagnostic;
+        }
+
+        return await db.Events.KafeAggregateRequiredStream<ShardInfo>(shardId, token: token);
     }
 
-    public static string? SanitizeUploadFileName(string? fileName)
+    public async Task<Err<ShardInfo>> Upsert(
+        ShardInfo shard,
+        ExistingEntityHandling existingEntityHandling = ExistingEntityHandling.Upsert,
+        CancellationToken ct = default
+    )
+    {
+        var idErr = Hrib.TryParseValid(shard.Id, shouldReplaceEmpty: true);
+        if (idErr.HasError)
+        {
+            return new Err<ShardInfo>(idErr.Diagnostic).ForParameter(s => s.Id);
+        }
+
+        var id = idErr.Value;
+
+        var shardErr = (await Load(id, ct)).HandleExistingEntity(existingEntityHandling);
+        var isNew = shardErr is { HasError: true, Diagnostic.Payload: EntityNotCreatedDiagnostic };
+        if (shardErr.HasError && !isNew)
+        {
+            return shardErr;
+        }
+
+        var addedLinks = isNew
+            ? shard.Links.ToImmutableArray()
+            : shard.Links.Except(shardErr.Value!.Links).ToImmutableArray();
+        var linkDiagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
+        foreach (var addedLink in addedLinks)
+        {
+            var destinationShardErr = await Load(addedLink.DestinationId, ct);
+            if (destinationShardErr.HasError)
+            {
+                linkDiagnostics.Add(destinationShardErr.Diagnostic.Value);
+            }
+        }
+
+        if (linkDiagnostics.Count > 0)
+        {
+            return new Diagnostic(
+                new EntityNotCreatedDiagnostic(typeof(ShardInfo), [id]),
+                children: linkDiagnostics.ToImmutable()
+            ).ForParameter<ShardInfo>(s => s.Links);
+        }
+
+        if (isNew)
+        {
+            var created = new ShardCreated(
+                ShardId: id.ToString(),
+                FileName: shard.FileName,
+                CreationMethod: CreationMethod.Api,
+                FileLength: shard.FileLength,
+                MimeType: shard.MimeType,
+                Payload: shard.Payload
+            );
+            db.Events.KafeStartStream<ShardInfo>(id, created);
+            foreach (var addedLink in addedLinks)
+            {
+                db.Events.KafeAppend(
+                    id,
+                    new ShardLinkAdded(
+                        SourceShardId: id.ToString(),
+                        DestinationShardId: addedLink.DestinationId,
+                        LinkPayload: addedLink.Payload
+                    )
+                );
+            }
+        }
+        else
+        {
+            var existing = shardErr.Value!;
+            var eventStream = await db.Events.FetchForExclusiveWriting<ShardInfo>(id.ToString(), ct);
+            var infoChanged = new ShardInfoChanged(
+                ShardId: id.ToString(),
+                FileName: Const.PreferNew(existing.FileName, shard.FileName),
+                FileLength: Const.PreferNew(existing.FileLength, shard.FileLength),
+                MimeType: Const.PreferNew(existing.MimeType, shard.MimeType)
+            );
+
+            if (infoChanged.FileName != null || infoChanged.FileLength != null || infoChanged.MimeType != null)
+            {
+                eventStream.AppendOne(infoChanged);
+            }
+
+            if (existing.Payload != shard.Payload)
+            {
+                eventStream.AppendOne(
+                    new ShardPayloadSet(
+                        ShardId: id.ToString(),
+                        Payload: shard.Payload,
+                        ExistingValueHandling: ExistingValueHandling.OverwriteExisting
+                    )
+                );
+            }
+
+            foreach (var removedLink in existing.Links.Except(shard.Links))
+            {
+                eventStream.AppendOne(
+                    new ShardLinkRemoved(
+                        SourceShardId: id.ToString(),
+                        DestinationShardId: removedLink.DestinationId,
+                        LinkPayload: removedLink.Payload
+                    )
+                );
+            }
+
+            foreach (var addedLink in addedLinks)
+            {
+                eventStream.AppendOne(
+                    new ShardLinkAdded(
+                        SourceShardId: id.ToString(),
+                        DestinationShardId: addedLink.DestinationId,
+                        LinkPayload: addedLink.Payload
+                    )
+                );
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return await db.Events.KafeAggregateStream<ShardInfo>(id, token: ct);
+    }
+
+    public async Task<Err<bool>> AddShardLink(
+        Hrib sourceShardId,
+        Hrib destinationShardId,
+        IShardLinkPayload payload,
+        CancellationToken ct = default
+    )
+    {
+        var dstShardErr = await Load(destinationShardId, ct);
+        if (dstShardErr.HasError)
+        {
+            return dstShardErr.Diagnostic;
+        }
+
+        var srcShardEventStream = await db.Events.KafeFetchForExclusiveWriting<ShardInfo>(sourceShardId, ct);
+        if (srcShardEventStream.HasError)
+        {
+            return srcShardEventStream.Diagnostic;
+        }
+
+        srcShardEventStream.Value.AppendOne(
+            new ShardLinkAdded(
+                SourceShardId: sourceShardId.ToString(),
+                DestinationShardId: destinationShardId.ToString(),
+                LinkPayload: kafeObjectFactory.Wrap(payload)
+            )
+        );
+
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<Err<bool>> RemoveShardLink(
+        Hrib sourceShardId,
+        Hrib destinationShardId,
+        IShardLinkPayload payload,
+        CancellationToken ct = default
+    )
+    {
+        var srcShardEventStream = await db.Events.KafeFetchForExclusiveWriting<ShardInfo>(sourceShardId, ct);
+        if (srcShardEventStream.HasError)
+        {
+            return srcShardEventStream.Diagnostic;
+        }
+
+        srcShardEventStream.Value.AppendOne(
+            new ShardLinkRemoved(
+                SourceShardId: sourceShardId.ToString(),
+                DestinationShardId: destinationShardId.ToString(),
+                LinkPayload: kafeObjectFactory.Wrap(payload)
+            )
+        );
+
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<Err<bool>> SetShardPayload(
+        Hrib shardId,
+        IShardPayload payload,
+        CancellationToken ct = default
+    )
+    {
+        var shardStream = await db.Events.KafeFetchForExclusiveWriting<ShardInfo>(shardId, ct);
+        if (shardStream.HasError)
+        {
+            return shardStream.Diagnostic;
+        }
+
+        shardStream.Value.AppendOne(new ShardPayloadSet(
+            ShardId: shardId.ToString(),
+            Payload: kafeObjectFactory.Wrap(payload),
+            ExistingValueHandling: ExistingValueHandling.OverwriteExisting
+        ));
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<Err<Stream>> OpenStream(Hrib id, string? variant, CancellationToken token = default)
+    {
+        variant = SanitizeVariantName(variant);
+        var shardErr = await Load(id, token);
+        if (shardErr.HasError)
+        {
+            return shardErr.Diagnostic;
+        }
+
+        var shard = shardErr.Value;
+
+        if (!storageService.TryOpenShardStream(id, shard.Payload.Value.GetType(), variant, out var stream, out _))
+        {
+            return Err.Fail(new ShardFileNotFoundDiagnostic(id));
+        }
+
+        return stream;
+    }
+
+    public record ShardFilter(
+        Type? ShardPayloadType = null,
+        TimeSpan? Age = null
+    );
+
+    public IMartenQueryable<ShardInfo> Query(ShardFilter? filter = null)
+    {
+        filter ??= new ShardFilter();
+        var query = db.Query<ShardInfo>();
+        if (filter.ShardPayloadType is not null)
+        {
+            var payloadKafeType = typeRegistry.RequireType(filter.ShardPayloadType);
+            query = (IMartenQueryable<ShardInfo>)query.Where(s => s.Payload.Type == payloadKafeType);
+        }
+
+        if (filter.Age is not null)
+        {
+            var rangeStart = DateTimeOffset.UtcNow - filter.Age.Value;
+            query = (IMartenQueryable<ShardInfo>)query.Where(v => v.CreatedAt > rangeStart);
+        }
+
+        return query;
+    }
+
+    public record ContainingProjectGroupInfo(
+        Hrib Id,
+        LocalizedString Name
+    );
+
+    public async Task<Err<ImmutableArray<ContainingProjectGroupInfo>>> GetContainingProjectGroups(
+        Hrib id,
+        CancellationToken ct = default
+    )
+    {
+        var artifactErr = await Load(id, ct);
+        if (artifactErr.HasError)
+        {
+            return artifactErr.Diagnostic;
+        }
+
+        var containingProjectGroups = await db.Query<ProjectGroupInfo>()
+            .Where(g => g.MatchesSql(
+                    $"""
+                     EXISTS(
+                        SELECT a.* FROM {db.DocumentStore.Options.Schema.For<ProjectInfo>(true)} AS a
+                        WHERE a.data ->> '{nameof(ProjectInfo.ProjectGroupId)}' = d.id
+                            AND a.data ->> '{nameof(ProjectInfo.ArtifactId)}' = ?
+                     )
+                     """,
+                    id.ToString()
+                )
+            )
+            .ToListAsync(ct);
+
+        return containingProjectGroups.DistinctBy(g => g.Id).Select(g => new ContainingProjectGroupInfo(
+                Id: Hrib.Parse(g.Id),
+                Name: g.Name
+            )
+        ).ToImmutableArray();
+    }
+
+
+    private static string SanitizeVariantName(string? variant)
+    {
+        // "original" is always the default
+        variant ??= Const.OriginalShardVariant;
+
+        // ignore any file extension
+        variant = Path.GetFileNameWithoutExtension(variant);
+
+        return variant;
+    }
+
+    public static string? SanitizeFileName(string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName))
         {
@@ -106,470 +403,19 @@ public class ShardService
             return null;
         }
 
-        if (sanitized.Length <= UploadFileNameMaxLength)
+        if (sanitized.Length <= FileNameMaxLength)
         {
             return sanitized;
         }
 
         var extension = Path.GetExtension(sanitized);
         var baseName = Path.GetFileNameWithoutExtension(sanitized);
-        var maxBaseNameLength = UploadFileNameMaxLength - extension.Length;
+        var maxBaseNameLength = FileNameMaxLength - extension.Length;
         if (maxBaseNameLength <= 0)
         {
-            return sanitized[..UploadFileNameMaxLength];
+            return sanitized[..FileNameMaxLength];
         }
 
         return baseName[..Math.Min(baseName.Length, maxBaseNameLength)] + extension;
-    }
-
-    private async Task<Hrib?> CreateVideo(
-        Hrib artifactId,
-        string? fileName,
-        Stream videoStream,
-        string mimeType,
-        Hrib? shardId = null,
-        CancellationToken token = default
-    )
-    {
-        if (mimeType != Const.MatroskaMimeType
-            && mimeType != Const.XMatroskaMimeType
-            && mimeType != Const.Mp4MimeType
-            && mimeType != Const.MovMimeType
-        )
-        {
-            throw new ArgumentException(
-                $"Only '{Const.MatroskaMimeType}', '{Const.Mp4MimeType}', and '{Const.MovMimeType}' video container " +
-                $"formats are supported."
-            );
-        }
-
-        shardId ??= Hrib.Create();
-        var originalFileExtension = (mimeType == Const.MatroskaMimeType || mimeType == Const.XMatroskaMimeType)
-            ? Const.MatroskaFileExtension
-            : mimeType == Const.Mp4MimeType
-                ? Const.Mp4FileExtension
-                : Const.MovFileExtension;
-        if (!await storageService.TryStoreShard(
-                ShardKind.Video,
-                shardId,
-                videoStream,
-                Const.OriginalShardVariant,
-                originalFileExtension,
-                token
-            ))
-        {
-            throw new InvalidOperationException($"Failed to store shard '{shardId}'.");
-        }
-
-        if (!storageService.TryGetFilePath(
-                ShardKind.Video,
-                shardId,
-                Const.OriginalShardVariant,
-                out var shardFilePath
-            ))
-        {
-            throw new ArgumentException("The shard stream could not be opened just after being saved.");
-        }
-
-        var mediaInfo = await mediaService.GetInfo(shardFilePath, token);
-
-        var created = new VideoShardCreated(
-            ShardId: shardId.ToString(),
-            CreationMethod: CreationMethod.Api,
-            ArtifactId: artifactId.ToString(),
-            OriginalVariantInfo: mediaInfo,
-            UploadFileName: fileName
-        );
-        db.Events.KafeStartStream<VideoShardInfo>(created.ShardId, created);
-        await db.SaveChangesAsync(token);
-
-        return created.ShardId;
-    }
-
-    private async Task<Hrib?> CreateImage(
-        Hrib artifactId,
-        string? fileName,
-        Stream imageStream,
-        Hrib? shardId = null,
-        CancellationToken token = default
-    )
-    {
-        var imageInfo = await imageService.GetInfo(imageStream, token);
-
-        imageStream.Seek(0, SeekOrigin.Begin);
-
-        shardId ??= Hrib.Create();
-
-        var created = new ImageShardCreated(
-            ShardId: shardId.ToString(),
-            CreationMethod: CreationMethod.Api,
-            ArtifactId: artifactId.ToString(),
-            OriginalVariantInfo: imageInfo,
-            UploadFileName: fileName
-        );
-
-        if (!await storageService.TryStoreShard(
-                ShardKind.Image,
-                created.ShardId,
-                imageStream,
-                Const.OriginalShardVariant,
-                imageInfo.FileExtension,
-                token
-            ))
-        {
-            throw new InvalidOperationException("The image could not be stored.");
-        }
-
-        db.Events.KafeStartStream<VideoShardInfo>(created.ShardId, created);
-
-        await db.SaveChangesAsync(token);
-        return created.ShardId;
-    }
-
-    private async Task<Hrib?> CreateSubtitles(
-        Hrib artifactId,
-        string? fileName,
-        Stream subtitlesStream,
-        Hrib? shardId = null,
-        CancellationToken token = default
-    )
-    {
-        var mediaInfo = await mediaService.GetInfo(subtitlesStream, token);
-
-        subtitlesStream.Seek(0, SeekOrigin.Begin);
-
-        if (mediaInfo.SubtitleStreams.IsDefaultOrEmpty)
-        {
-            throw new ArgumentException("The file contains no subtitle streams.");
-        }
-
-        if (mediaInfo.SubtitleStreams.Length > 1)
-        {
-            throw new ArgumentException("The file contains more than one subtitle stream.");
-        }
-
-        var ssInfo = mediaInfo.SubtitleStreams.Single();
-        var info = new SubtitlesInfo(
-            FileExtension: FFmpegFormat.GetFileExtension(mediaInfo.FormatName) ?? Const.InvalidFileExtension,
-            MimeType: FFmpegFormat.GetMimeType(mediaInfo.FormatName) ?? Const.InvalidMimeType,
-            Language: ssInfo.Language,
-            Codec: ssInfo.Codec,
-            Bitrate: ssInfo.Bitrate,
-            IsCorrupted: mediaInfo.IsCorrupted
-        );
-
-        shardId ??= Hrib.Create();
-
-        var created = new SubtitlesShardCreated(
-            ShardId: shardId.ToString(),
-            CreationMethod: CreationMethod.Api,
-            ArtifactId: artifactId.ToString(),
-            OriginalVariantInfo: info,
-            UploadFileName: fileName
-        );
-
-        if (!await storageService.TryStoreShard(
-                ShardKind.Subtitles,
-                shardId,
-                subtitlesStream,
-                Const.OriginalShardVariant,
-                info.FileExtension,
-                token
-            ))
-        {
-            throw new InvalidOperationException("The subtitles could not be stored.");
-        }
-
-        db.Events.KafeStartStream<SubtitlesShardInfo>(created.ShardId, created);
-
-        await db.SaveChangesAsync(token);
-        return created.ShardId;
-    }
-
-    private async Task<Hrib?> CreateBlend(
-        Hrib artifactId,
-        string? fileName,
-        Stream blendStream,
-        Hrib? shardId = null,
-        CancellationToken token = default
-    )
-    {
-        blendStream.Seek(0, SeekOrigin.Begin);
-        shardId ??= Hrib.Create();
-
-        if (!await storageService.TryStoreShard(
-                ShardKind.Blend,
-                shardId,
-                blendStream,
-                Const.OriginalShardVariant,
-                Const.BlendFileExtension,
-                token
-            ))
-        {
-            throw new InvalidOperationException("The .blend file could not be stored.");
-        }
-
-        if (!storageService.TryGetFilePath(
-                ShardKind.Blend,
-                shardId,
-                Const.OriginalShardVariant,
-                out var shardFilePath
-            ))
-        {
-            throw new ArgumentException("The shard stream could not be opened just after being saved.");
-        }
-
-        var artifactService = new ArtifactService(db);
-        var projectGroupNames = await artifactService.GetArtifactProjectGroupNames(artifactId.ToString(), token);
-        if (projectGroupNames.Length != 1)
-        {
-            throw new InvalidOperationException(
-                $"A blend shard must belong to exactly one project group. Found {projectGroupNames.Length}."
-            );
-        }
-
-        var blendInfo = new BlendInfo(
-            FileExtension: Const.BlendFileExtension,
-            MimeType: Const.BlendMimeType,
-            Tests: null,
-            Error: null
-        );
-
-        var created = new BlendShardCreated(
-            ShardId: shardId.ToString(),
-            FileName: fileName,
-            CreationMethod: CreationMethod.Api,
-            ArtifactId: artifactId.ToString(),
-            OriginalVariantInfo: blendInfo,
-            UploadFileName: fileName
-        );
-
-        db.Events.KafeStartStream<BlendShardInfo>(created.ShardId, created);
-        await db.SaveChangesAsync(token);
-
-        await pigeonsQueue.EnqueueAsync(shardId);
-
-        return created.ShardId;
-    }
-
-    private async Task<Hrib?> CreateBlob(
-        Hrib artifactId,
-        string? fileName,
-        Stream blobStream,
-        string mimeType,
-        Hrib? shardId = null,
-        CancellationToken token = default
-    )
-    {
-        shardId ??= Hrib.Create();
-        var fileExtension = Path.GetExtension(fileName) ?? string.Empty;
-
-        if (!await storageService.TryStoreShard(
-                ShardKind.Blob,
-                shardId,
-                blobStream,
-                Const.OriginalShardVariant,
-                fileExtension,
-                token
-            ))
-        {
-            throw new InvalidOperationException("The blob could not be stored.");
-        }
-
-        var blobInfo = new BlobInfo(
-            FileExtension: fileExtension,
-            MimeType: mimeType,
-            FileLength: blobStream.Length
-        );
-
-        var created = new BlobShardCreated(
-            ShardId: shardId.ToString(),
-            FileName: fileName,
-            CreationMethod: CreationMethod.Api,
-            ArtifactId: artifactId.ToString(),
-            Info: blobInfo,
-            UploadFileName: fileName
-        );
-
-        db.Events.KafeStartStream<BlobShardInfo>(created.ShardId, created);
-        await db.SaveChangesAsync(token);
-
-        return created.ShardId;
-    }
-
-    public async Task<BlendShardInfo> UpdateBlend(
-        Hrib shardId,
-        BlendInfo blendInfo,
-        CancellationToken token = default
-    )
-    {
-        var changed = new BlendShardVariantAdded(
-            ShardId: shardId.ToString(),
-            Name: Const.OriginalShardVariant,
-            Info: blendInfo
-        );
-        db.Events.KafeAppend(changed.ShardId, changed);
-
-        await db.SaveChangesAsync(token);
-
-        return await db.Events.KafeAggregateRequiredStream<BlendShardInfo>(shardId, token: token);
-    }
-
-    public async Task<List<Hrib>> GetMissingTestBlends(CancellationToken ct)
-    {
-        // Fetch all shard IDs that were queued for testing but have not yet been tested
-        var blendShards = await db.Query<BlendShardInfo>().ToListAsync();
-        var missingTestShards = blendShards
-            .Where(s => s.Variants.ContainsKey(Const.OriginalShardVariant)
-                && s.Variants[Const.OriginalShardVariant].Tests == null
-                && s.Variants[Const.OriginalShardVariant].Error == null
-            )
-            .Select(s => (Hrib)s.Id);
-
-        return missingTestShards.ToList();
-    }
-
-    public async Task<BlendShardInfo?> TestBlend(Hrib shardId, CancellationToken ct)
-    {
-        var shard = await Load(shardId, ct);
-        if (shard == null)
-        {
-            return null;
-        }
-
-        var artifactService = new ArtifactService(db);
-        var projectGroupNames = await artifactService.GetArtifactProjectGroupNames(shard.ArtifactId.ToString(), ct);
-        if (projectGroupNames.Length < 1)
-        {
-            return null;
-        }
-
-        if (!storageService.TryGetFilePath(
-                ShardKind.Blend,
-                shard.Id,
-                Const.OriginalShardVariant,
-                out var shardFilePath
-            ))
-        {
-            return null;
-        }
-
-        var request = new PigeonsTestRequest(
-            ShardId: shardId.ToString(),
-            HomeworkType: projectGroupNames[0]["iv"] ?? string.Empty,
-            Path: shardFilePath
-        );
-        var client = httpClientFactory.CreateClient("Pigeons");
-        using var response = await client.PostAsJsonAsync("/test", request, cancellationToken: ct);
-        var content = await response.Content.ReadFromJsonAsync<BlendInfoJsonFormat>(cancellationToken: ct);
-        if (content is null)
-        {
-            throw new InvalidOperationException("Failed to get pigeons test info from pigeons service.");
-        }
-
-        return await UpdateBlend(shardId, content.ToBlendInfo(), ct);
-    }
-
-    public async Task<Stream> OpenStream(Hrib id, string? variant, CancellationToken token = default)
-    {
-        variant = SanitizeVariantName(variant);
-        var shardKind = await GetShardKind(id, token);
-        if (!storageService.TryOpenShardStream(shardKind, id, variant, out var stream, out _))
-        {
-            throw new ArgumentException($"A shard stream for the '{id}' shard could not be opened.");
-        }
-
-        return stream;
-    }
-
-    public async Task<ShardKind> GetShardKind(Hrib id, CancellationToken token = default)
-    {
-        var firstEvent = (await db.Events.FetchStreamAsync(id.ToString(), 1, token: token)).SingleOrDefault();
-        if (firstEvent is null)
-        {
-            return ShardKind.Unknown;
-        }
-
-        return ((IShardCreated)firstEvent.Data).GetShardKind();
-    }
-
-    public record VariantInfo(
-        Hrib ShardId,
-        string Variant,
-        string? FileExtension,
-        string? MimeType
-    );
-
-    public async Task<VariantInfo?> GetShardVariantMediaType(
-        Hrib id,
-        string? variant,
-        CancellationToken token = default
-    )
-    {
-        variant = SanitizeVariantName(variant);
-
-        // TODO: Get rid of this switch.
-        var shard = await Load(id, token);
-        if (shard is null)
-        {
-            return null;
-        }
-
-        return shard.Kind switch
-        {
-            ShardKind.Video => ((VideoShardInfo)shard).Variants.TryGetValue(variant, out var media)
-                ? new VariantInfo(
-                    ShardId: shard.Id,
-                    Variant: variant,
-                    FileExtension: media.FileExtension,
-                    MimeType: media.MimeType
-                )
-                : null,
-            ShardKind.Image => ((ImageShardInfo)shard).Variants.TryGetValue(variant, out var image)
-                ? new VariantInfo(
-                    ShardId: shard.Id,
-                    Variant: variant,
-                    FileExtension: image.FileExtension,
-                    MimeType: image.MimeType
-                )
-                : null,
-            ShardKind.Subtitles => ((SubtitlesShardInfo)shard).Variants.TryGetValue(variant, out var image)
-                ? new VariantInfo(
-                    ShardId: shard.Id,
-                    Variant: variant,
-                    FileExtension: image.FileExtension,
-                    MimeType: image.MimeType
-                )
-                : null,
-            ShardKind.Blend => ((BlendShardInfo)shard).Variants.TryGetValue(variant, out var media)
-                ? new VariantInfo(
-                    ShardId: shard.Id,
-                    Variant: variant,
-                    FileExtension: media.FileExtension,
-                    MimeType: media.MimeType
-                )
-                : null,
-            ShardKind.Blob => variant == Const.OriginalShardVariant
-                ? new VariantInfo(
-                    ShardId: shard.Id,
-                    Variant: variant,
-                    FileExtension: ((BlobShardInfo)shard).Info.FileExtension,
-                    MimeType: ((BlobShardInfo)shard).Info.MimeType
-                )
-                : null,
-            _ => throw new NotImplementedException()
-        };
-        ;
-    }
-
-    private static string SanitizeVariantName(string? variant)
-    {
-        // "original" is always the default
-        variant ??= Const.OriginalShardVariant;
-
-        // ignore any file extension
-        variant = Path.GetFileNameWithoutExtension(variant);
-
-        return variant;
     }
 }

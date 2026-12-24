@@ -42,6 +42,20 @@ public class ProjectGroupEditEndpoint(
         }
 
         var old = oldErr.Value;
+        var requestedBlueprintId = request.BlueprintId?.ToString();
+        if (requestedBlueprintId is not null
+            && requestedBlueprintId != old.BlueprintId)
+        {
+            var blueprintAuth = await authorizationService.AuthorizeAsync(
+                User,
+                requestedBlueprintId,
+                EndpointPolicy.Read);
+            if (!blueprintAuth.Succeeded)
+            {
+                return Unauthorized($"You don't have read permissions to blueprint '{request.BlueprintId}'.");
+            }
+        }
+
         var @new = old with
         {
             Name = request.Name ?? @old.Name,
@@ -49,7 +63,8 @@ public class ProjectGroupEditEndpoint(
             IsOpen = request.IsOpen ?? @old.IsOpen,
             Deadline = request.Deadline ?? @old.Deadline,
             OrganizationId = request.OrganizationId?.ToString() ?? @old.OrganizationId,
-            ValidationSettings = request.ValidationSettings ?? @old.ValidationSettings
+            ValidationSettings = request.ValidationSettings ?? @old.ValidationSettings,
+            BlueprintId = requestedBlueprintId ?? @old.BlueprintId
         };
 
         if (@new.OrganizationId != old.OrganizationId)

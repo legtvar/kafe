@@ -39,5 +39,6 @@ public record ProjectGroupEditDto(
     LocalizedString? Description,
     DateTimeOffset? Deadline,
     bool? IsOpen,
-    ProjectValidationSettings? ValidationSettings
+    ProjectValidationSettings? ValidationSettings,
+    Hrib? BlueprintId = null
 );

@@ -752,6 +752,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             variantLink.DestinationId,
             token: TestContext.Current.CancellationToken);
         Assert.NotNull(generated);
+        Assert.Equal("oldart00002_sd.webm", generated.FileName);
         Assert.True(generated.Payload.IsValid);
         var generatedLink = Assert.Single(generated.Links);
         var generatedFrom = Assert.IsType<VideoConversionShardLink>(generatedLink.Payload.Value);
@@ -780,7 +781,7 @@ public sealed class LegacyMigrationTests(ApiFixture fixture, ITestOutputHelper t
             factory,
             NullLogger<ProjectArtifactCorrection>.Instance
         ).Apply(db, TestContext.Current.CancellationToken);
-        await new ShardFilenamesCorrection().Apply(db, TestContext.Current.CancellationToken);
+        await new ShardRenameCorrection().Apply(db, TestContext.Current.CancellationToken);
         Assert.Empty(db.PendingChanges.InsertsFor<ProjectInfo>());
         Assert.Empty(db.PendingChanges.UpdatesFor<ProjectInfo>());
         Assert.Empty(db.PendingChanges.InsertsFor<ShardInfo>());

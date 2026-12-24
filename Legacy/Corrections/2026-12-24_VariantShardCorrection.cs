@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kafe.Legacy.Corrections;
 
-[AutoCorrection("2026-12-03")]
+[AutoCorrection("2026-12-24")]
 public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logger) : IEventCorrection
 {
     public async Task Apply(IDocumentSession db, CancellationToken ct = default)
@@ -101,6 +102,7 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
         var generatedShardCount = 0;
         foreach (var document in documents)
         {
+            var source = await db.Events.KafeAggregateRequiredStream<ShardInfo>(document.Id, token: ct);
             var variants = getVariants(document);
             if (variants.TryGetValue(Const.OriginalShardVariant, out var originalInfo))
             {
@@ -128,7 +130,8 @@ public sealed class VariantShardCorrection(ILogger<VariantShardCorrection> logge
                 var metadata = mapMetadata(info);
                 EnsureValid(metadata, document.Id, variant);
                 var generatedShardId = LegacyArtifactDataModel.CreateLegacyId("shard-variant", document.Id, variant);
-                var generatedFileName = $"{document.Id}_{variant}{metadata.FileExtension}";
+                var generatedFileName =
+                    $"{Path.GetFileNameWithoutExtension(source.FileName)}_{variant}{metadata.FileExtension}";
                 var conversionId = getConversionId is not null ? await getConversionId(document, variant) : null;
                 db.Events.KafeStartStream<ShardInfo>(
                     generatedShardId,

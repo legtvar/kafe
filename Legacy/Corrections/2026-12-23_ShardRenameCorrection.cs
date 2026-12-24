@@ -17,7 +17,7 @@ using Marten;
 namespace Kafe.Legacy.Corrections;
 
 [AutoCorrection("2026-12-23")]
-public sealed partial class ShardFilenamesCorrection : IEventCorrection
+public sealed partial class ShardRenameCorrection : IEventCorrection
 {
     public static readonly Regex LegacyFilenameRegex = GetLegacyFilenameRegex();
 
@@ -112,7 +112,7 @@ public sealed partial class ShardFilenamesCorrection : IEventCorrection
                 continue;
             }
 
-            if (!char.IsLetterOrDigit(c))
+            if (!char.IsLetterOrDigit(c) && !"-_".Contains(c))
             {
                 continue;
             }

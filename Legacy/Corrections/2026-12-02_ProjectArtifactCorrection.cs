@@ -735,7 +735,7 @@ namespace Kafe.Legacy.Corrections
         [GeneratedRegex(@"^(?<title>.+) ?\((?<slot>.+)\)$")]
         private static partial Regex GetLegacyArtifactRegex();
 
-        [GeneratedRegex(@"^#?(?<id>\d+)$")]
+        [GeneratedRegex(@"^(?:Video)#?(?<id>\d+)$")]
         private static partial Regex GetWmaIdRegex();
     }
 }
